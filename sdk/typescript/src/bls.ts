@@ -73,7 +73,7 @@ function windows(c:ChallengeWindows){
   if(a===0||a>=b||b>=d)throw new Error("Invalid challenge windows");
   return [u32(a),u32(b),u32(d)] as const;
 }
-export async function challengeSeal(issuer:string,c:ChallengeWindows,benchmark:string,opening:string):string {
+export async function challengeSeal(issuer:string,c:ChallengeWindows,benchmark:string,opening:string):Promise<string> {
   if(!StrKey.isValidContract(issuer))throw new Error("Invalid challenge issuer");
   const network=hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(Networks.TESTNET))));
   const tuple=xdr.ScVal.scvVec([sym("ZSEALV2"),id(network),address(issuer),address(c.curator),

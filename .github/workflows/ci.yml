@@ -112,5 +112,12 @@ jobs:
       - run: cargo test --locked --test policy_gate
       - run: cargo build --locked --release --target wasm32v1-none --lib
       - run: cargo build --locked --release --target wasm32v1-none -p zyronix-capability-gate
+      - run: python -m unittest -v test_release_manifest
+      - name: Release manifest, lockfile SBOM and WASM size budgets
+        run: |
+          python release_manifest.py create > "$RUNNER_TEMP/release-manifest.json"
+          python release_manifest.py check --manifest "$RUNNER_TEMP/release-manifest.json"
+          python release_manifest.py sbom > "$RUNNER_TEMP/sbom.json"
+          cat "$RUNNER_TEMP/release-manifest.json"
       - run: ZYRONIX_BLS_WASM="$PWD/target/wasm32v1-none/release/zyronix_bls_experiment.wasm" ZYRONIX_GATE_WASM="$PWD/target/wasm32v1-none/release/zyronix_capability_gate.wasm" cargo test --locked --test policy_gate release_wasm_certification_and_gate -- --ignored --nocapture
       - run: ZYRONIX_BLS_WASM="$PWD/target/wasm32v1-none/release/zyronix_bls_experiment.wasm" ZYRONIX_BLS_VECTOR="$PWD/fixtures/vector.json" cargo test --locked --profile dev --test interop release_wasm -- --ignored --nocapture

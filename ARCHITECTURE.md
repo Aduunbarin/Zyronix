@@ -2,6 +2,8 @@
 
 Zyronix is a modular monorepo. Expensive ML execution and proof generation occur off-chain. A Soroban contract verifies a fixed public statement using native BN254 operations, stores certificates and exposes policy checks. The shared ledger is the authoritative trust layer for a pinned verifier, not the indexer or website.
 
+This describes the original BN254 reference. The separate Core V2 BLS12-381 issuer, challenge rounds and capability gate live in `experiments/bls12-381`; see the [Core V2 integration guide](docs/core-v2-integration.md) for what is Testnet evidence, local-only or planned.
+
 - [Detailed system architecture](docs/architecture.md): components, storage, authorization, proof lifecycle and deployment boundaries.
 - [Reference cryptographic specification](docs/whitepaper.md): exact circuit relation, Poseidon domains, context and pairing equation.
 - [Protocol and API reference](docs/protocol-reference.md): public types, contract functions, errors and event schemas.

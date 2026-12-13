@@ -9,6 +9,7 @@
 - Replaced the documentation-first homepage with a verification workspace that generates Groth16 evaluation proofs locally, prepares Testnet certification with Freighter, checks subject-bound certificates and navigates the registry.
 
 - Added a Core V2 integration guide covering genuine local proof generation, the public statement, historical Testnet evidence and live policy consumption.
+- Added Core V2 challenge storage planning and a protocol 30 recovery drill. The SDKs reject reads that depend on simulated archival restoration.
 - Recorded the sealed Core V2 challenge lifecycle on Stellar Testnet, including Atlas16 certification, negative simulations and finalization.
 - Added two-step administrator handover, immutable policy versions, and related SDK and CLI methods while preserving the existing mutable policy interface.
 - Added independent gnark fixtures and native WASM resource checks, signed development setup provenance and bounded proving-key parsing.

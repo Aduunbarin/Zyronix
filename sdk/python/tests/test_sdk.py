@@ -1,5 +1,7 @@
 import unittest
-from stellar_sdk import Account, StrKey, scval
+from types import SimpleNamespace
+
+from stellar_sdk import Account, StrKey, scval, xdr
 from zyronix import FR_MODULUS, ZyronixClient, identifier, proof_value, scalar
 
 
@@ -31,6 +33,25 @@ class WireFormatTest(unittest.TestCase):
         self.assertEqual(scval.to_native(call.args[0]), b"\x01" * 32)
         self.assertEqual(scval.to_native(call.args[2]), 4)
         self.assertEqual(scval.to_native(call.args[4]), b"\x02" * 32)
+
+    def test_authoritative_reads_reject_simulated_restoration(self):
+        source = StrKey.encode_ed25519_public_key(bytes(32))
+        client = ZyronixClient(StrKey.encode_contract(bytes(32)), source)
+        number = xdr.Uint32(0)
+        resources = xdr.SorobanResources(xdr.LedgerFootprint([], []), number, number, number)
+
+        def response(archived):
+            extension = xdr.SorobanTransactionDataExt(1, xdr.SorobanResourcesExtV0(archived))
+            return SimpleNamespace(
+                error=None, restore_preamble=None, results=[SimpleNamespace(xdr=scval.to_bool(True).to_xdr())],
+                transaction_data=xdr.SorobanTransactionData(extension, resources, xdr.Int64(0)).to_xdr(),
+            )
+
+        client.server.simulate_transaction = lambda _: response([])
+        self.assertTrue(client.read("satisfies"))
+        client.server.simulate_transaction = lambda _: response([number])
+        with self.assertRaisesRegex(RuntimeError, "ledger entries require restoration"):
+            client.read("satisfies")
 
     def test_governance_builders_and_versioned_reads(self):
         source = StrKey.encode_ed25519_public_key(bytes(32))

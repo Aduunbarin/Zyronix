@@ -8,7 +8,7 @@ import { hex, id, TESTNET_RPC } from "../sdk/typescript/src/index.js";
 export const maintenanceUsage = `zyronix maintenance
   maintenance check RECEIPT
   maintenance renew RECEIPT EXTEND_TO MAX_FEE_STROOPS [--submit]
-  maintenance restore RECEIPT MAX_FEE_STROOPS [--submit]
+  maintenance restore RECEIPT MAX_FEE_STROOPS [--rent-buffer STROOPS] [--submit]
 Writes default to simulation. Set ZYRONIX_SOURCE_ACCOUNT for simulation or ZYRONIX_SOURCE_SECRET to sign.
 Set ZYRONIX_RPC_URL and ZYRONIX_NETWORK_PASSPHRASE for a loopback Standalone deployment.`;
 
@@ -228,7 +228,7 @@ export async function maintain(
   server: MaintenanceRpc,
   receipt: Receipt,
   passphrase: string,
-  options: { action: "renew" | "restore"; extendTo?: number; maxFee: number; source: string; signer?: Keypair },
+  options: { action: "renew" | "restore"; extendTo?: number; maxFee: number; rentBuffer?: number; source: string; signer?: Keypair },
 ) {
   const network = await server.getNetwork();
   if (network.passphrase !== passphrase || (receipt.challenge && passphrase !== Networks.TESTNET)) {
@@ -246,12 +246,15 @@ export async function maintain(
     }
   }
   if (!isPositiveU32(options.maxFee)) throw new Error("Maximum fee must be a positive u32");
+  if (options.rentBuffer !== undefined && (options.action !== "restore" || !isPositiveU32(options.rentBuffer))) {
+    throw new Error("A positive rent buffer is supported only for restoration");
+  }
   const before = await inspectMaintenance(server, receipt);
   if (receipt.challenge && !before.executable_pinned) {
     throw new Error("Cannot verify the challenge issuer executable against the deployment receipt");
   }
   const unavailable = before.entries.filter((entry) => entry.status === "unavailable");
-  const { action, extendTo, maxFee, source, signer } = options;
+  const { action, extendTo, maxFee, rentBuffer, source, signer } = options;
   let candidates: EntryStatus[];
   let operation: xdr.Operation;
   if (action === "renew") {
@@ -285,14 +288,20 @@ export async function maintain(
   const data = simulation.transactionData.build();
   assertFootprint(data.resources.footprint.readOnly, action === "renew" ? requested : []);
   assertFootprint(data.resources.footprint.readWrite, action === "restore" ? requested : []);
-  const transaction = rpc.assembleTransaction(draft, simulation).build();
+  const assembled = rpc.assembleTransaction(draft, simulation);
+  if (rentBuffer !== undefined) {
+    const buffered = new SorobanDataBuilder(data).setResourceFee(data.resourceFee + BigInt(rentBuffer)).build();
+    assembled.setSorobanData(buffered);
+  }
+  const transaction = assembled.build();
   const estimatedFee = Number(transaction.fee);
   if (!isPositiveU32(estimatedFee) || estimatedFee > maxFee) {
     throw new Error(`Estimated fee ${transaction.fee} stroops exceeds cap or range (cap ${maxFee})`);
   }
   const estimate = {
     fee_stroops: estimatedFee,
-    resource_fee_stroops: data.resourceFee.toString(),
+    resource_fee_stroops: (data.resourceFee + BigInt(rentBuffer ?? 0)).toString(),
+    ...(rentBuffer === undefined ? {} : { rent_buffer_stroops: rentBuffer }),
     instructions: data.resources.instructions,
     disk_read_bytes: data.resources.diskReadBytes,
     write_bytes: data.resources.writeBytes,
@@ -307,7 +316,11 @@ export async function maintain(
   }
   const result = await server.pollTransaction(sent.hash, { attempts: 24 });
   if (result.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-    throw new Error(`Storage transaction ${sent.hash} returned ${result.status}`);
+    const failure = result.status === rpc.Api.GetTransactionStatus.FAILED ? result.resultXdr.result : undefined;
+    const operation = failure?.type === "txFailed" ? failure.results[0] : undefined;
+    const details = operation?.type === "opInner" && operation.tr.type === "restoreFootprint"
+      ? operation.tr.restoreFootprintResult.type : failure?.type;
+    throw new Error(`Storage transaction ${sent.hash} returned ${result.status}${details ? ` (${details})` : ""}`);
   }
   const after = await inspectMaintenance(server, receipt);
   const unresolved = after.entries.filter(({ name, status, live_until_ledger }) => names.includes(name) &&
@@ -327,6 +340,9 @@ export async function runMaintenance(args: string[]) {
   const [action, file, ...flags] = args;
   const submit = flags.at(-1) === "--submit";
   if (submit) flags.pop();
+  const rentBuffer = action === "restore" && flags.length === 3 && flags[1] === "--rent-buffer"
+    ? positiveU32(flags.pop()!, "Rent buffer") : undefined;
+  if (rentBuffer !== undefined) flags.pop();
   if (!file || (action === "check" && (flags.length || submit)) ||
     (action === "renew" && flags.length !== 2) || (action === "restore" && flags.length !== 1) ||
     (action !== "check" && action !== "renew" && action !== "restore")) {
@@ -361,5 +377,5 @@ export async function runMaintenance(args: string[]) {
   if (!source || !StrKey.isValidEd25519PublicKey(source) || (submit && !keypair)) {
     throw new Error(submit ? "Set ZYRONIX_SOURCE_SECRET to submit" : "Set ZYRONIX_SOURCE_ACCOUNT to simulate");
   }
-  return maintain(server, receipt, passphrase, { action, extendTo, maxFee, source, signer: submit ? keypair : undefined });
+  return maintain(server, receipt, passphrase, { action, extendTo, maxFee, rentBuffer, source, signer: submit ? keypair : undefined });
 }

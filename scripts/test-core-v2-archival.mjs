@@ -80,6 +80,14 @@ const draft = new TransactionBuilder(new Account(source,"0"), {fee:BASE_FEE,netw
 const replay = await server.simulateTransaction(draft);
 assert(rpc.Api.isSimulationError(replay));
 assert.match(replay.error, /Error\(Contract, #2\)/);
+const renewed = await maintain(server, receipt, Networks.TESTNET, {
+  ...options, action:"renew", extendTo:300,
+});
+assert.equal(renewed.status, "confirmed");
+assert(names.every(name => renewed.entries.includes(name)));
+assert.deepEqual(xdrByKey(await snapshot()), xdrByKey(before));
+assert.equal((await maintain(server, receipt, Networks.TESTNET, { ...options, action:"restore" })).status, "no-op");
+
 console.log(JSON.stringify({
   scope:"isolated local validator with emulated Testnet passphrase",
   protocol:network.protocolVersion, rustc:raw.rustc, source_commit:raw.source_commit,
@@ -87,6 +95,7 @@ console.log(JSON.stringify({
   issued:raw.transactions.challenge_submit, finalized:raw.transactions.challenge_finalize,
   revoked:raw.transactions.archive_revoke, renewal:renewal.transaction,
   archived_ledger:archived.latest_ledger, restore:{...restored.transaction,...restored.estimate},
+  renewed_after_restore:{...renewed.transaction,...renewed.estimate},
   restored_entries:names, same_key_and_value:true, revoked_after_restore:true,
   certificate_replay_denied:true,
 }, null, 2));

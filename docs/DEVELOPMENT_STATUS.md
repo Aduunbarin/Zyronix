@@ -1,6 +1,8 @@
-# Development status — 2026-12-08
+# Development status — 2026-12-13
 
 ## Current implementation and evidence
+
+The Core V2 [challenge exercise](challenges-v2.md#observed-testnet-run) deployed the pinned BLS issuer on Stellar Testnet. A real Atlas16 proof produced a certificate at ledger 6,230,788, and both rounds finalized. The replay round produced no certificate. The [receipt](deployments/bls-challenge-testnet.json) records the live transactions, prepared and charged fees, and the seven simulated denials. The public proof independently verified with py_ecc. Core V2 recovery of archived challenge entries remains open in [issue #19](https://github.com/Zyronix-protocol/Zyronix/issues/19).
 
 The [verification workspace](../apps/website/README.md) combines in-browser reference proof generation, Testnet certification, certificate policy checks and live registry navigation. Run a synthetic proof or import the files for an existing registered profile. The build includes a WebAssembly worker that holds witness and proving-key data in browser memory. Registry and administration writes still use the CLI or SDKs.
 
@@ -10,9 +12,11 @@ The integration preserves the existing Atlas16 experiment and approved logo, the
 
 The hardened verifier ran on Testnet. The [certification receipt](deployments/testnet.json) records ledger **6,126,228** and the genuine synthetic 4/4 proof. The [policy gate](deployments/policy-gate.json) authorized the recorded subject and rejected another address. The [governance exercise](deployments/governance-testnet.json) round-tripped administrator authority, rejected nomination replay, and confirmed an immutable version remained usable while a later mutable head denied the same certificate. The indexer retrieved the event and restarted at ledger 6,126,229 with one record and no gap. The maintenance CLI inspected the same deployment's seven baseline entries at ledger 6,130,800.
 
-The production priorities are a suitable reviewed replacement curve and verifier, verified setup procedures on that curve, and independent security review. Atlas16 remains an experimental off-chain relation. Use the versioned policy interface together with authoritative live certificate and profile reads.
+The production priorities are a suitable reviewed replacement curve and verifier, verified setup procedures on that curve, and independent security review. The original reference Atlas16 circuit remains local. Core V2 uses a separate Atlas16 relation with native Testnet verification. Use the policy interface for the intended issuer with authoritative live certificate and profile reads.
 
 The [local protocol 30 archival drill](deployments/local-archival-p30.json) executed renewal and restoration. The restored certificate kept identical key and value XDR and remained revoked. The restore charged 3,824 stroops in that local configuration. The published [explorer](https://zyronix-verification-explorer.ovallinen3.chatgpt.site/explorer/) displayed live certificate, policy, profile and model reads.
+
+Experimental [Agent Capability Passport V1](agent-passports-v1.md) binds a subject and controller to a pinned issuer, policy and evaluation certificate. Native and release-WASM tests use a genuine Atlas16 proof, require separate authorization entries, and track live credential invalidation. Signed Testnet authorization, SDKs and archival recovery remain in [issue #24](https://github.com/Zyronix-protocol/Zyronix/issues/24).
 
 ## Historical handover notes
 

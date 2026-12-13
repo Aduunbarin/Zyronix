@@ -6,13 +6,13 @@ Core V2 is the isolated BLS12-381 implementation in [experiments/bls12-381](../e
 
 | Label | Meaning | Core V2 items |
 |---|---|---|
-| **Testnet evidence** | Executed against Stellar Testnet; receipt and transactions linked | Earlier issuer and capability gate built from [c0f9b2c](https://github.com/Zyronix-protocol/Zyronix/commit/c0f9b2c248a5a867146b4d417e8ca4edbbd07f88): admit, certify, publish policy, gate submit, revoke ([bls-testnet.md](bls-testnet.md), [receipt](deployments/bls-testnet.json)). The certificate is **revoked**; it is historical. |
+| **Testnet evidence** | Executed against Stellar Testnet; receipt and transactions linked | [Live challenge lifecycle](challenges-v2.md#observed-testnet-run). The earlier issuer and capability gate were built from [c0f9b2c](https://github.com/Zyronix-protocol/Zyronix/commit/c0f9b2c248a5a867146b4d417e8ca4edbbd07f88): admit, certify, publish policy, gate submit, revoke ([bls-testnet.md](bls-testnet.md), [receipt](deployments/bls-testnet.json)). The certificate is **revoked**; it is historical. |
 | **Local host tests** | Rust tests against the Soroban host, plus release-WASM tests; not network fees | Current issuer source, including commit-before-reveal challenges ([challenges-v2.md](challenges-v2.md)), the capability gate ([capability-gate.md](capability-gate.md)), and certification. |
 | **Offline research** | Off-chain proofs and verifiers only; no contract admits them | Veil16 precision/recall/F1 thresholds ([veil-metrics.md](veil-metrics.md)). |
 | **Developer tooling** | Versioned client APIs and workspace | [BLS TypeScript and Python SDKs](bls-sdk.md) for reads and unsigned operations, plus the [public verification workspace](workspace.md). |
-| **Planned** | Work tracked separately | Live challenge deployment and archival drill (#19), remaining CLI and workspace flows (#18 and #22), reviewed setup ceremony, and bounded inference research (#26). |
+| **Planned** | Work tracked separately | Challenge archival drill (#19), remaining CLI and workspace flows (#18 and #22), reviewed setup ceremony, and bounded inference research (#26). |
 
-The current challenge source has **not** been deployed. Current source also produces different WASM from the deployed build, so the deployed contract IDs below are only for reading historical state.
+The Testnet challenge uses a separate issuer from the earlier capability-gate exercise. Use the matching receipt and check live state before making an authorization decision.
 
 ## 1. Generate and verify a proof locally
 

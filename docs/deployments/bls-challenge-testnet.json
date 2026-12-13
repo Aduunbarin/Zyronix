@@ -1,0 +1,155 @@
+{
+  "scope": "synthetic_development_setup",
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "source": "GALLAS5VG4IOG2QSNYBRWAKHZI27NSMJQVOQYHAPKP2DPOTZRSOAADUV",
+  "source_commit": "e8e32603108a60e5ea1504d9d2ae65e512363559",
+  "relation": "atlas16-bls12-381-threshold-v1",
+  "transactions": {
+    "upload": {
+      "hash": "dadffced100d091eee84b096cb7a310af15065d1921bdc99e41e251d740eb95b",
+      "ledger": 6230767,
+      "simulated_instructions": 43664495,
+      "max_fee_stroops": "115172487",
+      "charged_fee_stroops": "100156044"
+    },
+    "deploy": {
+      "hash": "615f6083b601b6c087af6a5236e824ce4985c8bc6dd5b311def229b753eebb90",
+      "ledger": 6230768,
+      "simulated_instructions": 1190308,
+      "max_fee_stroops": "65042",
+      "charged_fee_stroops": "52901"
+    },
+    "admit": {
+      "hash": "acdcb00dcb933ebc8a04cea8b27dfa2bc748be9e86b1d7551e5ae7c392dba0a3",
+      "ledger": 6230769,
+      "simulated_instructions": 10353819,
+      "max_fee_stroops": "657459",
+      "charged_fee_stroops": "569700"
+    },
+    "challenge_create": {
+      "hash": "66160ca61b4e5a9e8bdf8dac3230370b970856459caba78b5977e8f8ae76efa7",
+      "ledger": 6230770,
+      "simulated_instructions": 943704,
+      "max_fee_stroops": "168453",
+      "charged_fee_stroops": "142928"
+    },
+    "replay_round_create": {
+      "hash": "95ed0054344b1e01d4efa54650fca82d8ba66464781e07fc874097953c4be962",
+      "ledger": 6230771,
+      "simulated_instructions": 943704,
+      "max_fee_stroops": "168453",
+      "charged_fee_stroops": "142928"
+    },
+    "challenge_commit": {
+      "hash": "18d3fdc415db15fe0d221d1c5aff3671689049a7faeb2a61b272d0c72c9dab1e",
+      "ledger": 6230772,
+      "simulated_instructions": 931105,
+      "max_fee_stroops": "73076",
+      "charged_fee_stroops": "59934"
+    },
+    "replay_round_commit": {
+      "hash": "3ba9678cae7c920e9833c52aec87c9e2cebf46586fbfb4acd4e4124ea9587c5c",
+      "ledger": 6230773,
+      "simulated_instructions": 931105,
+      "max_fee_stroops": "73076",
+      "charged_fee_stroops": "59934"
+    },
+    "challenge_reveal": {
+      "hash": "029e3e8bdd1e0ce6a22021576a5cf3ee87b1f766cd300319498063ca2df22e8d",
+      "ledger": 6230782,
+      "simulated_instructions": 976265,
+      "max_fee_stroops": "19211",
+      "charged_fee_stroops": "13069"
+    },
+    "replay_round_reveal": {
+      "hash": "e56cf5db31001d0c711004c4439ec4d25228ce4bd40c9a94bf60562f78ef5983",
+      "ledger": 6230783,
+      "simulated_instructions": 976265,
+      "max_fee_stroops": "19211",
+      "charged_fee_stroops": "13069"
+    },
+    "challenge_submit": {
+      "hash": "b2c8852005f64439d419fc6d8c177a749bc713bd6e7571ff7c92545bfcdd4340",
+      "ledger": 6230788,
+      "simulated_instructions": 68548194,
+      "max_fee_stroops": "286309",
+      "charged_fee_stroops": "248593"
+    },
+    "challenge_finalize": {
+      "hash": "1794ed2ad5cea13321dfdd626990c4c9b7aa16f44b0b04727f468f7d89ef5367",
+      "ledger": 6230813,
+      "simulated_instructions": 933376,
+      "max_fee_stroops": "10163",
+      "charged_fee_stroops": "5125"
+    },
+    "replay_round_finalize": {
+      "hash": "24b6ef4d41e9772182e7171b6386c637919329b3f2d59759b1e20fe4f03d9a10",
+      "ledger": 6230814,
+      "simulated_instructions": 933376,
+      "max_fee_stroops": "10163",
+      "charged_fee_stroops": "5125"
+    }
+  },
+  "completed": true,
+  "wasm_sha256": "a37f6fb00e636c282674f8419cb0382dcc7d064d33f1664384732618e9991765",
+  "wasm_bytes": 50623,
+  "circuit_digest": "80731c698459d65d5f7deab938c1b5857626cc4e8e69b5f7bac8d5ffac9faf6b",
+  "setup_digest": "1351c5a8036b4427949cdaccbe09498e1512dfd6859819b0c6ef769e1902f1f5",
+  "setup_digest_definition": "SHA-256 of public verification-key JSON, not a ceremony attestation",
+  "contract": "CBIPK5SPMW7J22OBLPDRAXBIERQR5V6PV77FRGCVJENDFEBW2ZICYQYU",
+  "profile": "2085304d16b58d5b664e3a1a8fe2ac3749a11e2a6ebacea7fbd2cfed46b6702d",
+  "exercise": "private_benchmark_challenge",
+  "protocol": 30,
+  "rustc": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "denials": {
+    "unauthorized_commit": {
+      "simulation_ledger": 6230773,
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    "late_commit": {
+      "simulation_ledger": 6230781,
+      "error": "HostError: Error(Contract, #103)"
+    },
+    "wrong_opening": {
+      "simulation_ledger": 6230781,
+      "error": "HostError: Error(Contract, #105)"
+    },
+    "cross_round_proof": {
+      "simulation_ledger": 6230787,
+      "error": "HostError: Error(Contract, #108)"
+    },
+    "wrong_subject": {
+      "simulation_ledger": 6230787,
+      "error": "HostError: Error(Contract, #101)"
+    },
+    "duplicate_submission": {
+      "simulation_ledger": 6230788,
+      "error": "HostError: Error(Contract, #102)"
+    },
+    "late_submission": {
+      "simulation_ledger": 6230812,
+      "error": "HostError: Error(Contract, #103)"
+    }
+  },
+  "round": "8977c944a35d08eee4cbdba20994cfd2cf079d67d2d98b151a28c93ba6462dcb",
+  "replay_round": "71691e42c33e769bd4522f4a8f15a17db51dba2cf5deb8e278816ade5fb00b40",
+  "windows": {
+    "commit_end": 6230781,
+    "reveal_end": 6230794,
+    "submit_end": 6230812
+  },
+  "nonce": "6805269f949083d57e8dd35891f0c85acddbae93f6e237554b0a7a4c8a7fd50c",
+  "certificate": "52f82cd1fb7337fd6126ad13e4087fbaa3017bc116c41627db1f1d172a94475a",
+  "stored": {
+    "profile": "2085304d16b58d5b664e3a1a8fe2ac3749a11e2a6ebacea7fbd2cfed46b6702d",
+    "subject": "GALLAS5VG4IOG2QSNYBRWAKHZI27NSMJQVOQYHAPKP2DPOTZRSOAADUV",
+    "relation": "AtlasThreshold",
+    "metric": 12,
+    "evidence": "55467c1c53c6731fed44e7d9ee6ba17e782fe0996568d37a60f7daf8b0135b4b",
+    "nonce": "6805269f949083d57e8dd35891f0c85acddbae93f6e237554b0a7a4c8a7fd50c",
+    "issued_at": 6230788,
+    "revoked": false
+  },
+  "final_phase": "Finalized"
+}

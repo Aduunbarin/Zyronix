@@ -22,5 +22,7 @@ await Promise.all([
   cp(resolve(cargoTarget, "wasm32-unknown-unknown/release/zyronix_studio.wasm"), resolve(target, "prover.wasm")),
   cp("assets/brand/zyronix.webp", resolve(target, "zyronix.webp")),
   cp("docs/deployments/testnet.json", resolve(target, "testnet.json")),
+  cp("docs/deployments/bls-testnet.json", resolve(target, "bls-testnet.json")),
+  cp("tools/verify/fixtures/bls-atlas16/vector.json", resolve(target, "bls-vector.json")),
 ]);
 console.log("Built Zyronix workspace:", target);

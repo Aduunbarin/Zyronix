@@ -1,0 +1,105 @@
+/** Explicit experimental BLS V2 interface. Never use BN254 encoders for BLS. */
+import { Address, Networks, nativeToScVal, rpc, scValToNative, scvSortedMap, StrKey, xdr } from "@stellar/stellar-sdk";
+import { ZyronixClient, TESTNET_RPC, hex, id, address } from "./index.js";
+import { inspectPublicProof } from "./artifacts.js";
+import type { Proof, VerifyingKey } from "./index.js";
+export type BlsRelation = "bls-reference-exact-v1" | "atlas16-bls12-381-threshold-v1";
+export const BLS_FR = 0x73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001n;
+const BLS_FP = 0x1a0111ea397fe69a4b1ba7b6434bacd764774b84f38512bf6730d2a0f6b0f6241eabfffeb153ffffb9feffffffffaaabn;
+function bytes(s: string, n: number): Uint8Array {
+  if (typeof s !== "string" || s.length !== n*2 || /[^0-9a-f]/.test(s)) throw new Error("Noncanonical fixed-width hex");
+  return Uint8Array.from(s.match(/../g)!, p => parseInt(p,16));
+}
+function field(s: string): xdr.ScVal {
+  bytes(s,32); const v=BigInt("0x"+s);
+  if (v>=BLS_FR) throw new Error("Noncanonical BLS scalar");
+  return nativeToScVal(v,{type:"u256"});
+}
+function fieldHex(v: unknown): string {
+  if (typeof v!=="bigint" || v<0n || v>=BLS_FR) throw new Error("Invalid BLS scalar response");
+  return v.toString(16).padStart(64,"0");
+}
+function bool(v: unknown): boolean {
+  if (typeof v!=="boolean") throw new Error("Invalid boolean response");
+  return v;
+}
+function uint(v: unknown): number {
+  if (typeof v!=="number" || !Number.isInteger(v) || v<0 || v>0xffffffff) throw new Error("Invalid u32");
+  return v;
+}
+function point(s:string,n:number):xdr.ScVal {
+  const b=bytes(s,n);
+  if (!b.some(v=>v!==0)) throw new Error("Zero BLS point");
+  for(let i=0;i<s.length;i+=96) if(BigInt("0x"+s.slice(i,i+96))>=BLS_FP) throw new Error("Noncanonical BLS coordinate");
+  return xdr.ScVal.scvBytes(b);
+}
+function map(o:Record<string,xdr.ScVal>):xdr.ScVal {
+  return scvSortedMap(Object.entries(o).map(([k,v])=>new xdr.ScMapEntry({key:xdr.ScVal.scvSymbol(k),val:v})));
+}
+export function blsKeyValue(k:VerifyingKey):xdr.ScVal {
+  if (!Array.isArray(k.ic)||k.ic.length!==6) throw new Error("Expected six IC points");
+  return map({alpha:point(k.alpha,96),beta:point(k.beta,192),gamma:point(k.gamma,192),delta:point(k.delta,192),ic:xdr.ScVal.scvVec(k.ic.map(v=>point(v,96)))});
+}
+export function blsProofValue(p:Proof):xdr.ScVal {return map({a:point(p.a,96),b:point(p.b,192),c:point(p.c,96)});}
+export interface BlsPackage {
+  curve:"bls12-381";relation:BlsRelation;key:VerifyingKey;
+  evaluation:{model_commitment:string;benchmark_commitment:string;context:string;evidence:string;score?:number;minimum_correct?:number;proof:Proof};
+}
+export function blsVerifyArgs(p:BlsPackage,expected:BlsRelation) {
+  if (expected!=="bls-reference-exact-v1"&&expected!=="atlas16-bls12-381-threshold-v1") throw new Error("Unsupported BLS relation");
+  const checked=inspectPublicProof(p,expected);
+  return [blsKeyValue(p.key),blsProofValue(p.evaluation.proof),xdr.ScVal.scvVec(checked.publicInputs.map(field))] as const;
+}
+export function blsCertifyArgs(profile:string,subject:string,nonce:string,p:BlsPackage,expected:BlsRelation) {
+  blsVerifyArgs(p,expected);
+  const metric=expected==="bls-reference-exact-v1"?p.evaluation.score:p.evaluation.minimum_correct;
+  return [id(profile),address(subject),xdr.ScVal.scvU32(uint(metric)),field(p.evaluation.evidence),id(nonce),blsProofValue(p.evaluation.proof)] as const;
+}
+export class BlsClient {
+  private readonly transport: ZyronixClient;
+  constructor(contract:string,source:string,readonly server=new rpc.Server(TESTNET_RPC)) {
+    if(!StrKey.isValidContract(contract)||!StrKey.isValidEd25519PublicKey(source)) throw new Error("Invalid BLS contract or simulation account");
+    this.transport=new ZyronixClient(contract,source,server,Networks.TESTNET);
+  }
+  get contract(){return this.transport.contract;}
+  private read(method:string,...args:xdr.ScVal[]){return this.transport.read(method,...args);}
+  async assertTestnet() {
+    if((await this.server.getNetwork()).passphrase!==Networks.TESTNET) throw new Error("RPC is not Stellar Testnet");
+  }
+  async assertIssuer(expectedHash:string) {
+    bytes(expectedHash,32);await this.assertTestnet();
+    const key=xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+      contract:Address.fromString(this.contract.contractId()).toScAddress(),key:xdr.ScVal.scvLedgerKeyContractInstance(),durability:xdr.ContractDataDurability.persistent
+    }));
+    const {entries,latestLedger}=await this.server.getLedgerEntries(key);
+    const entry=entries.find(e=>e.key.toXDR("base64")===key.toXDR("base64"));
+    const value=entry?.val.type==="contractData"?entry.val.value.val:null;
+    const executable=value?.type==="scvContractInstance"?value.instance.executable:null;
+    if(executable?.type!=="contractExecutableWasm"||hex(executable.wasmHash.value)!==expectedHash||
+       !entry||typeof entry.liveUntilLedgerSeq!=="number"||!Number.isSafeInteger(latestLedger)||entry.liveUntilLedgerSeq<latestLedger)
+       throw new Error("Pinned BLS issuer WASM unavailable, archived or mismatched");
+  }
+  async verifyPublic(p:BlsPackage,expected:BlsRelation):Promise<boolean>{
+    return bool(scValToNative(await this.read(expected==="bls-reference-exact-v1"?"verify_ref":"verify_atlas",...blsVerifyArgs(p,expected))));
+  }
+  async blsContext(profile:string,subject:string,nonce:string){return fieldHex(scValToNative(await this.read("context",id(profile),address(subject),id(nonce))));}
+  async blsCertificate(certificate:string) {
+    const v=scValToNative(await this.read("certificate",id(certificate)));
+    if(v==null)return null;
+    if(!Array.isArray(v.relation)||v.relation.length!==1||!["ReferenceExact","AtlasThreshold"].includes(v.relation[0]))throw new Error("Unknown certificate relation");
+    if(!StrKey.isValidEd25519PublicKey(v.subject)&&!StrKey.isValidContract(v.subject))throw new Error("Invalid certificate subject");
+    const metric=uint(v.metric);if(metric>(v.relation[0]==="ReferenceExact"?4:16)||(v.relation[0]==="AtlasThreshold"&&metric===0))throw new Error("Invalid metric");
+    return {profile:hex(v.profile),subject:v.subject,relation:v.relation[0] as "ReferenceExact"|"AtlasThreshold",metric,evidence:fieldHex(v.evidence),nonce:hex(v.nonce),issued_at:uint(v.issued_at),revoked:bool(v.revoked)};
+  }
+  async blsPolicy(policy:string){
+    const v=scValToNative(await this.read("policy",id(policy)));
+    return v==null?null:{profile:hex(v.profile),minimum:uint(v.minimum),max_age_ledgers:uint(v.max_age_ledgers)};
+  }
+  async blsSatisfies(policy:string,certificate:string,subject:string){return bool(scValToNative(await this.read("satisfies",id(policy),id(certificate),address(subject))));}
+  // These are unsigned operations. Callers must independently bind the proof to the admitted profile and context, simulate and obtain required authorization.
+  blsCertify(profile:string,subject:string,nonce:string,p:BlsPackage,expected:BlsRelation){
+    return this.contract.call("certify",...blsCertifyArgs(profile,subject,nonce,p,expected));
+  }
+  blsRevoke(certificate:string){return this.contract.call("revoke",id(certificate));}
+  blsDisable(profile:string){return this.contract.call("disable",id(profile));}
+}

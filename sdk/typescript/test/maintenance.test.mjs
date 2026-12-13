@@ -15,8 +15,8 @@ const raw = {
 const receipt = parseMaintenanceReceipt(raw);
 const source = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 4)).publicKey();
 
-function fixture({ missing = [], latestLedger = 100, ttl = 125, wasm = raw.wasm_sha256 } = {}) {
-  const states = maintenanceKeys(receipt).filter(({ name }) => !missing.includes(name)).map(({ name, key }) => ({
+function fixture({ selected = receipt, missing = [], latestLedger = 100, ttl = 125, wasm = raw.wasm_sha256 } = {}) {
+  const states = maintenanceKeys(selected).filter(({ name }) => !missing.includes(name)).map(({ name, key }) => ({
     key,
     val: name === "instance" ? { type: "contractData", value: { val: {
       type: "scvContractInstance", instance: { executable: {
@@ -105,4 +105,50 @@ test("refuses a simulation whose footprint differs from the requested transactio
   await assert.rejects(maintain(api, receipt, Networks.TESTNET, {
     action: "restore", source, maxFee: 200,
   }), /changed the requested storage footprint/);
+});
+
+const challengeRaw = {
+  ...raw, exercise: "private_benchmark_challenge", completed: true, source,
+  round: "11".repeat(32), replay_round: "22".repeat(32), profile: "33".repeat(32),
+};
+
+test("Core V2 challenge receipt selects the successful submission and both model commitments", () => {
+  const challenge = parseMaintenanceReceipt(challengeRaw);
+  const keys = maintenanceKeys(challenge);
+  assert.deepEqual(keys.map(({ name }) => name), [
+    "wasm", "instance", "profile", "certificate", "round", "model_commitment", "submission",
+    "replay_round", "replay_model_commitment",
+  ]);
+  const value = index => scValToNative(keys[index].key.value.key);
+  const bytes = hex => Uint8Array.from(Buffer.from(hex, "hex"));
+  assert.deepEqual(value(5), ["Model", bytes(challengeRaw.round), source]);
+  assert.deepEqual(value(6), ["Result", bytes(challengeRaw.round), source]);
+  assert.deepEqual(value(8), ["Model", bytes(challengeRaw.replay_round), source]);
+  assert.throws(() => parseMaintenanceReceipt({ ...challengeRaw, completed: false }), /completed/);
+  assert.throws(() => parseMaintenanceReceipt({ ...challengeRaw, exercise: "unknown" }), /Unsupported/);
+  assert.throws(() => parseMaintenanceReceipt({ ...challengeRaw, network: "local" }), /Testnet/);
+  assert.throws(() => parseMaintenanceReceipt({ ...challengeRaw, replay_round: challengeRaw.round }), /distinct/);
+});
+
+test("Core V2 restoration requires the pinned executable and preserves the exact submission key", async () => {
+  const selected = parseMaintenanceReceipt(challengeRaw);
+  const common = { action: "restore", source, maxFee: 200 };
+  const api = fixture({ selected, missing: ["submission"] });
+  const inspection = await inspectMaintenance(api, selected);
+  assert.equal(inspection.executable_pinned, true);
+  assert.equal((await maintain(api, selected, Networks.TESTNET, common)).status, "simulated");
+  const footprint = api.calls[0].toEnvelope().value.tx.ext.value.resources.footprint;
+  assert.equal(footprint.readOnly.length, 0);
+  assert.deepEqual(footprint.readWrite.map(k => k.toXDR("base64")),
+    [maintenanceKeys(selected).find(({ name }) => name === "submission").key.toXDR("base64")]);
+
+  const missing = fixture({ selected, missing: ["instance", "submission"] });
+  assert.equal((await inspectMaintenance(missing, selected)).executable_pinned, false);
+  await assert.rejects(maintain(missing, selected, Networks.TESTNET, common), /Cannot verify/);
+  assert.equal(missing.calls.length, 0);
+  const unknownTtl = await inspectMaintenance(fixture({ selected, ttl: null }), selected);
+  assert(unknownTtl.entries.every(({ status }) => status === "unavailable"));
+  const wrongNetwork = fixture({ selected });
+  wrongNetwork.getNetwork = async () => ({ passphrase: Networks.STANDALONE, protocolVersion: "30" });
+  await assert.rejects(maintain(wrongNetwork, selected, Networks.STANDALONE, common), /passphrase/);
 });

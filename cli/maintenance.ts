@@ -21,6 +21,14 @@ const artifactKeys = {
 } as const;
 const u32Max = 0xffff_ffff;
 
+interface ChallengeStorage {
+  round: string;
+  replayRound: string;
+  subject: string;
+  profile: string;
+  certificate: string;
+}
+
 interface Receipt {
   contract: string;
   wasm_sha256: string;
@@ -28,6 +36,7 @@ interface Receipt {
   artifacts: Partial<Record<keyof typeof artifactKeys, string>>;
   policyHead: boolean;
   policyVersions: number[];
+  challenge?: ChallengeStorage;
 }
 
 interface LedgerItem {
@@ -59,6 +68,29 @@ export function parseMaintenanceReceipt(input: unknown): Receipt {
     fields.network !== "local" && fields.network !== "standalone") {
     throw new Error("Receipt network must be testnet, local, or standalone");
   }
+  if (fields.exercise === "private_benchmark_challenge") {
+    if (fields.network !== "testnet" || fields.completed !== true) {
+      throw new Error("Challenge storage requires a completed Core V2 Testnet receipt");
+    }
+    if (typeof fields.source !== "string" || !StrKey.isValidEd25519PublicKey(fields.source)) {
+      throw new Error("Challenge receipt source must be a Stellar account");
+    }
+    const round = hexField(fields.round, "round");
+    const replayRound = hexField(fields.replay_round, "replay_round");
+    if (round === replayRound) throw new Error("Challenge receipt must identify two distinct rounds");
+    return {
+      contract, network: "testnet", wasm_sha256: hexField(fields.wasm_sha256, "wasm_sha256"),
+      artifacts: {}, policyHead: false, policyVersions: [],
+      challenge: {
+        round, replayRound, subject: fields.source,
+        profile: hexField(fields.profile, "profile"),
+        certificate: hexField(fields.certificate, "certificate"),
+      },
+    };
+  }
+
+  if (fields.exercise !== undefined) throw new Error("Unsupported deployment exercise");
+
   const artifacts: Receipt["artifacts"] = {};
   for (const name of Object.keys(artifactKeys) as (keyof typeof artifactKeys)[]) {
     if (fields[name] !== undefined) artifacts[name] = hexField(fields[name], name);
@@ -124,6 +156,20 @@ export function maintenanceKeys(receipt: Receipt): LedgerItem[] {
     })) },
     { name: "instance", key: data(xdr.ScVal.scvLedgerKeyContractInstance()) },
   ];
+  if (receipt.challenge) {
+    const { round, replayRound, subject, profile, certificate } = receipt.challenge;
+    const account = Address.fromString(subject).toScVal();
+    keys.push(
+      { name: "profile", key: tagged("Profile", id(profile)) },
+      { name: "certificate", key: tagged("Certificate", id(certificate)) },
+      { name: "round", key: tagged("Round", id(round)) },
+      { name: "model_commitment", key: tagged("Model", id(round), account) },
+      { name: "submission", key: tagged("Result", id(round), account) },
+      { name: "replay_round", key: tagged("Round", id(replayRound)) },
+      { name: "replay_model_commitment", key: tagged("Model", id(replayRound), account) },
+    );
+    return keys;
+  }
   for (const name of Object.keys(artifactKeys) as (keyof typeof artifactKeys)[]) {
     const value = receipt.artifacts[name];
     if (value) keys.push({ name, key: tagged(artifactKeys[name], id(value)) });
@@ -143,6 +189,7 @@ export async function inspectMaintenance(server: Pick<MaintenanceRpc, "getLedger
   const ledger = await server.getLedgerEntries(...keys.map(({ key }) => key));
   if (!isPositiveU32(ledger.latestLedger)) throw new Error("RPC returned an invalid ledger number");
   const entries = new Map(ledger.entries.map((entry) => [entry.key.toXDR("base64"), entry]));
+  let executablePinned = false;
   const statuses: EntryStatus[] = keys.map(({ name, key }) => {
     const key_xdr = key.toXDR("base64");
     const entry = entries.get(key_xdr);
@@ -150,20 +197,24 @@ export async function inspectMaintenance(server: Pick<MaintenanceRpc, "getLedger
       const value = entry.val.type === "contractData" ? entry.val.value.val : undefined;
       const executable = value?.type === "scvContractInstance" ? value.instance.executable : undefined;
       if (executable?.type !== "contractExecutableWasm" || hex(executable.wasmHash.value) !== receipt.wasm_sha256) {
-        throw new Error("Live contract executable differs from the receipt WASM hash");
+        throw new Error("Contract executable differs from the receipt WASM hash");
       }
+      executablePinned = true;
     }
     const ttl = entry?.liveUntilLedgerSeq ?? null;
     // RPC can return the archived payload with a zero TTL sentinel.
     if (ttl !== null && ttl !== 0 && !isPositiveU32(ttl)) throw new Error("RPC returned an invalid entry TTL");
     return {
       name, key_xdr,
-      status: entry && (ttl === null || ttl >= ledger.latestLedger) ? "live" : "unavailable",
+      status: entry && (ttl === null ? !receipt.challenge : ttl >= ledger.latestLedger) ? "live" : "unavailable",
       live_until_ledger: ttl,
       ledgers_remaining: ttl === null ? null : Math.max(0, ttl - ledger.latestLedger),
     };
   });
-  return { contract: receipt.contract, latest_ledger: ledger.latestLedger, entries: statuses };
+  return {
+    contract: receipt.contract, latest_ledger: ledger.latestLedger, entries: statuses,
+    ...(receipt.challenge ? { executable_pinned: executablePinned } : {}),
+  };
 }
 
 function assertFootprint(actual: readonly xdr.LedgerKey[], requested: string[]) {
@@ -180,7 +231,9 @@ export async function maintain(
   options: { action: "renew" | "restore"; extendTo?: number; maxFee: number; source: string; signer?: Keypair },
 ) {
   const network = await server.getNetwork();
-  if (network.passphrase !== passphrase) throw new Error("RPC network passphrase does not match");
+  if (network.passphrase !== passphrase || (receipt.challenge && passphrase !== Networks.TESTNET)) {
+    throw new Error("RPC network passphrase does not match the receipt");
+  }
   if (Number(network.protocolVersion) < 25 || !Number.isInteger(Number(network.protocolVersion))) {
     throw new Error("Storage maintenance requires protocol 25 or later");
   }
@@ -194,6 +247,9 @@ export async function maintain(
   }
   if (!isPositiveU32(options.maxFee)) throw new Error("Maximum fee must be a positive u32");
   const before = await inspectMaintenance(server, receipt);
+  if (receipt.challenge && !before.executable_pinned) {
+    throw new Error("Cannot verify the challenge issuer executable against the deployment receipt");
+  }
   const unavailable = before.entries.filter((entry) => entry.status === "unavailable");
   const { action, extendTo, maxFee, source, signer } = options;
   let candidates: EntryStatus[];

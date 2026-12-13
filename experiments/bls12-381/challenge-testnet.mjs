@@ -4,7 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { Keypair, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { BlsClient, challengeSeal } from "../../dist/sdk/typescript/src/bls.js";
 
-export async function exerciseChallenge({ server, source, receipt, commitments, send, simulate, prove, save }) {
+export async function exerciseChallenge({ server, source, receipt, commitments, send, simulate, prove, save, local = false }) {
     const client = new BlsClient(receipt.contract, source, server);
     const { model_commitment: model, benchmark_commitment: benchmark } = commitments;
     const latestLedger = async () => (await server.getLatestLedger()).sequence;
@@ -27,7 +27,8 @@ export async function exerciseChallenge({ server, source, receipt, commitments, 
     }
 
     const start = await latestLedger();
-    const windows = { commit_end: start + 12, reveal_end: start + 25, submit_end: start + 43 };
+    const [commitWindow, revealWindow, submitWindow] = local ? [20, 35, 70] : [12, 25, 43];
+    const windows = { commit_end: start + commitWindow, reveal_end: start + revealWindow, submit_end: start + submitWindow };
     const opening = bytes32();
     const replayOpening = bytes32();
     async function create(name, secret) {

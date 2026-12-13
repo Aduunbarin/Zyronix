@@ -17,8 +17,8 @@ if [[ "$mode" == --core-v2 ]]; then
   target="${CARGO_TARGET_DIR:-experiments/bls12-381/target}"
   [[ "$target" = /* ]] || target="$PWD/$target"
   cargo build --manifest-path experiments/bls12-381/Cargo.toml --target-dir "$target" --release --target wasm32v1-none --locked --lib
-  cargo build --manifest-path experiments/bls12-381/Cargo.toml --target-dir "$target" --locked -p zyronix-bls-prover
-  minimum_ttl=75
+  cargo build --manifest-path experiments/bls12-381/Cargo.toml --target-dir "$target" --locked --release -p zyronix-bls-prover
+  minimum_ttl=110
 else
   passphrase='Standalone Network ; February 2017'
   target="${CARGO_TARGET_DIR:-target}"
@@ -205,7 +205,7 @@ export ZYRONIX_SOURCE_SECRET="$secret"
 if [[ "$mode" == --core-v2 ]]; then
   revision="$(git rev-parse HEAD)"
   (cd experiments/bls12-381 && node testnet-demo.mjs "$target/wasm32v1-none/release/zyronix_bls_experiment.wasm" \
-    "$target/debug/zyronix-bls-prover" "$work/core-v2" "$revision" --local-challenge > "$work/challenge-receipt.json")
+    "$target/release/zyronix-bls-prover" "$work/core-v2" "$revision" --local-challenge > "$work/challenge-receipt.json")
   node scripts/test-core-v2-archival.mjs "$work/core-v2"
 else
   node dist/cli/main.js demo "$target/wasm32v1-none/release/zyronix_contract.wasm" \

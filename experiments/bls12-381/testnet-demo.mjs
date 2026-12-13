@@ -106,7 +106,7 @@ if (challenge) {
     receipt.exercise = "private_benchmark_challenge";
     receipt.protocol = network.protocolVersion;
     receipt.rustc = execFileSync("rustc", ["-V"], { encoding: "utf8" }).trim();
-    await challenge({ server, source, receipt, commitments, send, simulate, prove, save });
+    await challenge({ server, source, receipt, commitments, send, simulate, prove, save, local });
     if (local) {
         const { BlsClient } = await import("../../dist/sdk/typescript/src/bls.js");
         const client = new BlsClient(receipt.contract, source, server);

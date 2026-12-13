@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Keypair, Networks, SorobanDataBuilder, StrKey, nativeToScVal, scValToNative, scvSortedMap, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, Networks, SorobanDataBuilder, StrKey, nativeToScVal, scValToNative, scvSortedMap, xdr } from "@stellar/stellar-sdk";
 import { PassportClient, passportId, decodePassport } from "../../../dist/sdk/typescript/src/passport.js";
 import { BLS_FR } from "../../../dist/sdk/typescript/src/bls.js";
 const account = n => Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(n)).publicKey();
@@ -28,7 +28,7 @@ function fixture(options={}) {
   getNetwork:async()=>({passphrase:options.network??Networks.TESTNET}),
   getLedgerEntries:async key=>{
    const address=key.value.contract;
-   const isRegistry=address.toXDR("base64")===xdr.ScAddress.scAddressTypeContract(bytes(hash("3"))).toXDR("base64");
+   const isRegistry=address.toXDR("base64")===Address.fromString(trust.registry).toScAddress().toXDR("base64");
    return {latestLedger:110,entries:options.missing?[]:[{key,liveUntilLedgerSeq:options.archived?109:150,
     val:{type:"contractData",value:{val:{type:"scvContractInstance",instance:{executable:{
      type:"contractExecutableWasm",wasmHash:{value:bytes(options.wrongWasm?hash("f"):isRegistry?trust.registryWasm:trust.issuerWasm)}

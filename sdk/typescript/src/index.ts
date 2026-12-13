@@ -156,6 +156,10 @@ export class ZyronixClient {
     const simulation = await this.server.simulateTransaction(draft);
     if (rpc.Api.isSimulationError(simulation)) throw new Error(simulation.error);
     if (rpc.Api.isSimulationRestore(simulation)) throw new Error("Ledger entries require restoration");
+    const extension = simulation.transactionData.build().ext;
+    if (extension.type === "resourceExt" && extension.resourceExt.archivedSorobanEntries.length > 0) {
+      throw new Error("Ledger entries require restoration");
+    }
     if (!simulation.result) throw new Error("Stellar RPC did not return a simulation result");
     return simulation.result.retval;
   }

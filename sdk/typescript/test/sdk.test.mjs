@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { Keypair, StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Keypair, SorobanDataBuilder, StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
   FR_MODULUS, ZyronixClient, fieldHex, id, keyValue, proofValue, scalar,
 } from "../../../dist/sdk/typescript/src/index.js";
@@ -62,4 +62,27 @@ test("governance operations bind nomination IDs and policy reads pin the version
     return xdr.ScVal.scvBool(true);
   };
   assert.equal(await client.satisfiesVersion("11".repeat(32), 8, "22".repeat(32), subject), true);
+});
+
+test("authoritative reads reject simulated restoration in the resource extension", async () => {
+  const source = Keypair.random().publicKey();
+  const contract = StrKey.encodeContract(Buffer.alloc(32, 17));
+  const { resources, resourceFee } = new SorobanDataBuilder().build();
+  const response = entries => ({
+    transactionData: new SorobanDataBuilder(new xdr.SorobanTransactionData({
+      resources, resourceFee,
+      ext: xdr.SorobanTransactionDataExt.resourceExt(new xdr.SorobanResourcesExtV0({
+        archivedSorobanEntries: entries,
+      })),
+    })),
+    result: { retval: xdr.ScVal.scvBool(true), auth: [] },
+  });
+  const client = new ZyronixClient(contract, source, {
+    simulateTransaction: async () => response([]),
+  });
+  assert.equal(scValToNative(await client.read("satisfies")), true);
+  const archiveClient = new ZyronixClient(contract, source, {
+    simulateTransaction: async () => response([0]),
+  });
+  await assert.rejects(archiveClient.read("satisfies"), /Ledger entries require restoration/);
 });

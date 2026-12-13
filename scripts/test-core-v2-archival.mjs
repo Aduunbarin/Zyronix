@@ -56,7 +56,8 @@ while (Date.now() < deadline) {
   await delay(1_000);
 }
 assert(archived, "Expected the selected persistent entries to expire");
-await assert.rejects(client.blsSatisfies(raw.archive_policy, raw.certificate, source));
+await assert.rejects(client.blsCertificate(raw.certificate), /Ledger entries require restoration/);
+await assert.rejects(client.blsSatisfies(raw.archive_policy, raw.certificate, source), /Ledger entries require restoration/);
 const simulated = await maintain(server, receipt, Networks.TESTNET, { ...options, signer:undefined, action:"restore" });
 assert.equal(simulated.status, "simulated");
 assert.deepEqual(simulated.entries, names);

@@ -6,7 +6,7 @@ license = "Apache-2.0"
 publish = false
 
 [workspace]
-members = ["prover", "gate"]
+members = ["prover", "gate", "passport"]
 resolver = "2"
 
 [lib]
@@ -16,6 +16,7 @@ crate-type = ["cdylib", "rlib"]
 soroban-sdk = "=25.3.2"
 
 [dev-dependencies]
+zyronix-agent-passport = { path = "passport" }
 zyronix-capability-gate = { path = "gate" }
 zyronix-bls-prover = { path = "prover" }
 soroban-sdk = { version = "=25.3.2", features = ["testutils"] }

@@ -45,3 +45,4 @@ Implementation claims must link to source and executed tests. Deployment claims 
 - [BLS Testnet exercise](bls-testnet.md): live proof issuance, downstream write, deliberate revocation and reproducibility.
 - [Benchmark challenges](challenges-v2.md): commit-before-reveal lifecycle and scope.
 - [Capability gate](capability-gate.md): pinned-policy consumer and resource tests.
+| [Agent capability passports](agent-passports-v1.md) | Subject-bound Core V2 credentials and live policy checks |

@@ -35,3 +35,14 @@ python3 verify.py /tmp/new-zyronix-challenge/vector.json atlas16-bls12-381-thres
 Choose a new private directory for each run. The script checks the RPC network, creates one in-memory signer, and obtains Testnet XLM from Friendbot. The signer plays curator, developer and issuer administrator for this synthetic exercise. The script uses the TypeScript SDK to build unsigned operations, checks simulation and fees before signing, and waits for actual ledgers before revealing and finalizing both rounds. It submits one proof and checks the certificate and result against live contract state. The second round checks that a proof bound to the first round is denied. Additional simulations check missing authorization, wrong openings and subjects, duplicate submissions and late operations.
 
 The public `receipt.json` records the build revision, WASM digest, transaction hashes, ledger sequences, simulated instructions, prepared fee ceilings and charged fees. `vector.json` is the public proof package. Keep the separate witness and development proving key private. A run takes several minutes and depends on Testnet RPC, Friendbot and ledger progression.
+
+## Observed Testnet run
+
+A synthetic Atlas16 challenge completed on Stellar Testnet protocol 30 on 13 December 2026. The first round issued a certificate at ledger 6,230,788 and finalized at ledger 6,230,813. The replay round finalized without a submission at ledger 6,230,814. The proof submit simulation used 68,548,194 instructions and the confirmed transaction charged 248,593 stroops. The receipt records the pinned Rust 1.94.0 build, issuer address, WASM SHA-256 and each transaction. Python's independent py_ecc verifier accepted the published proof under its supplied key. The run used one ephemeral account for multiple roles and a development setup.
+
+- [Public receipt](deployments/bls-challenge-testnet.json)
+- [Public proof package](../tools/verify/fixtures/bls-challenge-testnet/vector.json)
+- [Challenge submission](https://stellar.expert/explorer/testnet/tx/b2c8852005f64439d419fc6d8c177a749bc713bd6e7571ff7c92545bfcdd4340)
+- [Challenge finalization](https://stellar.expert/explorer/testnet/tx/1794ed2ad5cea13321dfdd626990c4c9b7aa16f44b0b04727f468f7d89ef5367)
+
+The simulated denials include an unauthorized commitment, a wrong opening, a wrong subject, a cross-round proof, a duplicate submission, and late commitment and submission. Testnet resets or archival can make the historical records unavailable. The receipt gives deployment evidence. Current authorization requires the pinned issuer's live certificate and policy checks.

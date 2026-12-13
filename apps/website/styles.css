@@ -117,3 +117,28 @@ input::file-selector-button { color: var(--text); background: #262933; border: 1
 .event-list li { border-bottom: 1px solid var(--line); padding-bottom: .65rem; font-size: .85rem; }
 .topbar nav { justify-content: center; }
 @media (max-width: 1050px) { .topbar { flex-wrap: wrap; padding-block: .85rem; gap: .6rem; } .topbar nav { order: 3; width: 100%; justify-content: flex-start; } }
+
+/* Evidence timeline: bounded, one-shot decorative motion; no simulated live activity. */
+.challenge-panel { margin-bottom: 1rem; }
+.challenge-heading { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.challenge-heading > div { max-width: 46rem; }
+.challenge-heading h2 { font-size: clamp(1.4rem, 3vw, 2rem); margin-block: .35rem .5rem; }
+.eyebrow { color: var(--orange); font: 650 .72rem ui-monospace, monospace; letter-spacing: .08em; }
+.challenge-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.challenge-timeline { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .75rem; counter-reset: step; }
+.challenge-timeline li { counter-increment: step; position: relative; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; min-width: 0; background: var(--floor); overflow-wrap: anywhere; }
+.challenge-timeline li::before { content: counter(step, decimal-leading-zero); display: block; margin-bottom: .85rem; color: var(--orange); font: 650 .85rem ui-monospace, monospace; }
+.challenge-timeline h3 { font-size: 1rem; line-height: 1.3; margin: 0 0 .5rem; color: var(--white); }
+.challenge-timeline p { font-size: .86rem; margin-bottom: .85rem; }
+.challenge-timeline a { color: var(--orange); text-underline-offset: 3px; display: inline-block; padding-block: .45rem; font-size: .84rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .challenge-timeline li { animation: evidence-enter 260ms ease-out both; }
+  .challenge-timeline li:nth-child(2) { animation-delay: 45ms; }
+  .challenge-timeline li:nth-child(3) { animation-delay: 90ms; }
+  .challenge-timeline li:nth-child(4) { animation-delay: 135ms; }
+  .challenge-timeline li:nth-child(5) { animation-delay: 180ms; }
+  .button, .workflow a { transition: background-color 140ms ease, border-color 140ms ease; }
+  @keyframes evidence-enter { from { transform: translateY(5px); } to { transform: translateY(0); } }
+}
+@media (max-width: 920px) { .challenge-timeline { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (max-width: 680px) { .challenge-timeline, .challenge-facts { grid-template-columns: minmax(0,1fr); } }

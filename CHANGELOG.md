@@ -8,6 +8,7 @@
 
 - Replaced the documentation-first homepage with a verification workspace that generates Groth16 evaluation proofs locally, prepares Testnet certification with Freighter, checks subject-bound certificates and navigates the registry.
 
+- Added a Core V2 integration guide covering genuine local proof generation, the public statement, historical Testnet evidence and live policy consumption.
 - Added two-step administrator handover, immutable policy versions, and related SDK and CLI methods while preserving the existing mutable policy interface.
 - Added independent gnark fixtures and native WASM resource checks, signed development setup provenance and bounded proving-key parsing.
 - Added receipt-driven maintenance simulation and fee-capped Testnet/Standalone submission, plus event cursor validation and explicit mid-request retention gaps.

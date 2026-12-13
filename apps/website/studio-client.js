@@ -1,7 +1,7 @@
 import {
   Address, Keypair, Networks, StrKey, Transaction, TransactionBuilder, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
-import { ZyronixClient, buildOperation, hex } from "../../sdk/typescript/src/index.js";
+import { ZyronixClient, buildOperation, hex, requiresRestoration } from "../../sdk/typescript/src/index.js";
 
 export const DOCUMENT_LIMIT = 128 * 1024;
 export const KEY_LIMIT = 1024 * 1024;
@@ -160,7 +160,7 @@ export async function prepareCertification(bundle, receipt, source) {
   const draft = buildOperation(account, client.certify(binding.profile, source, binding.nonce, evaluation), Networks.TESTNET);
   const simulation = await client.server.simulateTransaction(draft);
   if (rpc.Api.isSimulationError(simulation)) throw new Error("Testnet rejected this certification simulation. The proof may have been used or the profile changed.");
-  if (rpc.Api.isSimulationRestore(simulation)) throw new Error("The entries needed to certify require ledger restoration.");
+  if (requiresRestoration(simulation)) throw new Error("The entries needed to certify require ledger restoration.");
   if (!simulation.result || simulation.result.auth.some((entry) => entry.credentials.type !== "sorobanCredentialsSourceAccount")) {
     throw new Error("This transaction needs additional Soroban authorization.");
   }

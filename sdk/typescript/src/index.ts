@@ -108,6 +108,12 @@ export function buildOperation(account: Account, operation: xdr.Operation, passp
     .addOperation(operation).setTimeout(180).build();
 }
 
+export function requiresRestoration(simulation: rpc.Api.SimulateTransactionSuccessResponse): boolean {
+  if (rpc.Api.isSimulationRestore(simulation)) return true;
+  const extension = simulation.transactionData.build().ext;
+  return extension.type === "resourceExt" && extension.resourceExt.archivedSorobanEntries.length > 0;
+}
+
 export async function submit(
   server: rpc.Server, operation: xdr.Operation, signer: Keypair, passphrase: string,
 ) {
@@ -115,7 +121,7 @@ export async function submit(
   const draft = buildOperation(account, operation, passphrase);
   const simulation = await server.simulateTransaction(draft);
   if (rpc.Api.isSimulationError(simulation)) throw new Error(simulation.error);
-  if (rpc.Api.isSimulationRestore(simulation)) throw new Error("Restore archived ledger entries before submitting");
+  if (requiresRestoration(simulation)) throw new Error("Restore archived ledger entries before submitting");
   const prepared = rpc.assembleTransaction(draft, simulation).build();
   // This helper signs only as the transaction source. Use the returned operation builders for multi-party auth.
   if (simulation.result?.auth.some((entry) => entry.credentials.type !== "sorobanCredentialsSourceAccount")) {
@@ -155,11 +161,7 @@ export class ZyronixClient {
     const draft = buildOperation(account, this.contract.call(method, ...args), this.passphrase);
     const simulation = await this.server.simulateTransaction(draft);
     if (rpc.Api.isSimulationError(simulation)) throw new Error(simulation.error);
-    if (rpc.Api.isSimulationRestore(simulation)) throw new Error("Ledger entries require restoration");
-    const extension = simulation.transactionData.build().ext;
-    if (extension.type === "resourceExt" && extension.resourceExt.archivedSorobanEntries.length > 0) {
-      throw new Error("Ledger entries require restoration");
-    }
+    if (requiresRestoration(simulation)) throw new Error("Ledger entries require restoration");
     if (!simulation.result) throw new Error("Stellar RPC did not return a simulation result");
     return simulation.result.retval;
   }

@@ -100,6 +100,11 @@ class ZyronixClient:
             raise RuntimeError(simulation.error)
         if simulation.restore_preamble:
             raise RuntimeError("ledger entries require restoration")
+        if not simulation.transaction_data:
+            raise RuntimeError("Stellar RPC returned no simulation transaction data")
+        extension = xdr.SorobanTransactionData.from_xdr(simulation.transaction_data).ext
+        if extension.resource_ext and extension.resource_ext.archived_soroban_entries:
+            raise RuntimeError("ledger entries require restoration")
         if not simulation.results:
             raise RuntimeError("Stellar RPC returned no simulation result")
         return _public(scval.to_native(simulation.results[0].xdr))

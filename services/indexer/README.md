@@ -14,6 +14,21 @@ History uses event ID pagination: history --certificate HEX --after EVENT_ID --l
 
 The event rows and checkpoint commit atomically. A retained ledger hash anchors continuity even if a Testnet reset reuses sequence numbers. Missing retained checkpoints or conflicting hashes record a sticky gap, including retention changes discovered during a failed page request. Event IDs must encode the ledger reported by RPC; no automatic history deletion or silent fast-forward. Preserve the old database as evidence, then start a separate database at a known retained ledger or use a history-capable provider to investigate. A gap can also result from an RPC lagging behind, not necessarily a reset. The operator must resolve it explicitly. RPC is trusted for returned history; this is not a consensus verifier. Single writer, bounded windows; keep databases outside version control.
 
+## Event profiles
+
+Each database is pinned to one event profile with `--events` (before the subcommand). The default `v1` keeps the existing Certified/Revoked behaviour; a different profile against the same database is refused.
+
+| Profile | Events (topic 0) | Key topic | Subject topic |
+|---|---|---|---|
+| `v1` | `certified`, `revoked` | certificate | — |
+| `core-v2` | `profile_admitted`, `profile_disabled`, `policy_published`, `revoked_v2`, `challenge_created`, `challenge_revealed`, `challenge_closed` | topic 1 | — |
+| `core-v2` | `certified_v2`, `model_committed`, `challenge_certified` | topic 1 | topic 2 (address) |
+| `gate-v1` | `review_accepted` | action (topic 2) | subject (topic 1) |
+
+Topic names are the default `#[contractevent]` snake_case struct names from `experiments/bls12-381`. Topic counts are checked exactly; an unknown event, wrong topic count, non-address subject or non-32-byte key aborts the window without advancing the checkpoint. RPC filters are split into groups of at most five topic patterns. Subjects are stored as G/C StrKeys; `history --subject G...` and `--kind` filter local history.
+
+Schema-1 databases are migrated in place to schema 2 (a nullable `subject` column) and pinned to `v1`; existing rows are preserved.
+
 Tests: python -m unittest discover -s services/indexer -v
 
 API reference: https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getEvents and https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getLedgers
@@ -23,7 +38,9 @@ API reference: https://developers.stellar.org/docs/data/apis/rpc/api-reference/m
 After initializing and syncing a database, run `python services/indexer/api.py --db /tmp/zyronix.db`.
 
 - `GET /v1/status`: contract, network, indexed ledger range, continuity gap, event count.
-- `GET /v1/events?certificate=HEX&kind=certified&after=EVENT_ID&limit=100`: optional filters, event-ID pagination and raw XDR metadata. `next_cursor: null` means no next page in the current snapshot.
+- `GET /v1/events?key=HEX&subject=STRKEY&kind=KIND&after=EVENT_ID&limit=100`: optional filters (`certificate` is accepted as an alias of `key`, not both), event-ID pagination and raw XDR metadata. `kind` must belong to the database's profile; `limit` is 1–500. `next_cursor: null` means no next page in the current snapshot.
+- `GET /v1/health`: 200 with no recorded gap, 503 otherwise. Indexer health only, never authorization.
+- `GET /v1/openapi.json`: OpenAPI 3.1 description of these endpoints.
 
 The API opens SQLite in read-only mode and binds to loopback only. It does not expose a signing or transaction endpoint. A deployment that exposes it publicly needs appropriate reverse-proxy rate limits, TLS and operational controls. A stale or incomplete index is never authorization evidence; query Soroban for policy validity.
 

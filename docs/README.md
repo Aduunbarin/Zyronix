@@ -16,6 +16,7 @@ A guide for model developers, protocol engineers, Stellar integrators, contribut
 | [Stellar integration](stellar.md) | Stellar developers | Host cryptography, cross-contract calls, ledger state and operations |
 | [Testnet deployment](testnet.md) | Operators | Reproduce demo, read certificate, SDKs |
 | [Storage maintenance](storage-maintenance.md) | Operators | TTL inspection and restoration planning |
+| [Core V2 integration](core-v2-integration.md) | Stellar and SDK integrators | BLS12-381 proofs, public inputs, historical Testnet certificate, pinned policy gate, evidence labels |
 | [Atlas16 threshold circuit](atlas.md) | Cryptography and ML developers | Experimental sixteen-row private-score proof |
 | [Scaling and research](scaling.md) | Researchers | Proposed next circuits, metrics and agent capabilities |
 | [Roadmap](../ROADMAP.md) | Contributors | Milestones and acceptance gates |

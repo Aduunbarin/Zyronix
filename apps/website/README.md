@@ -33,3 +33,8 @@ See [workspace guide](../../docs/workspace.md) for dashboard, account, local art
 ## Core V2 public verification
 
 The Core V2 view publishes the historical BLS Testnet receipt and genuine Atlas16 public proof, with local encoding inspection, native supplied-key mathematical verification via unsigned Testnet simulation and a separate pinned issuer/policy simulation for an independently entered subject. No private files or wallet signatures are required. The historical certificate was deliberately revoked; its receipt is not an authorization. Live checks fail closed if Testnet state is archived or unavailable. The browser prover remains the BN254 reference; BLS local proving and general V2 authoring are not implemented by this view. The static deployment does not run the history API.
+
+
+## Atlas challenge evidence timeline
+
+The Core V2 view also displays five ordered transactions from the committed synthetic challenge receipt, with source revision, issuer, round, certificate, and minimum metric. The UI validates the expected receipt shape, identity bindings, ledger windows and transaction identifier format before displaying links. These are consistency checks on public historical artifacts, not independent proof verification, a live chain query, or authorization. Invalid or missing artifacts produce an unavailable state. The responsive timeline uses short decorative motion only when the user has not requested reduced motion. Run `node --test apps/website/site.test.mjs` for the fixture and negative tests; full browser interaction and visual coverage remain outstanding under #27.

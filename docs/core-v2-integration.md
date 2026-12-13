@@ -9,7 +9,8 @@ Core V2 is the isolated BLS12-381 implementation in [experiments/bls12-381](../e
 | **Testnet evidence** | Executed against Stellar Testnet; receipt and transactions linked | Earlier issuer and capability gate built from [c0f9b2c](https://github.com/Zyronix-protocol/Zyronix/commit/c0f9b2c248a5a867146b4d417e8ca4edbbd07f88): admit, certify, publish policy, gate submit, revoke ([bls-testnet.md](bls-testnet.md), [receipt](deployments/bls-testnet.json)). The certificate is **revoked**; it is historical. |
 | **Local host tests** | Rust tests against the Soroban host, plus release-WASM tests; not network fees | Current issuer source, including commit-before-reveal challenges ([challenges-v2.md](challenges-v2.md)), the capability gate ([capability-gate.md](capability-gate.md)), and certification. |
 | **Offline research** | Off-chain proofs and verifiers only; no contract admits them | Veil16 precision/recall/F1 thresholds ([veil-metrics.md](veil-metrics.md)). |
-| **Planned** | Not implemented | Live challenge deployment and archival drill (#19), BLS SDKs (#18), BLS workspace (#22), reviewed setup ceremony, Mainnet support, arbitrary ML models, runtime inference proofs. |
+| **Developer tooling** | Versioned client APIs and workspace | [BLS TypeScript and Python SDKs](bls-sdk.md) for reads and unsigned operations, plus the [public verification workspace](workspace.md). |
+| **Planned** | Work tracked separately | Live challenge deployment and archival drill (#19), remaining CLI and workspace flows (#18 and #22), reviewed setup ceremony, and bounded inference research (#26). |
 
 The current challenge source has **not** been deployed. Current source also produces different WASM from the deployed build, so the deployed contract IDs below are only for reading historical state.
 
@@ -60,24 +61,20 @@ Testnet identifiers from the [receipt](deployments/bls-testnet.json):
 | Policy | `7c703d8285fa866df61a101bc3b7a028cb734a0524521b7b9b9067206335fc57` |
 | Capability gate | `CCE5HIEUVJOTW2AEPMDROUU4LN45MPEWHDTNLGC3DCNWPGWCYRMFDEVZ` |
 
-A read-only simulation, run from the repository root after `npm ci --ignore-scripts` (save as `read-certificate.mjs`). It never signs or submits:
+From the repository root, run `npm ci --ignore-scripts` and `npm run build`. Save this read-only example as `read-certificate.mjs` in the repository root and run `node read-certificate.mjs`.
 
 ```js
-import { Account, BASE_FEE, Contract, Keypair, Networks, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Keypair } from "@stellar/stellar-sdk";
+import { BlsClient } from "./dist/sdk/typescript/src/bls.js";
 
-const server = new rpc.Server("https://soroban-testnet.stellar.org");
-if ((await server.getNetwork()).passphrase !== Networks.TESTNET) throw Error("not Testnet");
-const issuer = new Contract("CBXKFN3HMAAD45KUT7TFG7WDSOFHSWK5REZMOLGDYW4VIH62JUI4OJ4Q");
-const id = xdr.ScVal.scvBytes(Buffer.from("de23edf546fb1c612d5c7cdb25a6c35b84c73056d45a9d248c01e95fd1ae3dc7", "hex"));
-const tx = new TransactionBuilder(new Account(Keypair.random().publicKey(), "0"), { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
-  .addOperation(issuer.call("certificate", id)).setTimeout(60).build();
-const sim = await server.simulateTransaction(tx);
-if (rpc.Api.isSimulationError(sim) || rpc.Api.isSimulationRestore(sim)) throw Error("unavailable: " + (sim.error ?? "archived, restore required"));
-const cert = scValToNative(sim.result.retval);
-console.log(cert && { subject: cert.subject, metric: cert.metric, revoked: cert.revoked, issued_at: cert.issued_at });
+const issuer = "CBXKFN3HMAAD45KUT7TFG7WDSOFHSWK5REZMOLGDYW4VIH62JUI4OJ4Q";
+const certificate = "de23edf546fb1c612d5c7cdb25a6c35b84c73056d45a9d248c01e95fd1ae3dc7";
+const client = new BlsClient(issuer, Keypair.random().publicKey());
+await client.assertTestnet();
+console.log(await client.blsCertificate(certificate));
 ```
 
-Expected: `revoked: true`, `metric: 12`. A `null`, error or restore result means the entry is missing, archived or Testnet was reset; none of these grants authorization. This snippet was syntax-checked but not executed when this guide was written, because the authoring environment could not reach the Testnet RPC; the values above come from the recorded receipt.
+The receipt records metric 12 and a subsequent revocation. An unavailable contract, archived entry, RPC failure or missing certificate leaves the live state unknown. Use the [pinned issuer and live policy checks](bls-sdk.md) for authorization.
 
 ## 4. Consume a policy from another contract
 
@@ -102,6 +99,6 @@ Run the consumer tests (Atlas proof issuance, wrong subject, threshold, missing 
 - Prover CLI: [prover/src/main.rs](../experiments/bls12-381/prover/src/main.rs) (`setup`, `prove`, `commitments`, `describe`, `metrics-*`).
 - Independent verifier: [verify.py](../experiments/bls12-381/verify.py).
 - Live exercise script (spends faucet Testnet XLM and submits transactions): [testnet-demo.mjs](../experiments/bls12-381/testnet-demo.mjs), documented in [bls-testnet.md](bls-testnet.md).
-- CI job `bls-experiment` in [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs every command above.
+- CI job `bls-experiment` in [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs the local certification, challenge and gate suites and the release-WASM checks.
 
 Changing the public ABI (function signatures, event shapes, context or ID derivation) needs coordination on an issue first; consumers and SDKs depend on it.

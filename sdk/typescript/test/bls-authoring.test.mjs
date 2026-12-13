@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {scValToNative} from "@stellar/stellar-sdk";
+import {BlsClient,admissionValue,policyValue,challengeConfigValue,challengeSeal} from "../../../dist/sdk/typescript/src/bls.js";
+const v=JSON.parse(readFileSync(new URL("../../../tools/verify/fixtures/bls-atlas16/vector.json",import.meta.url)));
+const r=JSON.parse(readFileSync(new URL("../../../docs/deployments/bls-testnet.json",import.meta.url)));
+const c={curator:r.source,round_salt:"01".repeat(32),commit_end:100,reveal_end:200,submit_end:300};
+test("challenge seal binds issuer, opening, benchmark and windows",async()=>{
+ const opening="02".repeat(32),b=v.evaluation.benchmark_commitment;
+ const seal=await challengeSeal(r.contract,c,b,opening);
+ assert.match(seal,/^[0-9a-f]{64}$/);
+ assert.notEqual(seal,await challengeSeal(r.contract,{...c,reveal_end:201},b,opening));
+ await assert.rejects(challengeSeal(r.contract,{...c,reveal_end:99},b,opening));
+ await assert.rejects(challengeSeal(r.contract,c,b,"00".repeat(32)));
+ const config=scValToNative(challengeConfigValue({...c,seal}));
+ assert.equal(config.commit_end,100);
+ const client=new BlsClient(r.contract,r.source);
+ assert.ok(client.challengeCreate({...c,seal}));
+ assert.ok(client.challengeSubmit(r.profile,r.profile,r.source,v));
+});
+test("admission and policy use v2 fields and reject unknown relations",()=>{
+ const p={relation:v.relation,model_owner:r.source,benchmark_owner:r.source,model_commitment:v.evaluation.model_commitment,benchmark_commitment:v.evaluation.benchmark_commitment,circuit_digest:r.circuit_digest,setup_digest:r.setup_digest,key:v.key};
+ const decoded=scValToNative(admissionValue(p));
+ assert.deepEqual(decoded.relation,["AtlasThreshold"]);
+ assert.equal(decoded.key.alpha.length,96);
+ assert.throws(()=>admissionValue({...p,relation:"veil16-bls12-381-f1-v1"}));
+ assert.throws(()=>policyValue({profile:r.profile,minimum:12,max_age_ledgers:0}));
+ assert.equal(scValToNative(policyValue({profile:r.profile,minimum:12,max_age_ledgers:100})).minimum,12);
+});

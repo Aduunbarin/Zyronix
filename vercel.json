@@ -1,0 +1,6 @@
+{
+  "installCommand": "npm ci --ignore-scripts",
+  "buildCommand": "rustup target add --toolchain 1.94.0 wasm32-unknown-unknown && npm run site:build",
+  "outputDirectory": "dist/site",
+  "framework": null
+}

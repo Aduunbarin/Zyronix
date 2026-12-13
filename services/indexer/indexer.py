@@ -21,7 +21,36 @@ def symbol(name):
     return base64.b64encode(struct.pack(">II", 15, len(raw)) + raw + b"\0" * (-len(raw) % 4)).decode()
 
 
-TOPICS = {symbol("certified"): "certified", symbol("revoked"): "revoked"}
+# Versioned event profiles (#21). Each database is pinned to one profile, and
+# each event kind has an exact topic shape: (topic count, key position,
+# subject position). The key is the 32-byte identifier the event is about; the
+# subject is a Stellar address topic. Core V2 names are the soroban-sdk 25
+# `#[contractevent]` defaults: the struct name in snake_case
+# (experiments/bls12-381/src/{registry,challenge}.rs, gate/src/lib.rs).
+EVENT_PROFILES = {
+    "v1": {
+        "certified": (3, 1, None),
+        "revoked": (2, 1, None),
+    },
+    "core-v2": {
+        "profile_admitted": (2, 1, None),
+        "profile_disabled": (2, 1, None),
+        "certified_v2": (3, 1, 2),
+        "revoked_v2": (2, 1, None),
+        "policy_published": (2, 1, None),
+        "challenge_created": (2, 1, None),
+        "model_committed": (3, 1, 2),
+        "challenge_revealed": (2, 1, None),
+        "challenge_closed": (2, 1, None),
+        "challenge_certified": (3, 1, 2),
+    },
+    "gate-v1": {
+        "review_accepted": (3, 2, 1),
+    },
+}
+SCHEMA = "2"
+# Stellar RPC getEvents accepts at most 5 filters of at most 5 topic patterns.
+MAX_TOPIC_PATTERNS = 5
 
 
 def rpc_client(url):
@@ -54,6 +83,42 @@ def decode_id(topic):
     return raw[8:].hex()
 
 
+def _crc16_xmodem(data):
+    crc = 0
+    for byte in data:
+        crc ^= byte << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021) if crc & 0x8000 else crc << 1
+            crc &= 0xFFFF
+    return crc
+
+
+def strkey(version, payload):
+    body = bytes([version]) + payload
+    return base64.b32encode(body + struct.pack("<H", _crc16_xmodem(body))).decode().rstrip("=")
+
+
+def decode_address(topic):
+    """An ScVal address topic as a G (account) or C (contract) StrKey; other address kinds are rejected."""
+    raw = base64.b64decode(topic, validate=True)
+    if raw[:4] != struct.pack(">I", 18):
+        raise RuntimeError("Expected an address ScVal")
+    if len(raw) == 44 and raw[4:12] == struct.pack(">II", 0, 0):
+        return strkey(6 << 3, raw[12:])  # SC_ADDRESS_TYPE_ACCOUNT, PUBLIC_KEY_TYPE_ED25519
+    if len(raw) == 40 and raw[4:8] == struct.pack(">I", 1):
+        return strkey(2 << 3, raw[8:])  # SC_ADDRESS_TYPE_CONTRACT
+    raise RuntimeError("Unsupported address ScVal")
+
+
+def topic_filters(profile):
+    """RPC filters matching every event of the profile, split to respect RPC limits."""
+    patterns = [[symbol(kind)] + ["*"] * (count - 1) for kind, (count, _, _) in EVENT_PROFILES[profile].items()]
+    chunks = [patterns[i:i + MAX_TOPIC_PATTERNS] for i in range(0, len(patterns), MAX_TOPIC_PATTERNS)]
+    if len(chunks) > MAX_TOPIC_PATTERNS:
+        raise RuntimeError("Event profile exceeds RPC filter limits")
+    return chunks
+
+
 def event_ledger(event_id):
     """Stellar RPC event cursors carry the ledger in the high 32 bits of the TOID."""
     if not isinstance(event_id, str) or not re.fullmatch(r"[0-9]{19}-[0-9]{10}", event_id):
@@ -66,26 +131,47 @@ def event_ledger(event_id):
 
 
 class Indexer:
-    def __init__(self, db, contract, network=TESTNET):
+    def __init__(self, db, contract, network=TESTNET, events="v1"):
         if not re.fullmatch(r"C[A-Z2-7]{55}", contract):
             raise ValueError("Expected a Stellar contract StrKey")
+        if events not in EVENT_PROFILES:
+            raise ValueError(f"events must be one of {', '.join(EVENT_PROFILES)}")
         self.db = db
         self.contract = contract
         self.network = network
+        self.events = events
+        self.kinds = EVENT_PROFILES[events]
         db.executescript("""
             CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS events (
                 id TEXT PRIMARY KEY, ledger INTEGER NOT NULL, kind TEXT NOT NULL,
-                certificate TEXT NOT NULL, tx_hash TEXT NOT NULL, payload TEXT NOT NULL
+                certificate TEXT NOT NULL, tx_hash TEXT NOT NULL, payload TEXT NOT NULL,
+                subject TEXT
             );
             CREATE INDEX IF NOT EXISTS events_cert ON events(certificate,ledger,id);
         """)
         with db:
-            for key, value in (("contract", contract), ("network", network), ("schema", "1")):
+            self._migrate()
+            db.execute("CREATE INDEX IF NOT EXISTS events_subject ON events(subject,id)")
+            # A schema-1 database predates event profiles and holds v1 events only.
+            for key, value in (("contract", contract), ("network", network), ("schema", SCHEMA), ("events", events)):
                 existing = self.get(key)
                 if existing is not None and existing != value:
                     raise ValueError(f"Database {key} mismatch; use a separate database")
                 self.put(key, value)
+
+    def _migrate(self):
+        schema = self.get("schema")
+        if schema is None or schema == SCHEMA:
+            return
+        if schema != "1":
+            raise ValueError(f"Unsupported index schema {schema}")
+        # 1 -> 2: add the subject column; existing v1 rows have no subject.
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(events)")}
+        if "subject" not in columns:
+            self.db.execute("ALTER TABLE events ADD COLUMN subject TEXT")
+        self.put("events", "v1")
+        self.put("schema", SCHEMA)
 
     def get(self, key):
         row = self.db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
@@ -96,21 +182,25 @@ class Indexer:
                         (key, str(value)))
 
     def status(self):
-        return {"contract": self.contract, "network": self.network,
+        return {"contract": self.contract, "network": self.network, "events": self.events,
                 "first_ledger": int(self.get("first")) if self.get("first") else None,
                 "indexed_through": int(self.get("last")) if self.get("last") else None,
                 "gap": self.get("gap"), "event_count": self.db.execute("SELECT COUNT(*) FROM events").fetchone()[0],
                 "authoritative": False}
 
-    def history(self, certificate=None, after=None, limit=100):
+    def history(self, certificate=None, after=None, limit=100, kind=None, subject=None):
         if not 1 <= limit <= 1000:
             raise ValueError("limit must be 1..1000")
         if certificate is not None and not re.fullmatch(r"[0-9a-f]{64}", certificate):
             raise ValueError("Expected lowercase certificate hex")
+        if kind is not None and kind not in self.kinds:
+            raise ValueError(f"kind must be one of {', '.join(self.kinds)}")
+        if subject is not None and not re.fullmatch(r"[GC][A-Z2-7]{55}", subject):
+            raise ValueError("Expected a G or C StrKey subject")
         rows = self.db.execute(
             "SELECT payload FROM events WHERE (? IS NULL OR certificate=?) "
-            "AND (? IS NULL OR id>?) ORDER BY id LIMIT ?",
-            (certificate, certificate, after, after, limit))
+            "AND (? IS NULL OR id>?) AND (? IS NULL OR kind=?) AND (? IS NULL OR subject=?) ORDER BY id LIMIT ?",
+            (certificate, certificate, after, after, kind, kind, subject, subject, limit))
         return [json.loads(row[0]) for row in rows]
 
     def sync(self, rpc, start=None, window=100, limit=100):
@@ -163,8 +253,8 @@ class Indexer:
         # Avoid requesting endLedger beyond the available tip.
         end = min(first + window, latest + 1)
         anchor = ledger_hash(rpc, end - 1)
-        filters = [{"type": "contract", "contractIds": [self.contract],
-                    "topics": [[symbol("certified"), "*", "*"], [symbol("revoked"), "*"]]}]
+        filters = [{"type": "contract", "contractIds": [self.contract], "topics": topics}
+                   for topics in topic_filters(self.events)]
         params = {"startLedger": first, "endLedger": end,
                   "filters": filters, "pagination": {"limit": limit}}
         cursor = None
@@ -222,10 +312,12 @@ class Indexer:
         if event.get("inSuccessfulContractCall") is False:
             return
         topics = event["topic"]
-        kind = TOPICS.get(topics[0]) if topics else None
-        if kind is None or len(topics) != (3 if kind == "certified" else 2):
+        kind = self._kind(topics[0]) if topics else None
+        if kind is None or len(topics) != self.kinds[kind][0]:
             raise RuntimeError("Unexpected event topics")
-        certificate = decode_id(topics[1])
+        _, key_at, subject_at = self.kinds[kind]
+        certificate = decode_id(topics[key_at])
+        subject = decode_address(topics[subject_at]) if subject_at is not None else None
         eid, tx = event["id"], event["txHash"]
         if not re.fullmatch(r"[a-f0-9]{64}", tx):
             raise RuntimeError("Malformed event identity")
@@ -236,8 +328,14 @@ class Indexer:
             if old[0] != payload:
                 raise Gap(f"Conflicting event identity {eid}")
             return
-        self.db.execute("INSERT INTO events VALUES (?,?,?,?,?,?)",
-                        (eid, event["ledger"], kind, certificate, tx, payload))
+        self.db.execute("INSERT INTO events (id,ledger,kind,certificate,tx_hash,payload,subject) "
+                        "VALUES (?,?,?,?,?,?,?)", (eid, event["ledger"], kind, certificate, tx, payload, subject))
+
+    def _kind(self, topic):
+        for kind in self.kinds:
+            if topic == symbol(kind):
+                return kind
+        return None
 
 
 def main():
@@ -245,6 +343,8 @@ def main():
     parser.add_argument("--db", required=True)
     parser.add_argument("--contract", required=True)
     parser.add_argument("--network", default=TESTNET)
+    parser.add_argument("--events", default="v1", choices=sorted(EVENT_PROFILES),
+                        help="event profile of the contract: v1 reference, core-v2 registry/challenges, or gate-v1")
     commands = parser.add_subparsers(dest="command", required=True)
     sync = commands.add_parser("sync")
     sync.add_argument("--rpc", default="https://soroban-testnet.stellar.org")
@@ -256,16 +356,19 @@ def main():
     history.add_argument("--certificate")
     history.add_argument("--after")
     history.add_argument("--limit", type=int, default=100)
+    history.add_argument("--kind")
+    history.add_argument("--subject")
     args = parser.parse_args()
     try:
         with closing(sqlite3.connect(args.db)) as db:
-            idx = Indexer(db, args.contract, args.network)
+            idx = Indexer(db, args.contract, args.network, args.events)
             if args.command == "sync":
                 result = idx.sync(rpc_client(args.rpc), args.start_ledger, args.window, args.limit)
             elif args.command == "status":
                 result = idx.status()
             else:
-                result = {"status": idx.status(), "events": idx.history(args.certificate, args.after, args.limit)}
+                result = {"status": idx.status(),
+                          "events": idx.history(args.certificate, args.after, args.limit, args.kind, args.subject)}
             print(json.dumps(result, indent=2))
         return 0
     except (Gap, ValueError, RuntimeError, OSError, sqlite3.Error, KeyError) as exc:

@@ -220,3 +220,7 @@ The nine-view workspace adds a live reference dashboard, local wallet-account se
 ## Core V2: verified BLS Testnet workflow
 
 A genuine Atlas16 threshold proof was certified on Stellar Testnet, then accepted by a separate pinned-policy consumer contract. Replay and wrong-subject attempts were rejected; revocation subsequently denied the consumer. See the [live exercise](docs/bls-testnet.md), [receipts](docs/deployments/bls-testnet.json), and [public proof](tools/verify/fixtures/bls-atlas16/vector.json). Development setup, synthetic data, historical revoked certificate. No production trust or Mainnet support.
+
+### Public developer workspace
+
+[Live Zyronix application](https://zyronix-chi.vercel.app/) · [Classic explorer](https://zyronix-chi.vercel.app/explorer/). The static Vercel site serves the browser reference prover; the optional history API requires a separate running backend. Core V2 public evidence and live checks are experimental, and the historical BLS certificate was deliberately revoked.

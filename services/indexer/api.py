@@ -10,7 +10,40 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from indexer import EVENT_PROFILES
+
 EVENT_ID = r"[0-9]{19}-[0-9]{10}"
+STRKEY = r"[GC][A-Z2-7]{55}"
+EVENT_PARAMS = {"certificate", "key", "subject", "after", "limit", "kind"}
+
+OPENAPI = {
+    "openapi": "3.1.0",
+    "info": {"title": "Zyronix read-only event index", "version": "2",
+             "description": "Indexed contract history. Never authorization evidence; query Soroban for policy validity."},
+    "paths": {
+        "/v1/health": {"get": {"summary": "Index readability and continuity", "responses": {
+            "200": {"description": "Readable index without a continuity gap"},
+            "503": {"description": "Unreadable index, or a recorded continuity gap"}}}},
+        "/v1/status": {"get": {"summary": "Pinned contract, network, event profile and indexed range",
+                               "responses": {"200": {"description": "Index status (authoritative is always false)"}}}},
+        "/v1/events": {"get": {
+            "summary": "Indexed events in event-ID order with cursor pagination",
+            "parameters": [
+                {"name": "key", "in": "query", "schema": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                 "description": "32-byte identifier the event is about: certificate, profile, policy, challenge round or gate action"},
+                {"name": "certificate", "in": "query", "schema": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                 "description": "v1 name for key; do not combine with key"},
+                {"name": "subject", "in": "query", "schema": {"type": "string", "pattern": "^[GC][A-Z2-7]{55}$"}},
+                {"name": "kind", "in": "query", "schema": {"type": "string"},
+                 "description": "An event kind of the database's event profile (see status.events)"},
+                {"name": "after", "in": "query", "schema": {"type": "string", "pattern": "^[0-9]{19}-[0-9]{10}$"}},
+                {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 500, "default": 100}},
+            ],
+            "responses": {"200": {"description": "A page of events; next_cursor null means no next page in this snapshot"},
+                          "400": {"description": "Invalid or unknown query parameter"}}}},
+        "/v1/openapi.json": {"get": {"summary": "This document", "responses": {"200": {"description": "OpenAPI 3.1"}}}},
+    },
+}
 
 
 def connect_readonly(path):
@@ -21,10 +54,14 @@ def connect_readonly(path):
 
 def snapshot(db):
     meta = dict(db.execute("SELECT key,value FROM meta"))
-    if meta.get("schema") != "1":
+    if meta.get("schema") not in ("1", "2"):
         raise RuntimeError("Unsupported index schema")
+    # Schema 1 predates event profiles (v1 only); the indexer migrates it on its next run.
+    events = meta.get("events", "v1")
+    if events not in EVENT_PROFILES:
+        raise RuntimeError("Unsupported event profile")
     return {
-        "contract": meta["contract"], "network": meta["network"],
+        "contract": meta["contract"], "network": meta["network"], "events": events, "schema": int(meta["schema"]),
         "first_ledger": int(meta["first"]) if "first" in meta else None,
         "indexed_through": int(meta["last"]) if "last" in meta else None,
         "gap": meta.get("gap"),
@@ -35,37 +72,53 @@ def snapshot(db):
 
 def dispatch(db, target):
     parsed = urlsplit(target)
-    if parsed.path not in ("/v1/status", "/v1/events"):
+    if parsed.path not in ("/v1/status", "/v1/events", "/v1/health", "/v1/openapi.json"):
         return 404, {"error": "not_found"}
-    query = parse_qs(parsed.query, keep_blank_values=True, max_num_fields=5)
-    if parsed.path == "/v1/status":
+    query = parse_qs(parsed.query, keep_blank_values=True, max_num_fields=len(EVENT_PARAMS))
+    if parsed.path != "/v1/events":
         if query:
-            raise ValueError("status accepts no query parameters")
+            raise ValueError(f"{parsed.path} accepts no query parameters")
+        if parsed.path == "/v1/openapi.json":
+            return 200, OPENAPI
         status = snapshot(db)
+        if parsed.path == "/v1/health":
+            healthy = status["gap"] is None
+            return (200 if healthy else 503), {"healthy": healthy, "gap": status["gap"],
+                                               "indexed_through": status["indexed_through"], "authoritative": False}
         return 200, status
-    if set(query) - {"certificate", "after", "limit", "kind"} or any(len(v) != 1 for v in query.values()):
+    if set(query) - EVENT_PARAMS or any(len(v) != 1 for v in query.values()):
         raise ValueError("unknown or repeated query parameter")
     def param(name, default=None):
         return query.get(name, [default])[0]
-    certificate, after, kind = param("certificate"), param("after"), param("kind")
-    if certificate is not None and not re.fullmatch(r"[0-9a-f]{64}", certificate):
-        raise ValueError("certificate must be 64 lowercase hex characters")
+    if "certificate" in query and "key" in query:
+        raise ValueError("use key or certificate, not both")
+    key, subject = param("key", param("certificate")), param("subject")
+    after, kind = param("after"), param("kind")
+    if key is not None and not re.fullmatch(r"[0-9a-f]{64}", key):
+        raise ValueError("key must be 64 lowercase hex characters")
+    if subject is not None and not re.fullmatch(STRKEY, subject):
+        raise ValueError("subject must be a G or C StrKey")
     if after is not None and not re.fullmatch(EVENT_ID, after):
         raise ValueError("invalid event cursor")
-    if kind is not None and kind not in ("certified", "revoked"):
-        raise ValueError("kind must be certified or revoked")
-    limit = int(param("limit", "100"))
-    if not 1 <= limit <= 500:
+    limit_text = param("limit", "100")
+    if not re.fullmatch(r"[0-9]{1,3}", limit_text) or not 1 <= int(limit_text) <= 500:
         raise ValueError("limit must be 1..500")
+    limit = int(limit_text)
     # Read status and rows from the same snapshot. Limit+1 distinguishes a full final page.
     status = snapshot(db)
+    kinds = EVENT_PROFILES[status["events"]]
+    if kind is not None and kind not in kinds:
+        raise ValueError(f"kind must be one of {', '.join(kinds)}")
+    subject_column = "subject" if status["schema"] >= 2 else "NULL"
     rows = db.execute(
-        "SELECT id,kind,certificate,payload FROM events WHERE "
+        f"SELECT id,kind,certificate,{subject_column},payload FROM events WHERE "
         "(? IS NULL OR certificate=?) AND (? IS NULL OR id>?) AND (? IS NULL OR kind=?) "
-        "ORDER BY id LIMIT ?",
-        (certificate, certificate, after, after, kind, kind, limit + 1)).fetchall()
-    events = [{"id": eid, "kind": event_kind, "certificate": cert, "event": json.loads(payload)}
-              for eid, event_kind, cert, payload in rows[:limit]]
+        f"AND (? IS NULL OR {subject_column}=?) ORDER BY id LIMIT ?",
+        (key, key, after, after, kind, kind, subject, subject, limit + 1)).fetchall()
+    # `certificate` is kept for v1 clients; `key` names the same identifier for every profile.
+    events = [{"id": eid, "kind": event_kind, "key": ident, "certificate": ident, "subject": subj,
+               "event": json.loads(payload)}
+              for eid, event_kind, ident, subj, payload in rows[:limit]]
     next_cursor = rows[limit - 1][0] if len(rows) > limit else None
     return 200, {"status": status, "events": events, "next_cursor": next_cursor}
 
@@ -81,6 +134,26 @@ def server_for(path, host="127.0.0.1", port=8787, site=None):
         snapshot(db)
 
     class Handler(BaseHTTPRequestHandler):
+        def valid_local_host(self):
+            # Loopback binding alone does not stop browser DNS rebinding. Require
+            # exactly one Host matching the actual local listener, for API and UI.
+            port = self.server.server_port
+            allowed = {f"127.0.0.1:{port}", f"localhost:{port}"}
+            if port == 80:
+                allowed.update(("127.0.0.1", "localhost"))
+            hosts = self.headers.get_all("Host", [])
+            return len(hosts) == 1 and hosts[0].lower() in allowed
+
+        def send_json(self, status, body):
+            encoded = json.dumps(body, separators=(",", ":")).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(len(encoded)))
+            self.end_headers()
+            self.wfile.write(encoded)
+
         def serve_site(self):
             # Serve only generated assets from the explicitly chosen directory.
             try:
@@ -105,12 +178,18 @@ def server_for(path, host="127.0.0.1", port=8787, site=None):
                 self.send_error(404)
 
         def do_GET(self):
-            if root is not None and len(self.path) <= 2048 and not urlsplit(self.path).path.startswith("/v1/"):
-                self.serve_site()
+            if not self.valid_local_host():
+                self.send_json(403, {"error": "invalid_host"})
                 return
             try:
                 if len(self.path) > 2048:
                     raise ValueError("request target too long")
+                parsed = urlsplit(self.path)
+                if not self.path.startswith("/") or parsed.scheme or parsed.netloc or parsed.fragment:
+                    raise ValueError("origin-form request target required")
+                if root is not None and not parsed.path.startswith("/v1/"):
+                    self.serve_site()
+                    return
                 with closing(connect_readonly(path)) as db:
                     db.execute("BEGIN")
                     status, body = dispatch(db, self.path)
@@ -118,14 +197,7 @@ def server_for(path, host="127.0.0.1", port=8787, site=None):
                 status, body = 400, {"error": "invalid_request", "message": str(exc)}
             except (sqlite3.Error, RuntimeError, KeyError):
                 status, body = 503, {"error": "index_unavailable"}
-            encoded = json.dumps(body, separators=(",", ":")).encode()
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Length", str(len(encoded)))
-            self.end_headers()
-            self.wfile.write(encoded)
+            self.send_json(status, body)
 
         def log_message(self, fmt, *args):
             # Avoid writing certificate identifiers or user query strings to logs.

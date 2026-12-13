@@ -1,0 +1,68 @@
+{
+  "scope": "isolated local validator with emulated Testnet passphrase",
+  "protocol": 30,
+  "rustc": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "source_commit": "ecc4400201116382db4bb6a0635e6154c0b98529",
+  "contract": "CD4EFVX2CUP4TFFNHFMUWFQA7T4SXLOA3F5WQBRYGZPH6JT3GBFMGPYG",
+  "wasm_sha256": "a37f6fb00e636c282674f8419cb0382dcc7d064d33f1664384732618e9991765",
+  "certificate": "b18823b7273c217ff02e3bee93c798bf50125cc0b54fadedbc6c321e4c8108ce",
+  "issued": {
+    "hash": "9eab43648f384fc48caaf815cb1ade9797627fcbdb314a0028d90856974b38ce",
+    "ledger": 102,
+    "simulated_instructions": 68353715,
+    "max_fee_stroops": "29450",
+    "charged_fee_stroops": "28195"
+  },
+  "finalized": {
+    "hash": "bcf4d64814bddab98fec547e1cb7e00f5573584608b419d123efbf13ed95589f",
+    "ledger": 146,
+    "simulated_instructions": 1226327,
+    "max_fee_stroops": "3370",
+    "charged_fee_stroops": "2642"
+  },
+  "revoked": {
+    "hash": "c2eabd6041a21085878f33c2e2cc973ceb8e7fe617b566ee3860d8ac29ef2b2e",
+    "ledger": 149,
+    "simulated_instructions": 1226258,
+    "max_fee_stroops": "3148",
+    "charged_fee_stroops": "2450"
+  },
+  "renewal": {
+    "hash": "a07a0d541ea6da136a6f15386b6176bc2694fa73ad0bf538b93a3e856262171a",
+    "ledger": 152,
+    "fee_charged_stroops": "72733"
+  },
+  "archived_ledger": 212,
+  "restore": {
+    "hash": "d5f9dd540c84b64b37f46a687ce135ea1cef4894ce4b5617811b696e46aab667",
+    "ledger": 214,
+    "fee_charged_stroops": "21949",
+    "fee_stroops": 24089,
+    "resource_fee_stroops": "23989",
+    "rent_buffer_stroops": 5000,
+    "instructions": 0,
+    "disk_read_bytes": 2328,
+    "write_bytes": 2328
+  },
+  "renewed_after_restore": {
+    "hash": "b8d3b6c0f737f6c9b4658e1a2ec93d1f9bf01fd67ba713163a48a43cc2de9cfc",
+    "ledger": 215,
+    "fee_charged_stroops": "46877",
+    "fee_stroops": 54132,
+    "resource_fee_stroops": "54032",
+    "instructions": 0,
+    "disk_read_bytes": 0,
+    "write_bytes": 0
+  },
+  "restored_entries": [
+    "certificate",
+    "round",
+    "model_commitment",
+    "submission",
+    "replay_round",
+    "replay_model_commitment"
+  ],
+  "same_key_and_value": true,
+  "revoked_after_restore": true,
+  "certificate_replay_denied": true
+}

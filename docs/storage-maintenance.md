@@ -53,13 +53,15 @@ ZYRONIX_SOURCE_ACCOUNT="$SOURCE_ACCOUNT" \
 
 The footprint covers issuer code and instance, the admitted profile and issued certificate, both rounds, both model commitments and the successful submission. Each model or submission key binds its round and subject. The replay round has no submission key in the footprint because the runner verifies that no submission exists for that round. Inspection checks the deployed WASM and reports unavailable entries when RPC omits their TTL. Maintenance requires RPC to return the issuer executable that matches the receipt and verifies the exact simulated footprint before offering a fee-capped submission.
 
-After a restoration, re-read each existing round, model commitment, submission and certificate from the pinned issuer. Check that round phase, transcript, certificate identity, revocation and policy age still match their original meanings. The [Core V2 archival drill](https://github.com/Zyronix-protocol/Zyronix/issues/19) is tracked separately from the BN254 drill below.
+After a restoration, re-read each existing round, model commitment, submission and certificate from the pinned issuer. Check that round phase, transcript, certificate identity, revocation and policy age still match their original meanings. The [Core V2 archival exercise](#exercise-core-v2-archival-recovery-locally) uses a disposable protocol 30 ledger.
 
 ### Exercise Core V2 archival recovery locally
 
 Install Stellar Core 30.0.0, Stellar RPC 30.0.1 and Stellar XDR 30.0.0, along with Node, the pinned Rust toolchain, Python 3 and jq. Run `npm ci --ignore-scripts` in the repository root and then run `./scripts/test-archival-local.sh --core-v2`.
 
 The RPC, HTTP service and history server bind to loopback. The local network uses the Testnet passphrase because the Core V2 contract checks it. The ledger and transactions stay local. The script shortens persistent TTL, runs both challenge rounds with synthetic data, revokes the certificate and renews the surrounding issuer entries. After the target persistent entries expire, it restores their exact keys, compares the original and recovered XDR, and checks that the certificate stays revoked and a repeated certification remains denied. The program prints a local recovery receipt.
+
+The [Core V2 local receipt](deployments/local-bls-challenge-archival-p30.json) records a certificate issued at ledger 102, revoked at 149, and recovered along with five challenge entries at ledger 214. The recovered keys and values matched their original XDR. The certificate stayed revoked and a second certification using its nonce was denied. Ledger 215 renewed the recovered entries. Restoration charged 21,949 stroops under the disposable configuration. The restore transaction set a 5,000-stroop refundable rent buffer within its total fee cap.
 
 ## Local protocol 30 reproduction
 

@@ -1,4 +1,4 @@
-# Storage maintenance (Testnet reference)
+# Storage maintenance
 
 Soroban persistent entries and contract code/instance have limited ledger lifetimes. Expiry is not certificate revocation and must not be interpreted as a negative trust verdict. The authoritative policy read must fail closed if ledger restoration is required.
 
@@ -38,6 +38,22 @@ The last integer is the maximum transaction fee in stroops. Renewal takes a desi
 Unavailable persistent entries can be expired, archived or absent. Verify the receipt before spending restoration fees. A restored certificate keeps the original identity, issuance and revocation flag. Recovery does not extend policy age. Maintenance submissions are limited to Testnet and loopback Standalone.
 
 A governance-enabled receipt can opt into `"policy_head": true` and `"policy_versions": [1, 2, 3]` alongside its `policy` ID. Include every pinned version your consumers need. The immutable rule records have independent TTLs.
+
+## Core V2 challenge storage
+
+The TypeScript CLI accepts the completed `receipt.json` produced by the [Core V2 Testnet challenge runner](challenges-v2.md#run-the-challenge-lifecycle-on-stellar-testnet):
+
+```sh
+node dist/cli/main.js maintenance check /tmp/new-zyronix-challenge/receipt.json
+ZYRONIX_SOURCE_ACCOUNT="$SOURCE_ACCOUNT" \
+  node dist/cli/main.js maintenance renew /tmp/new-zyronix-challenge/receipt.json 150000 1000000
+ZYRONIX_SOURCE_ACCOUNT="$SOURCE_ACCOUNT" \
+  node dist/cli/main.js maintenance restore /tmp/new-zyronix-challenge/receipt.json 1000000
+```
+
+The footprint covers issuer code and instance, the admitted profile and issued certificate, both rounds, both model commitments and the successful submission. Each model or submission key binds its round and subject. The replay round has no submission key in the footprint because the runner verifies that no submission exists for that round. Inspection checks the deployed WASM and reports unavailable entries when RPC omits their TTL. Maintenance requires RPC to return the issuer executable that matches the receipt and verifies the exact simulated footprint before offering a fee-capped submission.
+
+After a restoration, re-read each existing round, model commitment, submission and certificate from the pinned issuer. Check that round phase, transcript, certificate identity, revocation and policy age still match their original meanings. The [Core V2 archival drill](https://github.com/Zyronix-protocol/Zyronix/issues/19) is tracked separately from the BN254 drill below.
 
 ## Local protocol 30 reproduction
 

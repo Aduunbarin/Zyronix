@@ -7,19 +7,25 @@ import assert from "node:assert/strict";
 
 const [wasmPath,prover,workPath,sourceCommit,mode,...extra] = process.argv.slice(2);
 if (!wasmPath||!prover||!workPath||!/^[0-9a-f]{40}$/.test(sourceCommit??"")||
-    (mode!==undefined&&mode!=="--challenge")||extra.length) {
-    throw Error("usage: node testnet-demo.mjs WASM PROVER NEW_WORK_DIR SOURCE_COMMIT [--challenge]");
+    (mode!==undefined&&!["--challenge","--local-challenge"].includes(mode))||extra.length) {
+    throw Error("usage: node testnet-demo.mjs WASM PROVER NEW_WORK_DIR SOURCE_COMMIT [--challenge | --local-challenge]");
 }
-const challenge = mode === "--challenge" ? (await import("./challenge-testnet.mjs")).exerciseChallenge : null;
+const local = mode === "--local-challenge";
+const challenge = mode ? (await import("./challenge-testnet.mjs")).exerciseChallenge : null;
 if (challenge && (execFileSync("git", ["rev-parse", "HEAD"], {encoding:"utf8"}).trim() !== sourceCommit ||
     execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {encoding:"utf8"}).trim())) {
     throw Error("Challenge evidence requires a clean checkout at SOURCE_COMMIT");
 }
 const work=resolve(workPath);mkdirSync(work,{mode:0o700});
-const server=new rpc.Server("https://soroban-testnet.stellar.org");
+const endpoint = new URL(local ? process.env.ZYRONIX_RPC_URL : "https://soroban-testnet.stellar.org");
+if (local && (endpoint.protocol !== "http:" || endpoint.hostname !== "127.0.0.1" || !endpoint.port || endpoint.username || endpoint.password)) {
+    throw Error("The local challenge runner requires a loopback RPC");
+}
+const server=new rpc.Server(endpoint.toString(), {allowHttp:local});
 const network = await server.getNetwork();
 if (network.passphrase!==Networks.TESTNET) throw Error("RPC is not Stellar Testnet");
-const signer=Keypair.random(), source=signer.publicKey();
+const signer=local ? Keypair.fromSecret(process.env.ZYRONIX_SOURCE_SECRET) : Keypair.random();
+const source=signer.publicKey();
 const sha=b=>createHash("sha256").update(b).digest();
 const hex=b=>Buffer.from(b).toString("hex");
 const bytes=(h,n)=>{if(!new RegExp("^[0-9a-f]{"+2*n+"}$").test(h))throw Error("invalid fixed hex");return xdr.ScVal.scvBytes(Buffer.from(h,"hex"));};
@@ -31,7 +37,7 @@ const struct=o=>scvSortedMap(Object.entries(o).map(([k,v])=>new xdr.ScMapEntry({
 const keyValue=k=>struct({alpha:bytes(k.alpha,96),beta:bytes(k.beta,192),gamma:bytes(k.gamma,192),delta:bytes(k.delta,192),ic:xdr.ScVal.scvVec(k.ic.map(v=>bytes(v,96)))});
 const proofValue=p=>struct({a:bytes(p.a,96),b:bytes(p.b,192),c:bytes(p.c,96)});
 const randField=()=>{let n;do{n=BigInt("0x"+hex(randomBytes(32)));}while(n===0n||n>=fr);return n.toString(16).padStart(64,"0");};
-const receipt={scope:"synthetic_development_setup",network:"testnet",rpc:"https://soroban-testnet.stellar.org",source,source_commit:sourceCommit,relation:"atlas16-bls12-381-threshold-v1",transactions:{},completed:false};
+const receipt={scope:"synthetic_development_setup",network:local ? "local-testnet-emulation" : "testnet",rpc:endpoint.toString(),source,source_commit:sourceCommit,relation:"atlas16-bls12-381-threshold-v1",transactions:{},completed:false};
 const save=()=>writeFileSync(resolve(work,"receipt.json"),JSON.stringify(receipt,null,2)+"\n",{mode:0o600});
 const txDraft=async op=>new TransactionBuilder(await server.getAccount(source),{fee:BASE_FEE,networkPassphrase:Networks.TESTNET}).addOperation(op).setTimeout(180).build();
 async function simulate(op, mode){return server.simulateTransaction(await txDraft(op), undefined, mode);}
@@ -60,9 +66,11 @@ async function read(contract,method,...args){
 }
 const run=(...args)=>JSON.parse(execFileSync(prover,args,{encoding:"utf8",maxBuffer:1024*1024}));
 save();
-const faucet=await fetch("https://friendbot.stellar.org/?addr="+encodeURIComponent(source),{signal:AbortSignal.timeout(30_000)});
-if(!faucet.ok)throw Error("Testnet faucet returned HTTP "+faucet.status);
-await faucet.json();
+if (!local) {
+    const faucet=await fetch("https://friendbot.stellar.org/?addr="+encodeURIComponent(source),{signal:AbortSignal.timeout(30_000)});
+    if(!faucet.ok)throw Error("Testnet faucet returned HTTP "+faucet.status);
+    await faucet.json();
+}
 const pk=resolve(work,"key.secret"),witness=resolve(work,"witness.secret");
 let a=randField(),b=randField();while(a===b)b=randField();
 writeFileSync(witness,JSON.stringify({weights:[0,0],bias:0,threshold:1,rows:Array.from({length:16},(_,i)=>({features:[0,0],label:i===0})),model_salt:a,benchmark_salt:b}),{mode:0o600,flag:"wx"});
@@ -99,6 +107,17 @@ if (challenge) {
     receipt.protocol = network.protocolVersion;
     receipt.rustc = execFileSync("rustc", ["-V"], { encoding: "utf8" }).trim();
     await challenge({ server, source, receipt, commitments, send, simulate, prove, save });
+    if (local) {
+        const { BlsClient } = await import("../../dist/sdk/typescript/src/bls.js");
+        const client = new BlsClient(receipt.contract, source, server);
+        const policy = await send("archive_policy", client.publishPolicy({
+            profile:receipt.profile, minimum:12, max_age_ledgers:200,
+        }));
+        receipt.archive_policy = hex(scValToNative(policy));
+        assert.equal(await client.blsSatisfies(receipt.archive_policy, receipt.certificate, source), true);
+        await send("archive_revoke", client.blsRevoke(receipt.certificate));
+        assert.equal(await client.blsSatisfies(receipt.archive_policy, receipt.certificate, source), false);
+    }
 } else {
     await exerciseGate();
 }

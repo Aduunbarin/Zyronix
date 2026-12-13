@@ -55,6 +55,12 @@ The footprint covers issuer code and instance, the admitted profile and issued c
 
 After a restoration, re-read each existing round, model commitment, submission and certificate from the pinned issuer. Check that round phase, transcript, certificate identity, revocation and policy age still match their original meanings. The [Core V2 archival drill](https://github.com/Zyronix-protocol/Zyronix/issues/19) is tracked separately from the BN254 drill below.
 
+### Exercise Core V2 archival recovery locally
+
+Install Stellar Core 30.0.0, Stellar RPC 30.0.1 and Stellar XDR 30.0.0, along with Node, the pinned Rust toolchain, Python 3 and jq. Run `npm ci --ignore-scripts` in the repository root and then run `./scripts/test-archival-local.sh --core-v2`.
+
+The local ledger and RPC bind to loopback. The local network uses the Testnet passphrase because the Core V2 contract checks it. The ledger and transactions stay local. The script shortens persistent TTL, runs both challenge rounds with synthetic data, revokes the certificate and renews the surrounding issuer entries. After the target persistent entries expire, it restores their exact keys, compares the original and recovered XDR, and checks that the certificate stays revoked and a repeated certification remains denied. The program prints a local recovery receipt.
+
 ## Local protocol 30 reproduction
 
 Install Stellar Core 30.0.0, Stellar RPC 30.0.1 and a compatible Stellar XDR CLI, plus the normal Rust and Node dependencies, Python 3 and jq. Run `./scripts/test-archival-local.sh` in a disposable development environment. The script starts loopback-only Core, a history server and RPC, uses a short persistent TTL and deploys the synthetic reference contract. It revokes the certificate, renews the surrounding entries, waits for expiry, restores the certificate, compares its key and value byte-for-byte, and verifies its policy still denies access. The local Standalone signing identity is derived from that network's public development passphrase. Logs and temporary state are removed by default.

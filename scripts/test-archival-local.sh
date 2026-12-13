@@ -3,14 +3,30 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
+mode="${1:-}"
+if [[ $# -gt 1 || -n "$mode" && "$mode" != --core-v2 ]]; then
+  printf 'Usage: %s [--core-v2]\n' "$0" >&2
+  exit 2
+fi
 
 core="$(command -v stellar-core)"
 stellar_rpc="$(command -v stellar-rpc)"
 stellar_xdr="$(command -v stellar-xdr)"
-target="${CARGO_TARGET_DIR:-target}"
-[[ "$target" = /* ]] || target="$PWD/$target"
-cargo build --release --target wasm32v1-none --locked -p zyronix-contract
-cargo build --locked -p zyronix-prover
+if [[ "$mode" == --core-v2 ]]; then
+  passphrase='Test SDF Network ; September 2015'
+  target="${CARGO_TARGET_DIR:-experiments/bls12-381/target}"
+  [[ "$target" = /* ]] || target="$PWD/$target"
+  cargo build --manifest-path experiments/bls12-381/Cargo.toml --target-dir "$target" --release --target wasm32v1-none --locked --lib
+  cargo build --manifest-path experiments/bls12-381/Cargo.toml --target-dir "$target" --locked -p zyronix-bls-prover
+  minimum_ttl=75
+else
+  passphrase='Standalone Network ; February 2017'
+  target="${CARGO_TARGET_DIR:-target}"
+  [[ "$target" = /* ]] || target="$PWD/$target"
+  cargo build --release --target wasm32v1-none --locked -p zyronix-contract
+  cargo build --locked -p zyronix-prover
+  minimum_ttl=35
+fi
 npm run --silent build
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/zyronix-archival.XXXXXXXX")"
@@ -50,15 +66,14 @@ print(*(listener.getsockname()[1] for listener in sockets))
 PY
 )
 read -r source secret validator validator_secret < <(
-  node --input-type=module - <<'JS'
+  node --input-type=module - "$passphrase" <<'JS'
 import { createHash } from "node:crypto";
-import { Keypair, Networks } from "@stellar/stellar-sdk";
-const root = Keypair.fromRawEd25519Seed(createHash("sha256").update(Networks.STANDALONE).digest());
+import { Keypair } from "@stellar/stellar-sdk";
+const root = Keypair.fromRawEd25519Seed(createHash("sha256").update(process.argv[2]).digest());
 const validator = Keypair.random();
 console.log(root.publicKey(), root.secret(), validator.publicKey(), validator.secret());
 JS
 )
-passphrase='Standalone Network ; February 2017'
 mkdir -p "$work"/{archive,buckets,captive,demo}
 
 cat > "$work/core.cfg" <<CFG
@@ -141,13 +156,13 @@ printf 'Local Stellar Core reached protocol 30.\n' >&2
 settings_url='https://raw.githubusercontent.com/stellar/quickstart/0b0244199799fa11ed2fb1b052209889bfed4487/local/core/etc/config-settings/p30/testnet.json'
 curl --fail --silent --show-error --max-time 30 "$settings_url" -o "$work/settings.json"
 printf 'b94c61613be7d5cf6536173534d7bcfc7b83e2a1753a54d532c210b7189839f1  %s\n' "$work/settings.json" | sha256sum --check --status
-jq '
+jq --argjson minimum_ttl "$minimum_ttl" '
   .updated_entry |= map(select(
     has("state_archival") or has("contract_compute_v0") or has("contract_ledger_cost_v0")
     or has("contract_bandwidth_v0") or has("contract_events_v0") or has("contract_max_size_bytes")
     or has("contract_data_entry_size_bytes") or has("contract_ledger_cost_ext_v0")
   ))
-  | (.updated_entry[] | select(has("state_archival")) | .state_archival.min_persistent_ttl) = 35
+  | (.updated_entry[] | select(has("state_archival")) | .state_archival.min_persistent_ttl) = $minimum_ttl
 ' "$work/settings.json" > "$work/test-settings.json"
 settings_xdr="$("$stellar_xdr" encode --type ConfigUpgradeSet < "$work/test-settings.json")"
 mapfile -t upgrade < <(printf '%s\n' "$secret" | "$core" get-settings-upgrade-txs "$source" 0 "$passphrase" --xdr "$settings_xdr" --signtxs)
@@ -169,7 +184,7 @@ done
 local_curl -G "http://127.0.0.1:$core_port/upgrades?mode=set&upgradetime=1970-01-01T00:00:00Z" \
   --data-urlencode "configupgradesetkey=${upgrade[-1]}" >/dev/null
 settings_active() {
-  local_curl "http://127.0.0.1:$core_port/sorobaninfo" | jq -e '.state_archival.min_persistent_ttl == 35' >/dev/null
+  local_curl "http://127.0.0.1:$core_port/sorobaninfo" | jq -e --argjson minimum_ttl "$minimum_ttl" '.state_archival.min_persistent_ttl == $minimum_ttl' >/dev/null
 }
 await_ok settings_active
 archive_ready() {
@@ -187,6 +202,13 @@ await_ok rpc_ready
 export ZYRONIX_NETWORK_PASSPHRASE="$passphrase"
 export ZYRONIX_RPC_URL="http://127.0.0.1:$rpc_port"
 export ZYRONIX_SOURCE_SECRET="$secret"
-node dist/cli/main.js demo "$target/wasm32v1-none/release/zyronix_contract.wasm" \
-  "$target/debug/zyronix-prover" "$work/demo" > "$work/receipt.json"
-node scripts/test-archival.mjs "$work/receipt.json"
+if [[ "$mode" == --core-v2 ]]; then
+  revision="$(git rev-parse HEAD)"
+  (cd experiments/bls12-381 && node testnet-demo.mjs "$target/wasm32v1-none/release/zyronix_bls_experiment.wasm" \
+    "$target/debug/zyronix-bls-prover" "$work/core-v2" "$revision" --local-challenge > "$work/challenge-receipt.json")
+  node scripts/test-core-v2-archival.mjs "$work/core-v2"
+else
+  node dist/cli/main.js demo "$target/wasm32v1-none/release/zyronix_contract.wasm" \
+    "$target/debug/zyronix-prover" "$work/demo" > "$work/receipt.json"
+  node scripts/test-archival.mjs "$work/receipt.json"
+fi

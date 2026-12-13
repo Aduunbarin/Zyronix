@@ -33,7 +33,9 @@ The 6 December 2026 BN254 advisory makes a reviewed alternative curve and new pr
 
 ## Core V2 progress
 
-Shared BLS12-381 verification and admitted-key certification, pinned downstream capability gate, and benchmark challenge lifecycle are merged. The [live BLS exercise](docs/bls-testnet.md) confirms Testnet certification, a distinct consumer write and revocation denial. A separate [Testnet challenge exercise](docs/challenges-v2.md#observed-testnet-run) issued a certificate and finalized two rounds using the pinned build. Remaining gates include independent setup and circuit review, a Core V2 archival recovery drill, full versioned BLS SDK write flows, agent registry/passports, reviewed authentication, larger AI relations and runtime inference. Keep issues open until all relevant acceptance criteria are met.
+Shared BLS12-381 verification, admitted-key certification, the pinned capability gate, and benchmark challenges are merged. The [earlier BLS exercise](docs/bls-testnet.md) confirms Testnet certification, a consumer write and revocation denial. A separate [Testnet challenge exercise](docs/challenges-v2.md#observed-testnet-run) issued a certificate and finalized two rounds using the pinned build.
+
+The [Agent Capability Passport V1](docs/agent-passports-v1.md) contract passes native and release-WASM proof integration tests. Issue #24 tracks signed Testnet validation, storage recovery and developer tooling. Scoped delegation depends on those checks. Core V2 also needs independent setup and circuit review, challenge archival recovery, and fuller SDK and CLI flows.
 
 ## Contributor execution backlog
 

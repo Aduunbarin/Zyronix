@@ -19,6 +19,7 @@
 
 - Added experimental Atlas16 threshold proof, 16-row witness preparation, independent verifier relation mode and cross-relation key rejection; no Atlas on-chain certificate deployment.
 
+- Added experimental Core V2 capability passports with distinct subject, controller and model-owner authorization requirements and live certificate policy checks.
 - Added strict CSV-based integer ML training and private witness preparation with local metrics.
 - Added independent Python Groth16 verification using py_ecc, with real public proof vector and negative encoding/subgroup tests.
 - Added real fresh ML-to-proof smoke test.

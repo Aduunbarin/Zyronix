@@ -112,8 +112,11 @@ jobs:
       - run: cargo test --locked --test challenge
       - run: cargo test --locked --profile dev --test interop
       - run: cargo test --locked --test policy_gate
+      - run: cargo test --locked --test agent_passport
       - run: cargo build --locked --release --target wasm32v1-none --lib
       - run: cargo build --locked --release --target wasm32v1-none -p zyronix-capability-gate
+      - run: cargo build --locked --release --target wasm32v1-none -p zyronix-agent-passport
+      - run: ZYRONIX_BLS_WASM="$PWD/target/wasm32v1-none/release/zyronix_bls_experiment.wasm" ZYRONIX_PASSPORT_WASM="$PWD/target/wasm32v1-none/release/zyronix_agent_passport.wasm" cargo test --locked --test agent_passport release_wasm_passport -- --ignored --nocapture
       - run: python -m unittest -v test_release_manifest
       - name: Release manifest, lockfile SBOM and WASM size budgets
         run: |

@@ -33,13 +33,16 @@ On LAUGHTER with Rust 1.97.1 and SDK 25.3.2: native library check and release WA
 
 ## Release manifest and size budgets
 
-After the two release builds, from this directory on a committed, unmodified checkout:
+Run the three release builds from this directory on a committed, unmodified checkout:
 
+    cargo build --locked --release --target wasm32v1-none --lib
+    cargo build --locked --release --target wasm32v1-none -p zyronix-capability-gate
+    cargo build --locked --release --target wasm32v1-none -p zyronix-agent-passport
     python3 release_manifest.py create > /tmp/release-manifest.json
     python3 release_manifest.py check --manifest /tmp/release-manifest.json
     python3 release_manifest.py sbom > /tmp/sbom.json
 
-`create` refuses a modified tree or a rustc that differs from `rust-toolchain.toml`, and records the source commit, toolchain, build commands, SHA-256 of the build inputs (manifests, `Cargo.lock`, toolchain pin) and each WASM's digest and size. `check` fails on digest drift against a manifest or on a size above the reviewed budget in `release_manifest.py` (issuer 57,344 bytes, gate 12,288 bytes); `budget` checks sizes alone. `sbom` is a CycloneDX 1.5 inventory of every `Cargo.lock` package, dev and build tooling included, with crates.io checksums. CI runs all three after the release builds. Status is always `unsigned_unreviewed`: the manifest is not a signature, audit or deployment record.
+`create` refuses a modified tree or a rustc that differs from `rust-toolchain.toml`, and records the source commit, toolchain, build commands, SHA-256 of the build inputs (manifests, `Cargo.lock`, toolchain pin) and each WASM's digest and size. `check` fails on digest drift against a manifest or on a size above the reviewed budget in `release_manifest.py` (issuer 57,344 bytes, gate 12,288 bytes, passport 24,576 bytes); `budget` checks sizes alone. `sbom` is a CycloneDX 1.5 inventory of every `Cargo.lock` package, dev and build tooling included, with crates.io checksums. CI runs all three after the release builds. Status is always `unsigned_unreviewed`: the manifest is not a signature, audit or deployment record.
 
 On 8 December 2026 two clean rebuilds with Rust 1.94.0 produced identical WASM (issuer 50,599 bytes `7fec7dcd…`, gate 9,069 bytes `714bb030…`). The deployed Testnet build in `docs/deployments/bls-testnet.json` came from an earlier source and toolchain; its digests are expected to differ.
 

@@ -36,3 +36,27 @@ The test generates a fresh genuine synthetic Atlas16 proof, admits the key, cert
 ## Outstanding
 
 Issue #24 remains open: independent authorization review, signed Testnet authorization, TTL renewal and archive restoration drills, SDK and integration examples, and fresh live Testnet evidence. No deployment, independent audit, production safety or Mainnet support is claimed. Scope is a credential for a precisely defined evaluation, not a proof of ongoing execution.
+
+
+## TypeScript SDK (experimental)
+
+Build with `npm ci --ignore-scripts && npm run build` at the repository root. Import `PassportClient` and `passportId` from `dist/sdk/typescript/src/passport.js`. Provide the registry and issuer addresses, both reviewed WASM digests and the immutable policy ID from an independent deployment configuration, not from an untrusted credential. No deployed passport registry is published here.
+
+```ts
+import { PassportClient, passportId } from "./dist/sdk/typescript/src/passport.js";
+
+// Obtain trust and expected identity/model/benchmark from your application policy.
+const client = new PassportClient(trust, simulationAccount);
+const id = await passportId(trust.registry, expected.subject, certificateId);
+const record = await client.get(id); // inspection only
+let permitted = false;
+try { permitted = await client.authorized(id, expected); }
+catch { permitted = false; }
+// This is only an off-chain simulation, not a grant to execute a transaction.
+```
+
+The SDK checks exact Testnet, both pinned live contract instances, immutable issuer/policy binding, canonical record fields and derived passport ID. It rejects restoration-required simulations and malformed responses. The caller must deny on false or any exception. RPC responses are trusted observations, not independently verified ledger consensus. Reads and simulations occur separately and may race state changes; a downstream contract must require the actor's authorization and make the live policy check atomically with its own action.
+
+`client.issue(expected, certificateId, expiresAt)` and `client.revoke(id, actor)` construct unsigned Soroban operations. They do not check current network state, sign, submit, or gather required authorizations. Check `assertBinding()`, simulate, independently review the complete envelope and acquire all applicable signatures before submitting. The existing single-signer helper is not a substitute for multi-party Soroban authorization. The contract is the authority on expiry and owner authorization.
+
+Run `npm test` for XDR builders, record validation, simulated RPC pinning and denial cases. These SDK unit tests mock RPC state; genuine proof/contract integration tests remain the Rust tests above. Signed live passport deployment, Python/CLI parity and storage recovery remain outstanding.

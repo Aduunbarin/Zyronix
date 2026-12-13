@@ -88,6 +88,17 @@ test("renew and restore simulate the correct separate footprint classes and cap 
   const missing = fixture({ missing: ["certificate"] });
   const restore = await maintain(missing, receipt, Networks.TESTNET, { ...common, action: "restore" });
   assert.deepEqual(restore.entries, ["certificate"]);
+  const buffered = await maintain(missing, receipt, Networks.TESTNET, {
+    ...common, action: "restore", rentBuffer: 20,
+  });
+  assert.equal(buffered.estimate.fee_stroops, 197);
+  assert.equal(buffered.estimate.resource_fee_stroops, "97");
+  assert.equal(buffered.estimate.rent_buffer_stroops, 20);
+  assert.deepEqual(missing.calls[1].toEnvelope().value.tx.ext.value.resources.footprint.toXDR(),
+    missing.calls[0].toEnvelope().value.tx.ext.value.resources.footprint.toXDR());
+  await assert.rejects(maintain(missing, receipt, Networks.TESTNET, {
+    ...common, action: "restore", rentBuffer: 24,
+  }), /exceeds cap/);
   const recovery = missing.calls[0].toEnvelope().value.tx.ext.value.resources.footprint;
   assert.equal(recovery.readOnly.length, 0);
   assert.equal(scValToNative(recovery.readWrite[0].value.key)[0], "Certificate");

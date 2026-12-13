@@ -58,10 +58,12 @@ while (Date.now() < deadline) {
 assert(archived, "Expected the selected persistent entries to expire");
 await assert.rejects(client.blsCertificate(raw.certificate), /Ledger entries require restoration/);
 await assert.rejects(client.blsSatisfies(raw.archive_policy, raw.certificate, source), /Ledger entries require restoration/);
-const simulated = await maintain(server, receipt, Networks.TESTNET, { ...options, signer:undefined, action:"restore" });
+// RPC 30.0.1 estimated less refundable storage rent than the validator required.
+const restoreOptions = { ...options, action:"restore", rentBuffer:5_000 };
+const simulated = await maintain(server, receipt, Networks.TESTNET, { ...restoreOptions, signer:undefined });
 assert.equal(simulated.status, "simulated");
 assert.deepEqual(simulated.entries, names);
-const restored = await maintain(server, receipt, Networks.TESTNET, { ...options, action:"restore" });
+const restored = await maintain(server, receipt, Networks.TESTNET, restoreOptions);
 assert.equal(restored.status, "confirmed");
 assert.deepEqual(restored.entries, names);
 const after = await snapshot();

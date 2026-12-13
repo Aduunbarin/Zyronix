@@ -33,7 +33,7 @@ ZYRONIX_SOURCE_ACCOUNT="$SOURCE_ACCOUNT" \
   node dist/cli/main.js maintenance restore docs/deployments/testnet.json 1000000
 ```
 
-The last integer is the maximum transaction fee in stroops. Renewal takes a desired remaining ledger lifetime. Check the estimate and selected keys before adding `--submit` with an authorized `ZYRONIX_SOURCE_SECRET` in the environment. The CLI checks the RPC passphrase, matches a live instance to the receipt's executable, and accepts a simulation only when its read-only or read-write footprint exactly matches the requested keys. It re-reads the selected keys after a successful submission and identifies unresolved records.
+The positional fee argument caps the transaction in stroops. If a validator reports insufficient refundable rent for a restore, pass `--rent-buffer STROOPS` before `--submit` and review the new simulation. The CLI adds the buffer to the refundable resource fee while enforcing the original total fee cap and exact footprint. Renewal takes a desired remaining ledger lifetime. Check the estimate and selected keys before adding `--submit` with an authorized `ZYRONIX_SOURCE_SECRET` in the environment. The CLI checks the RPC passphrase, matches a live instance to the receipt's executable, and accepts a simulation only when its read-only or read-write footprint exactly matches the requested keys. It re-reads the selected keys after a successful submission and identifies unresolved records.
 
 Unavailable persistent entries can be expired, archived or absent. Verify the receipt before spending restoration fees. A restored certificate keeps the original identity, issuance and revocation flag. Recovery does not extend policy age. Maintenance submissions are limited to Testnet and loopback Standalone.
 

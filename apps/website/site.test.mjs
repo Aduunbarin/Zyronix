@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { inspectChallengeReceipt } from "./challenge-evidence.mjs";
 
 const html = await readFile(new URL("index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("styles.css", import.meta.url), "utf8");
@@ -46,4 +47,39 @@ test("Core V2 preserves separate encoding, supplied-key and authorization scopes
   assert.match(html,/Expected Stellar subject/);
   assert.match(html,/bls-vector.json/);
   assert.match(html,/bls-testnet.json/);
+});
+
+test("challenge timeline is accessible and historical, with reduced-motion-safe animation", () => {
+  assert.match(html, /<ol class="challenge-timeline"[^>]+hidden/);
+  assert.match(html, /id="challenge-evidence-status"[^>]+role="status"/);
+  assert.match(html, /bls-challenge-testnet\.json/);
+  assert.match(html, /not current chain state or permission to act/);
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{/);
+  assert.match(css, /@keyframes evidence-enter/);
+  assert.doesNotMatch(html, /latest challenge deployment pending|Agent passports remain future work/);
+});
+
+const challengeReceipt = JSON.parse(await readFile(new URL("../../docs/deployments/bls-challenge-testnet.json", import.meta.url), "utf8"));
+test("recorded challenge receipt yields ordered public transaction evidence", () => {
+  const data = inspectChallengeReceipt(challengeReceipt);
+  assert.equal(data.scope, "historical_receipt_only");
+  assert.equal(data.minimum, 12);
+  assert.equal(data.timeline.length, 5);
+  assert.equal(data.timeline[3].hash, challengeReceipt.transactions.challenge_submit.hash);
+  assert.equal(data.timeline[3].ledger, challengeReceipt.stored.issued_at);
+  assert.equal(Object.hasOwn(data, "authorized"), false);
+});
+test("challenge receipt refuses malformed scope, inconsistent binding and invalid windows", () => {
+  for (const mutate of [
+    r => r.network = "mainnet", r => r.completed = false, r => r.final_phase = "Revealed",
+    r => r.stored.nonce = "0".repeat(64), r => r.stored.metric = 17,
+    r => r.transactions.challenge_submit.hash = "https://example.invalid/",
+    r => r.transactions.challenge_submit.ledger = r.windows.submit_end,
+    r => r.transactions.challenge_commit.ledger = r.windows.commit_end,
+    r => r.transactions.challenge_finalize.hash = r.transactions.challenge_submit.hash,
+    r => r.stored.issued_at++, r => delete r.transactions.challenge_reveal,
+  ]) {
+    const altered = structuredClone(challengeReceipt); mutate(altered);
+    assert.throws(() => inspectChallengeReceipt(altered), /inconsistent or unsupported/);
+  }
 });

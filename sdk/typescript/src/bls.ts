@@ -55,6 +55,45 @@ export function blsCertifyArgs(profile:string,subject:string,nonce:string,p:BlsP
   const metric=expected==="bls-reference-exact-v1"?p.evaluation.score:p.evaluation.minimum_correct;
   return [id(profile),address(subject),xdr.ScVal.scvU32(uint(metric)),field(p.evaluation.evidence),id(nonce),blsProofValue(p.evaluation.proof)] as const;
 }
+export interface BlsAdmission {
+  relation:BlsRelation;model_owner:string;benchmark_owner:string;model_commitment:string;benchmark_commitment:string;
+  circuit_digest:string;setup_digest:string;key:VerifyingKey;
+}
+export interface BlsPolicy {profile:string;minimum:number;max_age_ledgers:number}
+export interface ChallengeWindows {curator:string;round_salt:string;commit_end:number;reveal_end:number;submit_end:number}
+export interface ChallengeConfig extends ChallengeWindows {seal:string}
+function nonzero(s:string):xdr.ScVal {
+  if(!bytes(s,32).some(v=>v!==0))throw new Error("Expected nonzero 32-byte value");
+  return id(s);
+}
+function sym(s:string){return xdr.ScVal.scvSymbol(s);}
+function u32(v:number){return xdr.ScVal.scvU32(uint(v));}
+function windows(c:ChallengeWindows){
+  const a=uint(c.commit_end),b=uint(c.reveal_end),d=uint(c.submit_end);
+  if(a===0||a>=b||b>=d)throw new Error("Invalid challenge windows");
+  return [u32(a),u32(b),u32(d)] as const;
+}
+export async function challengeSeal(issuer:string,c:ChallengeWindows,benchmark:string,opening:string):Promise<string> {
+  if(!StrKey.isValidContract(issuer))throw new Error("Invalid challenge issuer");
+  const network=hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(Networks.TESTNET))));
+  const tuple=xdr.ScVal.scvVec([sym("ZSEALV2"),id(network),address(issuer),address(c.curator),
+    nonzero(c.round_salt),...windows(c),field(benchmark),nonzero(opening)]);
+  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256",Uint8Array.from(tuple.toXDR()))));
+}
+export function challengeConfigValue(c:ChallengeConfig){
+  const [commit_end,reveal_end,submit_end]=windows(c);
+  return map({curator:address(c.curator),round_salt:nonzero(c.round_salt),seal:nonzero(c.seal),commit_end,reveal_end,submit_end});
+}
+export function admissionValue(p:BlsAdmission){
+  if(p.relation!=="bls-reference-exact-v1"&&p.relation!=="atlas16-bls12-381-threshold-v1")throw new Error("Unsupported admitted relation");
+  return map({relation:xdr.ScVal.scvVec([sym(p.relation==="bls-reference-exact-v1"?"ReferenceExact":"AtlasThreshold")]),
+    model_owner:address(p.model_owner),benchmark_owner:address(p.benchmark_owner),model_commitment:field(p.model_commitment),
+    benchmark_commitment:field(p.benchmark_commitment),circuit_digest:nonzero(p.circuit_digest),setup_digest:nonzero(p.setup_digest),key:blsKeyValue(p.key)});
+}
+export function policyValue(p:BlsPolicy){
+  if(uint(p.minimum)>16||uint(p.max_age_ledgers)===0)throw new Error("Invalid policy bounds");
+  return map({profile:id(p.profile),minimum:u32(p.minimum),max_age_ledgers:u32(p.max_age_ledgers)});
+}
 export class BlsClient {
   private readonly transport: ZyronixClient;
   constructor(contract:string,source:string,readonly server=new rpc.Server(TESTNET_RPC)) {
@@ -96,6 +135,30 @@ export class BlsClient {
     return v==null?null:{profile:hex(v.profile),minimum:uint(v.minimum),max_age_ledgers:uint(v.max_age_ledgers)};
   }
   async blsSatisfies(policy:string,certificate:string,subject:string){return bool(scValToNative(await this.read("satisfies",id(policy),id(certificate),address(subject))));}
+  async profileActive(profile:string){return bool(scValToNative(await this.read("profile_active",id(profile))));}
+  async challenge(round:string){return scValToNative(await this.read("challenge_get",id(round)))??null;}
+  async challengeModel(round:string,subject:string){
+    const v=scValToNative(await this.read("challenge_model",id(round),address(subject)));return v==null?null:fieldHex(v);
+  }
+  async challengeNonce(round:string,subject:string){return hex(scValToNative(await this.read("challenge_nonce",id(round),address(subject))));}
+  async challengeResult(round:string,subject:string){return scValToNative(await this.read("challenge_result",id(round),address(subject)))??null;}
+  async admission(profile:string){
+    const v=scValToNative(await this.read("profile",id(profile)));if(v==null)return null;
+    return {relation:v.relation,model_owner:v.model_owner,benchmark_owner:v.benchmark_owner,model_commitment:fieldHex(v.model_commitment),
+      benchmark_commitment:fieldHex(v.benchmark_commitment),circuit_digest:hex(v.circuit_digest),setup_digest:hex(v.setup_digest),
+      key:{alpha:hex(v.key.alpha),beta:hex(v.key.beta),gamma:hex(v.key.gamma),delta:hex(v.key.delta),ic:v.key.ic.map(hex)}};
+  }
+  admit(p:BlsAdmission){return this.contract.call("admit",admissionValue(p));}
+  publishPolicy(p:BlsPolicy){return this.contract.call("publish_policy",policyValue(p));}
+  challengeCreate(c:ChallengeConfig){return this.contract.call("challenge_create",challengeConfigValue(c));}
+  challengeCommit(round:string,subject:string,model:string){return this.contract.call("challenge_commit",id(round),address(subject),field(model));}
+  challengeReveal(round:string,benchmark:string,opening:string){return this.contract.call("challenge_reveal",id(round),field(benchmark),nonzero(opening));}
+  challengeCancel(round:string){return this.contract.call("challenge_cancel",id(round));}
+  challengeFinish(round:string){return this.contract.call("challenge_finish",id(round));}
+  challengeSubmit(round:string,profile:string,subject:string,p:BlsPackage){
+    blsVerifyArgs(p,"atlas16-bls12-381-threshold-v1");
+    return this.contract.call("challenge_submit",id(round),id(profile),address(subject),u32(uint(p.evaluation.minimum_correct)),field(p.evaluation.evidence),blsProofValue(p.evaluation.proof));
+  }
   // These are unsigned operations. Callers must independently bind the proof to the admitted profile and context, simulate and obtain required authorization.
   blsCertify(profile:string,subject:string,nonce:string,p:BlsPackage,expected:BlsRelation){
     return this.contract.call("certify",...blsCertifyArgs(profile,subject,nonce,p,expected));

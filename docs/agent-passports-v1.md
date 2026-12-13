@@ -31,8 +31,8 @@ From `experiments/bls12-381`:
     cargo build --locked --release --target wasm32v1-none -p zyronix-agent-passport
     ZYRONIX_BLS_WASM="$PWD/target/wasm32v1-none/release/zyronix_bls_experiment.wasm" ZYRONIX_PASSPORT_WASM="$PWD/target/wasm32v1-none/release/zyronix_agent_passport.wasm" cargo test --locked --test agent_passport release_wasm_passport -- --ignored --nocapture
 
-The test generates a fresh genuine synthetic Atlas16 proof, admits the key, certifies the subject and exercises a separate passport contract. The same test can run against compiled release WASM. Test harnesses mock account authorization where necessary; they do not mock proof validity or the issuer's policy. Results are recorded by CI, not assumed.
+The test generates a fresh genuine synthetic Atlas16 proof, admits the key, certifies the subject and exercises a separate passport contract. The same test can run against compiled release WASM. The test registers distinct subject, controller and model-owner authorization entries and checks that omitting any one denies issuance. It also issues a replacement passport with a fresh certificate and verifies denial after profile disabling. The account authorization harness is mocked. The proof and live issuer policy execute in Soroban.
 
 ## Outstanding
 
-Issue #24 remains open: independent authorization review, distinct signer tests, TTL renewal and archive restoration drills, SDK and integration examples, and fresh live Testnet evidence. No deployment, independent audit, production safety or Mainnet support is claimed. Scope is a credential for a precisely defined evaluation, not a proof of ongoing execution.
+Issue #24 remains open: independent authorization review, signed Testnet authorization, TTL renewal and archive restoration drills, SDK and integration examples, and fresh live Testnet evidence. No deployment, independent audit, production safety or Mainnet support is claimed. Scope is a credential for a precisely defined evaluation, not a proof of ongoing execution.

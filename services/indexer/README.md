@@ -42,7 +42,7 @@ After initializing and syncing a database, run `python services/indexer/api.py -
 - `GET /v1/health`: 200 with no recorded gap, 503 otherwise. Indexer health only, never authorization.
 - `GET /v1/openapi.json`: OpenAPI 3.1 description of these endpoints.
 
-The API opens SQLite in read-only mode and binds to loopback only. It does not expose a signing or transaction endpoint. A deployment that exposes it publicly needs appropriate reverse-proxy rate limits, TLS and operational controls. A stale or incomplete index is never authorization evidence; query Soroban for policy validity.
+The API opens SQLite in read-only mode and binds to loopback only. Both API and optional static workspace require exactly one HTTP Host header matching the listener (`127.0.0.1:PORT` or `localhost:PORT`; the port may be omitted only for port 80). This is a browser DNS-rebinding defense, not authentication. Use the displayed local URL; other hostnames are intentionally refused. It does not expose a signing or transaction endpoint. A deployment that exposes it publicly needs appropriate reverse-proxy rate limits, TLS and operational controls. A stale or incomplete index is never authorization evidence; query Soroban for policy validity.
 
 ## Observed Testnet fixture
 

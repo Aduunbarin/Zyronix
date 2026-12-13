@@ -1,3 +1,4 @@
+import http.client
 import json
 import sqlite3
 import tempfile
@@ -38,6 +39,37 @@ class APITests(unittest.TestCase):
         except urllib.error.HTTPError as error:
             with error:
                 return error.code, json.load(error)
+
+    def request_with_hosts(self, hosts, target="/v1/status", port=None):
+        conn = http.client.HTTPConnection("127.0.0.1", port or self.server.server_port, timeout=2)
+        try:
+            conn.putrequest("GET", target, skip_host=True)
+            for host in hosts:
+                conn.putheader("Host", host)
+            conn.endheaders()
+            response = conn.getresponse()
+            return response.status, json.loads(response.read())
+        finally:
+            conn.close()
+
+    def test_local_host_boundary(self):
+        port = self.server.server_port
+        for host in (f"127.0.0.1:{port}", f"localhost:{port}", f"LOCALHOST:{port}"):
+            with self.subTest(host=host):
+                code, body = self.request_with_hosts([host])
+                self.assertEqual(code, 200)
+                self.assertFalse(body["authoritative"])
+        for hosts in ([], [f"example.invalid:{port}"], ["localhost"],
+                      [f"127.0.0.1:{port + 1}"], [f"localhost:{port}", f"localhost:{port}"],
+                      [f"localhost:{port}, example.invalid"]):
+            with self.subTest(hosts=hosts):
+                self.assertEqual(self.request_with_hosts(hosts), (403, {"error": "invalid_host"}))
+
+    def test_absolute_request_target_rejected(self):
+        port = self.server.server_port
+        code, body = self.request_with_hosts([f"localhost:{port}"], "http://example.invalid/v1/status")
+        self.assertEqual(code, 400)
+        self.assertEqual(body["error"], "invalid_request")
 
     def test_status_is_not_authoritative(self):
         code, body = self.request("/v1/status")
@@ -80,6 +112,9 @@ class APITests(unittest.TestCase):
             thread.start()
             try:
                 base = f"http://127.0.0.1:{server.server_port}"
+                self.assertEqual(self.request_with_hosts(
+                    [f"example.invalid:{server.server_port}"], target="/", port=server.server_port),
+                    (403, {"error": "invalid_host"}))
                 with urllib.request.urlopen(base + "/", timeout=2) as response:
                     self.assertEqual(response.read(), b"<h1>Workspace</h1>")
                 with urllib.request.urlopen(base + "/v1/status", timeout=2) as response:

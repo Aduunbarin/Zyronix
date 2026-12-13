@@ -2,7 +2,7 @@
 
 ## Unreleased — experimental development
 
-- Added an unsigned BLS release manifest (source commit, pinned toolchain, input and WASM digests), a Cargo.lock CycloneDX inventory and CI WASM size budgets; canonicalised the experiment lockfile order.
+- Added versioned indexer event profiles (`v1`, `core-v2`, `gate-v1`) with exact topic validation, decoded subject addresses, schema-1 to schema-2 migration, subject/key/kind API filters, `/v1/health` and `/v1/openapi.json`. Indexed data remains non-authoritative.
 
 - Add cross-language public proof package preflight with explicit curve/relation, metric bounds and canonical wire encodings. Structural inspection only; no new certification capability.
 
@@ -12,6 +12,8 @@
 - Added independent gnark fixtures and native WASM resource checks, signed development setup provenance and bounded proving-key parsing.
 - Added receipt-driven maintenance simulation and fee-capped Testnet/Standalone submission, plus event cursor validation and explicit mid-request retention gaps.
 - Added registry lookups to the explorer and disabled BN254 profile admission, certification and policy acceptance on Stellar Mainnet after the curve advisory.
+
+- Added an unsigned Core V2 release manifest, a CycloneDX lockfile inventory, and CI byte ceilings for the issuer and gate WASM.
 
 - Added experimental Atlas16 threshold proof, 16-row witness preparation, independent verifier relation mode and cross-relation key rejection; no Atlas on-chain certificate deployment.
 

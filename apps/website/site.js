@@ -9,9 +9,11 @@ import {
 } from "./studio-client.js";
 
 import { inspectFiles, dashboardSnapshot, inspectHistory } from "./workspace.js";
+import { BlsClient } from "../../sdk/typescript/src/bls.js";
+import { inspectPublicProof } from "../../sdk/typescript/src/artifacts.js";
 
 const el = (id) => document.getElementById(id);
-const views = ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy"];
+const views = ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2"];
 const verifyForm = el("verify-form");
 const registryForm = el("registry-form");
 const generateForm = el("studio-generate");
@@ -602,3 +604,78 @@ el("privacy-clear").addEventListener("click", () => {
   clearAccount();
   status("privacy-status", "Local session controls cleared. Downloaded files and wallet permissions remain.");
 });
+
+/** Core V2 public historical evidence and unsigned live simulations. */
+const BLS_EXPECTED="atlas16-bls12-381-threshold-v1";
+const readPublic=async name=>{
+  const response=await fetch(new URL(name,import.meta.url),{cache:"no-store"});
+  if(!response.ok)throw new Error("Public Core V2 artifact unavailable");
+  const text=await response.text();
+  if(text.length>DOCUMENT_LIMIT)throw new Error("Public artifact too large");
+  return JSON.parse(text);
+};
+const blsLoad=Promise.all([readPublic("./bls-testnet.json"),readPublic("./bls-vector.json")]).then(([receipt,vector])=>{
+  const checked=inspectPublicProof(vector,BLS_EXPECTED);
+  if(receipt.network!=="testnet"||receipt.relation!==BLS_EXPECTED||receipt.completed!==true||receipt.revoked_denied!==true||
+     receipt.gate_revoked_denied!==true||receipt.stored.evidence!==vector.evaluation.evidence||receipt.stored.metric!==vector.evaluation.minimum_correct)
+     throw new Error("Historical public artifacts do not match");
+  contractAddress(receipt.contract);subjectAddress(receipt.source,true);
+  for(const k of ["certificate","profile","policy","wasm_sha256"])identifier(receipt[k],k);
+  return {receipt,vector,checked};
+}).catch(()=>null);
+async function blsData(){const data=await blsLoad;if(!data)throw new Error("Core V2 evidence unavailable");return data;}
+function evidenceLink(label,hash){
+  const a=document.createElement("a");a.textContent=label;a.href=transactionURL(hash);a.target="_blank";a.rel="noopener noreferrer";return a;
+}
+blsLoad.then(data=>{
+  if(!data){status("bls-recorded-status","Historical evidence unavailable.","bad");return;}
+  const {receipt:r}=data;
+  renderFacts("bls-recorded",[
+    ["Relation",r.relation],["Issuer",r.contract],["Recorded subject",r.stored.subject],["Certificate",r.certificate],
+    ["Policy",r.policy],["Minimum",r.stored.metric+" / 16"],["Issuance",evidenceLink("Ledger "+r.transactions.certify.ledger,r.transactions.certify.hash)],
+    ["Consumer action",evidenceLink("Ledger "+r.transactions.gate_submit.ledger,r.transactions.gate_submit.hash)],
+    ["Revocation",evidenceLink("Ledger "+r.transactions.revoke.ledger,r.transactions.revoke.hash)],
+    ["Scope","Historical development evidence; deliberately revoked"]
+  ]);
+  status("bls-recorded-status","Recorded public artifacts loaded. Live state not checked.");
+});
+let blsProofRequest=0;
+async function checkBlsProof(live){
+  const request=++blsProofRequest;
+  clearFacts("bls-proof-facts");status("bls-proof-status",live?"Checking pinned Testnet verifier and simulating pairing verification…":"Inspecting public encoding locally…");
+  try{
+    const {receipt:r,vector,checked}=await blsData();
+    const facts=[["Curve",checked.curve],["Relation",checked.relation],["Lower bound",vector.evaluation.minimum_correct+" / 16"],["Public inputs",checked.publicInputs.length]];
+    if(live){
+      const client=new BlsClient(r.contract,r.source);await client.assertIssuer(r.wasm_sha256);
+      const valid=await client.verifyPublic(vector,BLS_EXPECTED);
+      if(request!==blsProofRequest)return;
+      renderFacts("bls-proof-facts",[...facts,["Pinned WASM","Matched"],["Mathematical validity",valid?"Accepted":"Rejected"],["Scope","Supplied key; not certificate authorization"]]);
+      status("bls-proof-status",valid?"Native pairing simulation accepted. This does not authorize any action.":"Native pairing simulation rejected.",valid?"good":"bad");
+    }else{
+      if(request!==blsProofRequest)return;
+      renderFacts("bls-proof-facts",[...facts,["Scope","encoding_only"]]);
+      status("bls-proof-status","Encoding checks passed. Mathematical validity and authorization are not established.");
+    }
+  }catch(error){if(request===blsProofRequest)status("bls-proof-status",displayError(error),"bad");}
+}
+el("bls-inspect").addEventListener("click",()=>void checkBlsProof(false));
+el("bls-verify").addEventListener("click",()=>void checkBlsProof(true));
+const blsForm=el("bls-policy-form");let blsPolicyRequest=0;
+blsForm.addEventListener("submit",async event=>{
+  event.preventDefault();const request=++blsPolicyRequest;
+  clearFacts("bls-policy-facts");status("bls-policy-status","Reading pinned live issuer and policy…");
+  try{
+    const subject=subjectAddress(input(blsForm,"subject"));
+    const {receipt:r}=await blsData();const client=new BlsClient(r.contract,r.source);
+    await client.assertIssuer(r.wasm_sha256);
+    const cert=await client.blsCertificate(r.certificate);const policy=await client.blsPolicy(r.policy);
+    if(!cert||!policy)throw new Error("Certificate or policy unavailable; no authorization established");
+    const permitted=await client.blsSatisfies(r.policy,r.certificate,subject);
+    if(request!==blsPolicyRequest)return;
+    const accepted=permitted===true&&!cert.revoked&&cert.subject===subject&&cert.profile===policy.profile&&cert.metric>=policy.minimum;
+    renderFacts("bls-policy-facts",[["Expected subject",subject],["Recorded certificate subject",cert.subject],["Relation",cert.relation],["Metric",cert.metric],["Revoked",cert.revoked?"Yes":"No"],["Policy minimum",policy.minimum],["Live policy simulation",accepted?"Satisfied":"Denied"]]);
+    status("bls-policy-status",accepted?"Policy satisfied at simulation time only. Development issuer; not runtime inference.":"Policy denied. No authorization established.",accepted?"good":"bad");
+  }catch(error){if(request===blsPolicyRequest)status("bls-policy-status",displayError(error),"bad");}
+});
+el("privacy-clear").addEventListener("click",()=>{blsProofRequest++;blsPolicyRequest++;blsForm.reset();clearFacts("bls-proof-facts");clearFacts("bls-policy-facts");status("bls-proof-status","Local summary cleared.");status("bls-policy-status","Local summary cleared.");});

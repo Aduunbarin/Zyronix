@@ -29,3 +29,7 @@ Use synthetic data on Testnet. The curve advisory and production assumptions are
 ## Expanded workspace
 
 See [workspace guide](../../docs/workspace.md) for dashboard, account, local artifacts, privacy and indexed history. The local combined server enables history; the static site alone does not include an index API.
+
+## Core V2 public verification
+
+The Core V2 view publishes the historical BLS Testnet receipt and genuine Atlas16 public proof, with local encoding inspection, native supplied-key mathematical verification via unsigned Testnet simulation and a separate pinned issuer/policy simulation for an independently entered subject. No private files or wallet signatures are required. The historical certificate was deliberately revoked; its receipt is not an authorization. Live checks fail closed if Testnet state is archived or unavailable. The browser prover remains the BN254 reference; BLS local proving and general V2 authoring are not implemented by this view. The static deployment does not run the history API.

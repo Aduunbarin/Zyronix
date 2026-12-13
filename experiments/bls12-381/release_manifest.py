@@ -21,7 +21,8 @@ ARTIFACTS = {
     "zyronix_capability_gate": {"path": f"target/{TARGET}/release/zyronix_capability_gate.wasm", "budget_bytes": 12288},
 }
 INPUTS = ("experiments/bls12-381/Cargo.toml", "experiments/bls12-381/Cargo.lock",
-          "experiments/bls12-381/gate/Cargo.toml", "rust-toolchain.toml")
+          "experiments/bls12-381/gate/Cargo.toml", "experiments/bls12-381/prover/Cargo.toml",
+          "rust-toolchain.toml")
 BUILD = (f"cargo build --locked --release --target {TARGET} --lib",
          f"cargo build --locked --release --target {TARGET} -p zyronix-capability-gate")
 COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -77,8 +78,9 @@ def check(manifest=None, base=HERE):
     if manifest is not None:
         if manifest.get("version") != VERSION:
             return ["unsupported manifest version"]
-        recorded = {a["name"]: a for a in manifest.get("artifacts", [])}
-        if set(recorded) != set(ARTIFACTS):
+        artifacts = manifest.get("artifacts", [])
+        recorded = {a["name"]: a for a in artifacts}
+        if len(artifacts) != len(ARTIFACTS) or set(recorded) != set(ARTIFACTS):
             problems.append("manifest artifact set differs from the release set")
     for name in ARTIFACTS:
         current = artifact(name, base)
@@ -130,7 +132,7 @@ def main(argv=None):
             for name in ARTIFACTS:
                 a = artifact(name)
                 print(f"{name}: {a['bytes']}/{a['budget_bytes']} bytes sha256={a['sha256']}")
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     return 0

@@ -64,6 +64,8 @@ class ReleaseManifest(unittest.TestCase):
         manifest = self.manifest()
         self.assertEqual(rm.check(dict(manifest, version="other"), self.base), ["unsupported manifest version"])
         self.assertIn("artifact set", rm.check(dict(manifest, artifacts=manifest["artifacts"][:1]), self.base)[0])
+        duplicate = manifest["artifacts"] + manifest["artifacts"][:1]
+        self.assertIn("artifact set", rm.check(dict(manifest, artifacts=duplicate), self.base)[0])
         (self.base / rm.ARTIFACTS["zyronix_bls_experiment"]["path"]).write_bytes(b"not wasm")
         with self.assertRaises(ValueError):
             rm.check(manifest, self.base)

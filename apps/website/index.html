@@ -19,7 +19,7 @@
     <nav aria-label="Workspace">
       <a href="#overview" aria-current="page">Overview</a><a href="#studio">Proof Studio</a>
       <a href="#verify">Verify</a><a href="#registry">Registry</a>
-      <a href="#dashboard">Dashboard</a><a href="#artifacts">Artifacts</a><a href="#history">History</a><a href="#account">Account</a><a href="#privacy">Privacy</a>
+      <a href="#dashboard">Dashboard</a><a href="#core-v2">Core V2</a><a href="#artifacts">Artifacts</a><a href="#history">History</a><a href="#account">Account</a><a href="#privacy">Privacy</a>
     </nav>
     <span class="network"><span aria-hidden="true"></span> Stellar Testnet</span>
   </header>
@@ -27,11 +27,11 @@
     <section id="overview" class="view" aria-labelledby="overview-title">
       <div class="hero">
         <div class="hero-text">
-          <h1 id="overview-title">Prove an AI result.<br><em>Verify it on Stellar.</em></h1>
-          <p>Create a zero-knowledge proof of a benchmark score in your browser. Share a Testnet certificate so someone else can check it against a policy.</p>
+          <h1 id="overview-title">Private intelligence.<br><em>Public proof.</em></h1>
+          <p>The trust infrastructure for autonomous intelligence. Prove a private AI evaluation and let Stellar applications enforce cryptographically verified capabilities.</p>
           <div class="actions">
             <a class="button primary" href="#studio" data-run-sample>Run a sample proof</a>
-            <a class="button" href="#verify">Verify a certificate</a>
+            <a class="button" href="#verify">Verify a certificate</a><a class="button" href="#core-v2">Explore BLS Core V2</a>
           </div>
         </div>
         <aside class="preview" aria-labelledby="preview-title">
@@ -148,6 +148,15 @@
       </div>
       <div class="workflow"><a href="#studio"><h2>Evaluate privately</h2><p>Generate a reference proof on your device.</p><span>Proof Studio</span></a><a href="#artifacts"><h2>Inspect proof packages</h2><p>Check supported encoding and relation semantics.</p><span>Artifact inspector</span></a><a href="#history"><h2>Discover history</h2><p>Inspect indexed events and coverage.</p><span>History</span></a></div>
     </section>
+    <section id="core-v2" class="view" aria-labelledby="core-v2-title" hidden>
+      <div class="pagehead"><h1 id="core-v2-title">Core V2 · BLS12-381</h1><p>Explore the genuine Atlas16 proof and historical Stellar Testnet certification, downstream action and revocation. Experimental development setup; not a production trust root.</p></div>
+      <div class="studio-grid">
+        <div class="panel form-stack"><h2>Recorded Testnet evidence</h2><p>The public minimum is 12 correct classifications out of 16, not the exact count. The certificate was deliberately revoked. These historical receipts are not live authorization.</p><dl class="facts" id="bls-recorded" hidden></dl><p id="bls-recorded-status" class="status" role="status" aria-live="polite">Loading recorded public evidence…</p><div class="actions"><a class="button" href="./bls-vector.json" download>Download public proof</a><a class="button" href="./bls-testnet.json" download>Download receipt</a></div><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/bls-testnet.md">Reproduce this experiment</a></div>
+        <div class="panel form-stack"><h2>Inspect and verify proof</h2><p>Encoding inspection is local. Mathematical verification simulates a native Stellar BLS pairing check with the supplied public key. It sends only public artifacts to the Testnet RPC and does not submit a transaction.</p><button id="bls-inspect" class="button" type="button">Inspect public sample locally</button><button id="bls-verify" class="button primary" type="button">Verify sample proof on Testnet</button><p id="bls-proof-status" class="status" role="status" aria-live="polite">No check performed.</p><dl class="facts" id="bls-proof-facts" hidden></dl></div>
+      </div>
+      <div class="studio-grid"><form id="bls-policy-form" class="panel form-stack"><h2>Live policy check</h2><p>Checks the pinned historical issuer and immutable policy. Enter the expected subject from an independent source; the recorded sample subject is shown for reproduction.</p><label>Expected Stellar subject<input name="subject" required autocomplete="off" spellcheck="false" maxlength="56"></label><button class="button primary" type="submit">Read certificate and evaluate policy</button><p>Testnet can reset or archive entries. An unavailable result never means authorization.</p></form><div class="panel output"><h2>Current policy result</h2><p id="bls-policy-status" class="status" role="status" aria-live="polite">Not checked in this session.</p><dl id="bls-policy-facts" class="facts" hidden></dl></div></div>
+      <div class="workflow"><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/challenges-v2.md"><h2>Atlas</h2><p>Commit-before-reveal challenge code and tests; latest challenge deployment pending.</p><span>Challenge documentation</span></a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/veil-metrics.md"><h2>Veil</h2><p>Offline experimental precision, recall and F1 threshold proofs.</p><span>Metric relations</span></a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/capability-gate.md"><h2>Sentinel</h2><p>Pinned policy consumer demonstrated on Testnet. Agent passports remain future work.</p><span>Integration guide</span></a></div>
+    </section>
     <section id="artifacts" class="view" aria-labelledby="artifacts-title" hidden>
       <div class="pagehead"><h1 id="artifacts-title">Proof artifact inspector</h1><p>Inspect public key and evaluation JSON locally. Structural checks are not cryptographic verification or authorization.</p></div>
       <div class="studio-grid">
@@ -175,7 +184,7 @@
     </section>
   </main>
   <footer class="shell footer">
-    <p>Experimental BN254 · use synthetic data only · Testnet can reset</p>
+    <p>Experimental BN254 and BLS12-381 · use synthetic data only · Testnet can reset</p>
     <nav aria-label="Project references"><a href="./explorer/">Classic explorer</a><a href="https://github.com/Zyronix-protocol/Zyronix/tree/main/docs">Docs</a><a href="https://blog.ethereum.org/2026/12/06/bn254-security-warning">Curve advisory</a></nav>
   </footer>
 </body>

@@ -2498,8 +2498,8 @@ dependencies = [
  "serde",
  "serde_json",
  "soroban-sdk",
- "zyronix-capability-gate",
  "zyronix-bls-prover",
+ "zyronix-capability-gate",
 ]
 
 [[package]]

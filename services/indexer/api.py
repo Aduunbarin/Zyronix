@@ -134,6 +134,26 @@ def server_for(path, host="127.0.0.1", port=8787, site=None):
         snapshot(db)
 
     class Handler(BaseHTTPRequestHandler):
+        def valid_local_host(self):
+            # Loopback binding alone does not stop browser DNS rebinding. Require
+            # exactly one Host matching the actual local listener, for API and UI.
+            port = self.server.server_port
+            allowed = {f"127.0.0.1:{port}", f"localhost:{port}"}
+            if port == 80:
+                allowed.update(("127.0.0.1", "localhost"))
+            hosts = self.headers.get_all("Host", [])
+            return len(hosts) == 1 and hosts[0].lower() in allowed
+
+        def send_json(self, status, body):
+            encoded = json.dumps(body, separators=(",", ":")).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(len(encoded)))
+            self.end_headers()
+            self.wfile.write(encoded)
+
         def serve_site(self):
             # Serve only generated assets from the explicitly chosen directory.
             try:
@@ -158,12 +178,18 @@ def server_for(path, host="127.0.0.1", port=8787, site=None):
                 self.send_error(404)
 
         def do_GET(self):
-            if root is not None and len(self.path) <= 2048 and not urlsplit(self.path).path.startswith("/v1/"):
-                self.serve_site()
+            if not self.valid_local_host():
+                self.send_json(403, {"error": "invalid_host"})
                 return
             try:
                 if len(self.path) > 2048:
                     raise ValueError("request target too long")
+                parsed = urlsplit(self.path)
+                if not self.path.startswith("/") or parsed.scheme or parsed.netloc or parsed.fragment:
+                    raise ValueError("origin-form request target required")
+                if root is not None and not parsed.path.startswith("/v1/"):
+                    self.serve_site()
+                    return
                 with closing(connect_readonly(path)) as db:
                     db.execute("BEGIN")
                     status, body = dispatch(db, self.path)
@@ -171,14 +197,7 @@ def server_for(path, host="127.0.0.1", port=8787, site=None):
                 status, body = 400, {"error": "invalid_request", "message": str(exc)}
             except (sqlite3.Error, RuntimeError, KeyError):
                 status, body = 503, {"error": "index_unavailable"}
-            encoded = json.dumps(body, separators=(",", ":")).encode()
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Length", str(len(encoded)))
-            self.end_headers()
-            self.wfile.write(encoded)
+            self.send_json(status, body)
 
         def log_message(self, fmt, *args):
             # Avoid writing certificate identifiers or user query strings to logs.

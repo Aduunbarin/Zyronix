@@ -11,6 +11,7 @@ import {
 import { inspectFiles, dashboardSnapshot, inspectHistory } from "./workspace.js";
 import { BlsClient } from "../../sdk/typescript/src/bls.js";
 import { inspectPublicProof } from "../../sdk/typescript/src/artifacts.js";
+import { inspectChallengeReceipt } from "./challenge-evidence.mjs";
 
 const el = (id) => document.getElementById(id);
 const views = ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2"];
@@ -679,3 +680,28 @@ blsForm.addEventListener("submit",async event=>{
   }catch(error){if(request===blsPolicyRequest)status("bls-policy-status",displayError(error),"bad");}
 });
 el("privacy-clear").addEventListener("click",()=>{blsProofRequest++;blsPolicyRequest++;blsForm.reset();clearFacts("bls-proof-facts");clearFacts("bls-policy-facts");status("bls-proof-status","Local summary cleared.");status("bls-policy-status","Local summary cleared.");});
+
+readPublic("./bls-challenge-testnet.json").then(raw => {
+  const data = inspectChallengeReceipt(raw);
+  contractAddress(data.contract);
+  subjectAddress(raw.source, true);
+  renderFacts("challenge-evidence-facts", [
+    ["Issuer", data.contract], ["Round", data.round], ["Certificate", data.certificate],
+    ["Proven minimum", data.minimum + " / 16"], ["Source revision", data.sourceCommit],
+    ["Scope", "Historical receipt only; live authorization not checked"]
+  ]);
+  const list = el("challenge-timeline");
+  list.replaceChildren(...data.timeline.map(step => {
+    const item = document.createElement("li");
+    const title = document.createElement("h3"); title.textContent = step.title;
+    const description = document.createElement("p"); description.textContent = step.description;
+    item.append(title, description, evidenceLink("Ledger " + step.ledger, step.hash));
+    return item;
+  }));
+  list.hidden = false;
+  status("challenge-evidence-status", "Recorded receipt loaded. Verify current state separately.");
+}).catch(() => {
+  clearFacts("challenge-evidence-facts");
+  const list = el("challenge-timeline"); list.replaceChildren(); list.hidden = true;
+  status("challenge-evidence-status", "Historical challenge evidence unavailable or inconsistent.", "bad");
+});

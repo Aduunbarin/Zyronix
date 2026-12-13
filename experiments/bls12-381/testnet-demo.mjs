@@ -5,11 +5,20 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 
-const [wasmPath,prover,workPath,sourceCommit] = process.argv.slice(2);
-if (!wasmPath||!prover||!workPath||!/^[0-9a-f]{40}$/.test(sourceCommit??"")) throw Error("usage: node testnet-demo.mjs WASM PROVER NEW_WORK_DIR SOURCE_COMMIT");
+const [wasmPath,prover,workPath,sourceCommit,mode,...extra] = process.argv.slice(2);
+if (!wasmPath||!prover||!workPath||!/^[0-9a-f]{40}$/.test(sourceCommit??"")||
+    (mode!==undefined&&mode!=="--challenge")||extra.length) {
+    throw Error("usage: node testnet-demo.mjs WASM PROVER NEW_WORK_DIR SOURCE_COMMIT [--challenge]");
+}
+const challenge = mode === "--challenge" ? (await import("./challenge-testnet.mjs")).exerciseChallenge : null;
+if (challenge && (execFileSync("git", ["rev-parse", "HEAD"], {encoding:"utf8"}).trim() !== sourceCommit ||
+    execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {encoding:"utf8"}).trim())) {
+    throw Error("Challenge evidence requires a clean checkout at SOURCE_COMMIT");
+}
 const work=resolve(workPath);mkdirSync(work,{mode:0o700});
 const server=new rpc.Server("https://soroban-testnet.stellar.org");
-if ((await server.getNetwork()).passphrase!==Networks.TESTNET) throw Error("RPC is not Stellar Testnet");
+const network = await server.getNetwork();
+if (network.passphrase!==Networks.TESTNET) throw Error("RPC is not Stellar Testnet");
 const signer=Keypair.random(), source=signer.publicKey();
 const sha=b=>createHash("sha256").update(b).digest();
 const hex=b=>Buffer.from(b).toString("hex");
@@ -25,7 +34,7 @@ const randField=()=>{let n;do{n=BigInt("0x"+hex(randomBytes(32)));}while(n===0n|
 const receipt={scope:"synthetic_development_setup",network:"testnet",rpc:"https://soroban-testnet.stellar.org",source,source_commit:sourceCommit,relation:"atlas16-bls12-381-threshold-v1",transactions:{},completed:false};
 const save=()=>writeFileSync(resolve(work,"receipt.json"),JSON.stringify(receipt,null,2)+"\n",{mode:0o600});
 const txDraft=async op=>new TransactionBuilder(await server.getAccount(source),{fee:BASE_FEE,networkPassphrase:Networks.TESTNET}).addOperation(op).setTimeout(180).build();
-async function simulate(op){return server.simulateTransaction(await txDraft(op));}
+async function simulate(op, mode){return server.simulateTransaction(await txDraft(op), undefined, mode);}
 async function send(name,op){
     const draft=await txDraft(op),sim=await server.simulateTransaction(draft);
     if(rpc.Api.isSimulationError(sim))throw Error(name+" simulation rejected: "+sim.error);
@@ -39,7 +48,7 @@ async function send(name,op){
     if(!["PENDING","DUPLICATE"].includes(sent.status))throw Error("submission "+sent.status);
     const res=await server.pollTransaction(sent.hash,{attempts:24});
     if(res.status!==rpc.Api.GetTransactionStatus.SUCCESS)throw Error(name+" "+res.status);
-    receipt.transactions[name]={hash:sent.hash,ledger:res.ledger,simulated_instructions:Number(sim.transactionData.build().resources.instructions),max_fee_stroops:tx.fee};
+    receipt.transactions[name]={hash:sent.hash,ledger:res.ledger,simulated_instructions:Number(sim.transactionData.build().resources.instructions),max_fee_stroops:tx.fee,charged_fee_stroops:res.resultXdr.feeCharged.toString()};
     save();console.error(name,receipt.transactions[name].hash,res.ledger);
     return res.returnValue;
 }
@@ -73,53 +82,69 @@ const admitted=await send("admit",c.call("admit",struct({
     circuit_digest:bytes(receipt.circuit_digest,32),setup_digest:bytes(receipt.setup_digest,32),key:keyValue(key)
 })));
 receipt.profile=hex(scValToNative(admitted));save();
-const nonce=hex(randomBytes(32));receipt.nonce=nonce;
-const context=(await read(c,"context",bytes(receipt.profile,32),addr(source),bytes(nonce,32))).toString(16).padStart(64,"0");
-const evaluation=run("prove",pk,witness,context,"12");
-assert.equal(evaluation.curve,"BLS12-381");assert.equal(evaluation.relation,receipt.relation);
-delete evaluation.curve;delete evaluation.relation;
-assert.equal(evaluation.minimum_correct,12);
-assert.equal(evaluation.model_commitment,commitments.model_commitment);
-assert.equal(evaluation.benchmark_commitment,commitments.benchmark_commitment);
-const vector={curve:"bls12-381",relation:receipt.relation,key,evaluation};
-writeFileSync(resolve(work,"vector.json"),JSON.stringify(vector,null,2)+"\n",{mode:0o600});
-const certOp=(metric,n=nonce)=>c.call("certify",bytes(receipt.profile,32),addr(source),u32(metric),field(evaluation.evidence),bytes(n,32),proofValue(evaluation.proof));
-const bad=await simulate(certOp(13));
-assert(rpc.Api.isSimulationError(bad),"altered metric must be rejected");
-receipt.altered_metric_rejected=true;
-const certified=await send("certify",certOp(12));
-receipt.certificate=hex(scValToNative(certified));save();
-const replay=await simulate(certOp(12));assert(rpc.Api.isSimulationError(replay),"replay must be rejected");
-receipt.replay_rejected=true;
-const policy=await send("publish_policy",c.call("publish_policy",struct({profile:bytes(receipt.profile,32),minimum:u32(12),max_age_ledgers:u32(100000)})));
-receipt.policy=hex(scValToNative(policy));save();
-const stored=await read(c,"certificate",bytes(receipt.certificate,32));
-assert.equal(stored.subject,source);assert.equal(stored.metric,12);assert.equal(stored.revoked,false);
-receipt.stored={profile:hex(stored.profile),subject:stored.subject,relation:stored.relation,metric:stored.metric,evidence:stored.evidence.toString(16).padStart(64,"0"),nonce:hex(stored.nonce),issued_at:stored.issued_at,revoked:stored.revoked};
-const satisfies=subject=>read(c,"satisfies",bytes(receipt.policy,32),bytes(receipt.certificate,32),addr(subject));
-assert.equal(await satisfies(source),true);assert.equal(await satisfies(Keypair.random().publicKey()),false);
-receipt.satisfied_before_revocation=true;receipt.wrong_subject_rejected=true;save();
-const gateWasm=readFileSync(process.env.ZYRONIX_GATE_WASM);
-const gateHash=sha(gateWasm);
-receipt.gate_wasm_sha256=hex(gateHash);receipt.gate_wasm_bytes=gateWasm.length;
-const gu=await send("gate_upload",Operation.uploadContractWasm({wasm:gateWasm}));
-assert.equal(hex(scValToNative(gu)),hex(gateHash));
-const gd=await send("gate_deploy",Operation.createCustomContract({wasmHash:gateHash,address:Address.fromString(source),constructorArgs:[addr(receipt.contract),bytes(receipt.policy,32)]}));
-receipt.gate=scValToNative(gd);save();
-const gate=new Contract(receipt.gate), action=hex(randomBytes(32));receipt.action=action;
-const gateArgs=[addr(source),bytes(receipt.certificate,32),bytes(action,32)];
-assert.equal(await read(gate,"authorized",addr(source),bytes(receipt.certificate,32)),true);
-assert.equal(await read(gate,"authorized",addr(Keypair.random().publicKey()),bytes(receipt.certificate,32)),false);
-await send("gate_submit",gate.call("submit",...gateArgs));
-const accepted=await read(gate,"receipt",addr(source),bytes(action,32));
-assert.equal(hex(accepted.certificate),receipt.certificate);
-receipt.gate_receipt={certificate:hex(accepted.certificate),accepted_at:accepted.accepted_at};
-const gateReplay=await simulate(gate.call("submit",...gateArgs));
-assert(rpc.Api.isSimulationError(gateReplay));receipt.gate_replay_rejected=true;save();
-await send("revoke",c.call("revoke",bytes(receipt.certificate,32)));
-assert.equal(await satisfies(source),false);receipt.revoked_denied=true;
-assert.equal(await read(gate,"authorized",addr(source),bytes(receipt.certificate,32)),false);
-const after=await simulate(gate.call("submit",addr(source),bytes(receipt.certificate,32),bytes(hex(randomBytes(32)),32)));
-assert(rpc.Api.isSimulationError(after));receipt.gate_revoked_denied=true;
+function prove(context) {
+    const evaluation=run("prove",pk,witness,context,"12");
+    assert.equal(evaluation.curve,"BLS12-381");assert.equal(evaluation.relation,receipt.relation);
+    delete evaluation.curve;delete evaluation.relation;
+    assert.equal(evaluation.minimum_correct,12);
+    assert.equal(evaluation.model_commitment,commitments.model_commitment);
+    assert.equal(evaluation.benchmark_commitment,commitments.benchmark_commitment);
+    const vector={curve:"bls12-381",relation:receipt.relation,key,evaluation};
+    writeFileSync(resolve(work,"vector.json"),JSON.stringify(vector,null,2)+"\n",{mode:0o600});
+    return vector;
+}
+
+if (challenge) {
+    receipt.exercise = "private_benchmark_challenge";
+    receipt.protocol = network.protocolVersion;
+    receipt.rustc = execFileSync("rustc", ["-V"], { encoding: "utf8" }).trim();
+    await challenge({ server, source, receipt, commitments, send, simulate, prove, save });
+} else {
+    await exerciseGate();
+}
 receipt.completed=true;save();
 console.log(JSON.stringify(receipt,null,2));
+
+async function exerciseGate() {
+    const nonce=hex(randomBytes(32));receipt.nonce=nonce;
+    const context=(await read(c,"context",bytes(receipt.profile,32),addr(source),bytes(nonce,32))).toString(16).padStart(64,"0");
+    const { evaluation }=prove(context);
+    const certOp=(metric,n=nonce)=>c.call("certify",bytes(receipt.profile,32),addr(source),u32(metric),field(evaluation.evidence),bytes(n,32),proofValue(evaluation.proof));
+    const bad=await simulate(certOp(13));
+    assert(rpc.Api.isSimulationError(bad),"altered metric must be rejected");
+    receipt.altered_metric_rejected=true;
+    const certified=await send("certify",certOp(12));
+    receipt.certificate=hex(scValToNative(certified));save();
+    const replay=await simulate(certOp(12));assert(rpc.Api.isSimulationError(replay),"replay must be rejected");
+    receipt.replay_rejected=true;
+    const policy=await send("publish_policy",c.call("publish_policy",struct({profile:bytes(receipt.profile,32),minimum:u32(12),max_age_ledgers:u32(100000)})));
+    receipt.policy=hex(scValToNative(policy));save();
+    const stored=await read(c,"certificate",bytes(receipt.certificate,32));
+    assert.equal(stored.subject,source);assert.equal(stored.metric,12);assert.equal(stored.revoked,false);
+    receipt.stored={profile:hex(stored.profile),subject:stored.subject,relation:stored.relation,metric:stored.metric,evidence:stored.evidence.toString(16).padStart(64,"0"),nonce:hex(stored.nonce),issued_at:stored.issued_at,revoked:stored.revoked};
+    const satisfies=subject=>read(c,"satisfies",bytes(receipt.policy,32),bytes(receipt.certificate,32),addr(subject));
+    assert.equal(await satisfies(source),true);assert.equal(await satisfies(Keypair.random().publicKey()),false);
+    receipt.satisfied_before_revocation=true;receipt.wrong_subject_rejected=true;save();
+    const gateWasm=readFileSync(process.env.ZYRONIX_GATE_WASM);
+    const gateHash=sha(gateWasm);
+    receipt.gate_wasm_sha256=hex(gateHash);receipt.gate_wasm_bytes=gateWasm.length;
+    const gu=await send("gate_upload",Operation.uploadContractWasm({wasm:gateWasm}));
+    assert.equal(hex(scValToNative(gu)),hex(gateHash));
+    const gd=await send("gate_deploy",Operation.createCustomContract({wasmHash:gateHash,address:Address.fromString(source),constructorArgs:[addr(receipt.contract),bytes(receipt.policy,32)]}));
+    receipt.gate=scValToNative(gd);save();
+    const gate=new Contract(receipt.gate), action=hex(randomBytes(32));receipt.action=action;
+    const gateArgs=[addr(source),bytes(receipt.certificate,32),bytes(action,32)];
+    assert.equal(await read(gate,"authorized",addr(source),bytes(receipt.certificate,32)),true);
+    assert.equal(await read(gate,"authorized",addr(Keypair.random().publicKey()),bytes(receipt.certificate,32)),false);
+    await send("gate_submit",gate.call("submit",...gateArgs));
+    const accepted=await read(gate,"receipt",addr(source),bytes(action,32));
+    assert.equal(hex(accepted.certificate),receipt.certificate);
+    receipt.gate_receipt={certificate:hex(accepted.certificate),accepted_at:accepted.accepted_at};
+    const gateReplay=await simulate(gate.call("submit",...gateArgs));
+    assert(rpc.Api.isSimulationError(gateReplay));receipt.gate_replay_rejected=true;save();
+    await send("revoke",c.call("revoke",bytes(receipt.certificate,32)));
+    assert.equal(await satisfies(source),false);receipt.revoked_denied=true;
+    assert.equal(await read(gate,"authorized",addr(source),bytes(receipt.certificate,32)),false);
+    const after=await simulate(gate.call("submit",addr(source),bytes(receipt.certificate,32),bytes(hex(randomBytes(32)),32)));
+    assert(rpc.Api.isSimulationError(after));receipt.gate_revoked_denied=true;
+}

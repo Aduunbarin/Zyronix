@@ -91,6 +91,32 @@ def decode_passport(value):
         issued_at=issued, expires_at=expires, revoked=value["revoked"])
 
 
+def _decode_struct(value, **decoders):
+    if value.type != xdr.SCValType.SCV_MAP or value.map is None:
+        raise ValueError("Expected a passport contract struct")
+    entries = value.map.sc_map
+    fields = {scval.from_symbol(entry.key): entry.val for entry in entries}
+    if len(fields) != len(entries) or fields.keys() != decoders.keys():
+        raise ValueError("Invalid passport contract struct fields")
+    return {key: decode(fields[key]) for key, decode in decoders.items()}
+
+
+def _sc_address(value):
+    return scval.from_address(value).address
+
+
+def _sc_hex(value):
+    return scval.from_bytes(value).hex()
+
+
+def _decode_passport_scval(value):
+    if value.type == xdr.SCValType.SCV_VOID:
+        return None
+    return decode_passport(_decode_struct(value, subject=_sc_address, controller=_sc_address,
+        certificate=_sc_hex, profile=_sc_hex, model=scval.from_uint256, benchmark=scval.from_uint256,
+        issued_at=scval.from_uint32, expires_at=scval.from_uint32, revoked=scval.from_bool))
+
+
 def _instance_key(contract):
     return xdr.LedgerKey(xdr.LedgerEntryType.CONTRACT_DATA,
         contract_data=xdr.LedgerKeyContractData(
@@ -104,12 +130,13 @@ def assert_instance(server, contract, wasm):
     key = _instance_key(contract)
     response = server.get_ledger_entries([key])
     latest = _ledger(response.latest_ledger)
-    entries = [e for e in (response.entries or []) if e.key == key.to_xdr()]
-    if len(entries) != 1:
+    entries = response.entries or []
+    if len(entries) != 1 or entries[0].key != key.to_xdr():
         raise RuntimeError("Pinned contract instance unavailable")
     entry = entries[0]
-    if type(entry.live_until_ledger) is not int or entry.live_until_ledger < latest:
-        raise RuntimeError("Pinned contract instance archived or missing lifetime")
+    ttl = entry.live_until_ledger
+    if type(ttl) is not int or not latest <= ttl <= 0xffffffff:
+        raise RuntimeError("Pinned contract instance archived or invalid lifetime")
     data = xdr.LedgerEntryData.from_xdr(entry.xdr)
     if data.type != xdr.LedgerEntryType.CONTRACT_DATA or data.contract_data is None:
         raise RuntimeError("Invalid contract instance response")
@@ -144,15 +171,15 @@ class PassportClient:
             raise RuntimeError("RPC is not Stellar Testnet")
         assert_instance(server, t.registry, t.registry_wasm)
         assert_instance(server, t.issuer, t.issuer_wasm)
-        value = self.transport.read("binding")
-        if not isinstance(value, dict) or value.get("issuer") != t.issuer or value.get("policy") != t.policy:
+        value = _decode_struct(self.transport._read_scval("binding"), issuer=_sc_address, policy=_sc_hex)
+        if value != {"issuer": t.issuer, "policy": t.policy}:
             raise RuntimeError("Pinned passport binding mismatch")
 
     def get(self, passport):
         """Historical record inspection; not an authorization verdict."""
-        ident(passport)
+        passport_key = ident(passport)
         self.assert_binding()
-        value = decode_passport(self.transport.read("get", ident(passport)))
+        value = _decode_passport_scval(self.transport._read_scval("get", passport_key))
         if value is not None and passport_id(self.trust.registry, value["subject"], value["certificate"]) != passport:
             raise RuntimeError("Passport ID mismatch")
         return value
@@ -165,10 +192,10 @@ class PassportClient:
             value[k] != getattr(expected, k) for k in ("subject", "controller", "model", "benchmark")
         ):
             return False
-        result = self.transport.read("authorized", ident(passport), *args)
-        if type(result) is not bool:
+        result = self.transport._read_scval("authorized", ident(passport), *args)
+        if result.type != xdr.SCValType.SCV_BOOL:
             raise RuntimeError("Invalid authorization response")
-        return result
+        return scval.from_bool(result)
 
     def issue(self, account: Account, expected: PassportExpectation, certificate, expires_at):
         """Unsigned envelope; requires independent simulation and multi-party auth."""

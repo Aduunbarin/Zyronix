@@ -15,6 +15,9 @@ await Promise.all([
   ...["index.html", "styles.css", "proof-worker.js", "proof-wasm.js"].map(
     (name) => cp(new URL(name, import.meta.url), resolve(target, name)),
   ),
+  ...["protocol", "solutions"].map(
+    (page) => cp(new URL(`${page}/index.html`, import.meta.url), resolve(target, page, "index.html")),
+  ),
   build({
     entryPoints: ["apps/website/site.js"], outfile: resolve(target, "site.js"),
     bundle: true, minify: true, platform: "browser", format: "esm", target: "es2022",
@@ -23,6 +26,7 @@ await Promise.all([
   cp("assets/brand/zyronix.webp", resolve(target, "zyronix.webp")),
   cp("docs/deployments/testnet.json", resolve(target, "testnet.json")),
   cp("docs/deployments/bls-testnet.json", resolve(target, "bls-testnet.json")),
+  cp("docs/deployments/bls-challenge-testnet.json", resolve(target, "bls-challenge-testnet.json")),
   cp("tools/verify/fixtures/bls-atlas16/vector.json", resolve(target, "bls-vector.json")),
 ]);
 console.log("Built Zyronix workspace:", target);

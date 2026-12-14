@@ -11,6 +11,7 @@ import {
 import { inspectFiles, dashboardSnapshot, inspectHistory } from "./workspace.js";
 import { BlsClient } from "../../sdk/typescript/src/bls.js";
 import { inspectPublicProof } from "../../sdk/typescript/src/artifacts.js";
+import { inspectChallengeReceipt } from "./challenge-evidence.mjs";
 
 const el = (id) => document.getElementById(id);
 const views = ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2"];
@@ -68,15 +69,19 @@ function clearFacts(id) {
 
 function show(view, focus = false) {
   for (const id of views) el(id).hidden = id !== view;
-  for (const link of document.querySelectorAll(".topbar nav a")) {
+  for (const link of document.querySelectorAll("#home-link, .workspace-nav a")) {
     if (link.hash === `#${view}`) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+  if (view === "overview") el("workspace-link").removeAttribute("aria-current");
+  else el("workspace-link").setAttribute("aria-current", "true");
   if (focus) {
-    const heading = el(view).querySelector("h1");
+    const challenge = location.hash === "#challenge-title";
+    const heading = challenge ? el("challenge-title") : el(view).querySelector("h1");
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: "instant" });
+    if (challenge) heading.scrollIntoView({ block: "start", behavior: "instant" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
   }
 }
 
@@ -87,6 +92,7 @@ function navigate(view) {
 
 function currentView() {
   const route = location.hash.slice(1);
+  if (route === "challenge-title") return "core-v2";
   return views.includes(route) ? route : "overview";
 }
 
@@ -481,7 +487,7 @@ const query = new URLSearchParams(location.search);
 if (query.has("contract") && query.has("certificate") && (!location.hash || location.hash === "#verify")) {
   openCertificate(Object.fromEntries(query));
 } else {
-  show(currentView());
+  show(currentView(), location.hash === "#challenge-title");
 }
 receiptLoad.then((receipt) => {
   if (!receipt) return;
@@ -679,3 +685,31 @@ blsForm.addEventListener("submit",async event=>{
   }catch(error){if(request===blsPolicyRequest)status("bls-policy-status",displayError(error),"bad");}
 });
 el("privacy-clear").addEventListener("click",()=>{blsProofRequest++;blsPolicyRequest++;blsForm.reset();clearFacts("bls-proof-facts");clearFacts("bls-policy-facts");status("bls-proof-status","Local summary cleared.");status("bls-policy-status","Local summary cleared.");});
+
+readPublic("./bls-challenge-testnet.json").then(raw => {
+  const data = inspectChallengeReceipt(raw);
+  contractAddress(data.contract);
+  subjectAddress(raw.source, true);
+  renderFacts("challenge-evidence-facts", [
+    ["Issuer", data.contract], ["Round", data.round], ["Certificate", data.certificate],
+    ["Recorded minimum", data.minimum + " / 16"], ["Source revision", data.sourceCommit],
+    ["Scope", "Historical receipt only; live authorization not checked"]
+  ]);
+  const list = el("challenge-timeline");
+  list.replaceChildren(...data.timeline.map(step => {
+    const item = document.createElement("li");
+    const title = document.createElement("h3"); title.textContent = step.title;
+    const description = document.createElement("p"); description.textContent = step.description;
+    const ledger = "Ledger " + step.ledger.toLocaleString("en");
+    const link = evidenceLink(ledger, step.hash);
+    link.setAttribute("aria-label", `${ledger}: ${step.title} transaction (opens in a new tab)`);
+    item.append(title, description, link);
+    return item;
+  }));
+  list.hidden = false;
+  status("challenge-evidence-status", "Recorded receipt loaded. Verify current state separately.");
+}).catch(() => {
+  clearFacts("challenge-evidence-facts");
+  const list = el("challenge-timeline"); list.replaceChildren(); list.hidden = true;
+  status("challenge-evidence-status", "Historical challenge evidence unavailable or inconsistent.", "bad");
+});

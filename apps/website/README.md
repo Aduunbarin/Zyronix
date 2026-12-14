@@ -2,6 +2,13 @@
 
 The public workspace connects local proof generation, Testnet certification, policy checking and registry records. The classic explorer stays available at `/explorer/`.
 
+## Public pages
+
+- `/protocol/` explains the evaluation lifecycle, public data and three verification stages. It links to the architecture, whitepaper and threat model.
+- `/solutions/` describes the Atlas challenge, Veil metric experiments and Sentinel capability consumer. It links to the recorded challenge timeline and the source documentation for each experiment.
+
+Both routes are static directory indexes included in the website build and readable without JavaScript. The homepage and its workspace tools use the existing hash routes, including `/#studio`, `/#core-v2` and the direct link `/#challenge-title` to the recorded timeline. The Markdown documents remain the technical references.
+
 ## Build and run
 
 Use the repo’s pinned Rust toolchain and Node 22.12 or newer.
@@ -33,3 +40,8 @@ See [workspace guide](../../docs/workspace.md) for dashboard, account, local art
 ## Core V2 public verification
 
 The Core V2 view publishes the historical BLS Testnet receipt and genuine Atlas16 public proof, with local encoding inspection, native supplied-key mathematical verification via unsigned Testnet simulation and a separate pinned issuer/policy simulation for an independently entered subject. No private files or wallet signatures are required. The historical certificate was deliberately revoked; its receipt is not an authorization. Live checks fail closed if Testnet state is archived or unavailable. The browser prover remains the BN254 reference; BLS local proving and general V2 authoring are not implemented by this view. The static deployment does not run the history API.
+
+
+## Atlas challenge evidence timeline
+
+The Core V2 view also displays five ordered transactions from the committed synthetic challenge receipt, with source revision, issuer, round, certificate, and minimum metric. The UI checks receipt shape, identity field agreement, ledger windows and transaction identifier format before displaying links. Independent proof verification and live authorization are separate checks. Invalid or missing artifacts produce an unavailable state. The responsive timeline animates briefly when the browser allows motion. Run `node --test apps/website/site.test.mjs` for the fixture and negative tests. Issue #27 tracks automated browser and accessibility coverage.

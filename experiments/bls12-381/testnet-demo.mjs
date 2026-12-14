@@ -7,14 +7,18 @@ import assert from "node:assert/strict";
 
 const [wasmPath,prover,workPath,sourceCommit,mode,...extra] = process.argv.slice(2);
 if (!wasmPath||!prover||!workPath||!/^[0-9a-f]{40}$/.test(sourceCommit??"")||
-    (mode!==undefined&&!["--challenge","--local-challenge"].includes(mode))||extra.length) {
-    throw Error("usage: node testnet-demo.mjs WASM PROVER NEW_WORK_DIR SOURCE_COMMIT [--challenge | --local-challenge]");
+    (mode!==undefined&&!["--challenge","--local-challenge","--passport"].includes(mode))||extra.length) {
+    throw Error("usage: node testnet-demo.mjs WASM PROVER NEW_WORK_DIR SOURCE_COMMIT [--challenge | --local-challenge | --passport]");
 }
 const local = mode === "--local-challenge";
-const challenge = mode ? (await import("./challenge-testnet.mjs")).exerciseChallenge : null;
-if (challenge && (execFileSync("git", ["rev-parse", "HEAD"], {encoding:"utf8"}).trim() !== sourceCommit ||
+const passportMode = mode === "--passport";
+const challenge = mode && !passportMode ? (await import("./challenge-testnet.mjs")).exerciseChallenge : null;
+const passport = passportMode ? (await import("./passport-testnet.mjs")).exercisePassport : null;
+const roleAuth = passportMode ? (await import("./passport-auth.mjs")).sendWithRoles : null;
+const passportWasm = passportMode ? readFileSync(process.env.ZYRONIX_PASSPORT_WASM) : null;
+if ((challenge || passportMode) && (execFileSync("git", ["rev-parse", "HEAD"], {encoding:"utf8"}).trim() !== sourceCommit ||
     execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {encoding:"utf8"}).trim())) {
-    throw Error("Challenge evidence requires a clean checkout at SOURCE_COMMIT");
+    throw Error("Exercise evidence requires a clean checkout at SOURCE_COMMIT");
 }
 const work=resolve(workPath);mkdirSync(work,{mode:0o700});
 const endpoint = new URL(local ? process.env.ZYRONIX_RPC_URL : "https://soroban-testnet.stellar.org");
@@ -26,6 +30,7 @@ const network = await server.getNetwork();
 if (network.passphrase!==Networks.TESTNET) throw Error("RPC is not Stellar Testnet");
 const signer=local ? Keypair.fromSecret(process.env.ZYRONIX_SOURCE_SECRET) : Keypair.random();
 const source=signer.publicKey();
+const roles=passportMode ? {subject:Keypair.random(),controller:Keypair.random(),modelOwner:Keypair.random()} : null;
 const sha=b=>createHash("sha256").update(b).digest();
 const hex=b=>Buffer.from(b).toString("hex");
 const bytes=(h,n)=>{if(!new RegExp("^[0-9a-f]{"+2*n+"}$").test(h))throw Error("invalid fixed hex");return xdr.ScVal.scvBytes(Buffer.from(h,"hex"));};
@@ -37,14 +42,19 @@ const struct=o=>scvSortedMap(Object.entries(o).map(([k,v])=>new xdr.ScMapEntry({
 const keyValue=k=>struct({alpha:bytes(k.alpha,96),beta:bytes(k.beta,192),gamma:bytes(k.gamma,192),delta:bytes(k.delta,192),ic:xdr.ScVal.scvVec(k.ic.map(v=>bytes(v,96)))});
 const proofValue=p=>struct({a:bytes(p.a,96),b:bytes(p.b,192),c:bytes(p.c,96)});
 const randField=()=>{let n;do{n=BigInt("0x"+hex(randomBytes(32)));}while(n===0n||n>=fr);return n.toString(16).padStart(64,"0");};
-const receipt={scope:"synthetic_development_setup",network:local ? "local-testnet-emulation" : "testnet",rpc:endpoint.toString(),source,source_commit:sourceCommit,relation:"atlas16-bls12-381-threshold-v1",transactions:{},completed:false};
+const receipt={...(passportMode ? {exercise:"agent_passport_v1"} : {}),scope:"synthetic_development_setup",network:local ? "local-testnet-emulation" : "testnet",rpc:endpoint.toString(),source,source_commit:sourceCommit,relation:"atlas16-bls12-381-threshold-v1",transactions:{},completed:false};
 const save=()=>writeFileSync(resolve(work,"receipt.json"),JSON.stringify(receipt,null,2)+"\n",{mode:0o600});
 const txDraft=async op=>new TransactionBuilder(await server.getAccount(source),{fee:BASE_FEE,networkPassphrase:Networks.TESTNET}).addOperation(op).setTimeout(180).build();
 async function simulate(op, mode){return server.simulateTransaction(await txDraft(op), undefined, mode);}
+function restorationRequired(sim){const ext=sim.transactionData.build().ext;return rpc.Api.isSimulationRestore(sim)||(ext.type==="resourceExt"&&ext.resourceExt.archivedSorobanEntries.length>0);}
+async function sendMulti(name,op,expectedRoles,omitRoles=false){
+    if(!roleAuth)throw Error("Role authorization is limited to passport exercise");
+    return roleAuth({server,payer:signer,draft:await txDraft(op),operation:op,roles:expectedRoles,omitRoles,name,receipt,save});
+}
 async function send(name,op){
     const draft=await txDraft(op),sim=await server.simulateTransaction(draft);
     if(rpc.Api.isSimulationError(sim))throw Error(name+" simulation rejected: "+sim.error);
-    if(rpc.Api.isSimulationRestore(sim))throw Error("restore required");
+    if(restorationRequired(sim))throw Error("restore required");
     if(sim.result?.auth.some(a=>a.credentials.type!=="sorobanCredentialsSourceAccount"))throw Error("unexpected non-source authorization");
     const tx=rpc.assembleTransaction(draft,sim).build();
     console.error(name,"simulated maximum fee",tx.fee,"stroops");
@@ -61,15 +71,19 @@ async function send(name,op){
 async function read(contract,method,...args){
     const tx=new TransactionBuilder(new Account(source,"0"),{fee:BASE_FEE,networkPassphrase:Networks.TESTNET}).addOperation(contract.call(method,...args)).setTimeout(180).build();
     const sim=await server.simulateTransaction(tx);
-    if(rpc.Api.isSimulationError(sim)||rpc.Api.isSimulationRestore(sim)||!sim.result)throw Error("read rejected: "+method);
+    if(rpc.Api.isSimulationError(sim)||restorationRequired(sim)||!sim.result)throw Error("read rejected: "+method);
     return scValToNative(sim.result.retval);
 }
 const run=(...args)=>JSON.parse(execFileSync(prover,args,{encoding:"utf8",maxBuffer:1024*1024}));
 save();
 if (!local) {
-    const faucet=await fetch("https://friendbot.stellar.org/?addr="+encodeURIComponent(source),{signal:AbortSignal.timeout(30_000)});
-    if(!faucet.ok)throw Error("Testnet faucet returned HTTP "+faucet.status);
-    await faucet.json();
+    for (const account of [signer,...(roles ? Object.values(roles) : [])]) {
+        const address=account.publicKey();
+        const faucet=await fetch("https://friendbot.stellar.org/?addr="+encodeURIComponent(address),{signal:AbortSignal.timeout(30_000)});
+        if(!faucet.ok)throw Error("Testnet faucet returned HTTP "+faucet.status);
+        await faucet.json();
+        await server.getAccount(address);
+    }
 }
 const pk=resolve(work,"key.secret"),witness=resolve(work,"witness.secret");
 let a=randField(),b=randField();while(a===b)b=randField();
@@ -84,11 +98,12 @@ assert.equal(hex(scValToNative(uploaded)),hex(wasmHash));
 const deployed=await send("deploy",Operation.createCustomContract({wasmHash,address:Address.fromString(source),constructorArgs:[addr(source)]}));
 receipt.contract=scValToNative(deployed);save();
 const c=new Contract(receipt.contract);
-const admitted=await send("admit",c.call("admit",struct({
-    relation:xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AtlasThreshold")]),model_owner:addr(source),benchmark_owner:addr(source),
+const admission=c.call("admit",struct({
+    relation:xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AtlasThreshold")]),model_owner:addr(roles ? roles.modelOwner.publicKey() : source),benchmark_owner:addr(source),
     model_commitment:field(commitments.model_commitment),benchmark_commitment:field(commitments.benchmark_commitment),
     circuit_digest:bytes(receipt.circuit_digest,32),setup_digest:bytes(receipt.setup_digest,32),key:keyValue(key)
-})));
+}));
+const admitted=passportMode ? await sendMulti("admit",admission,[signer,roles.modelOwner]) : await send("admit",admission);
 receipt.profile=hex(scValToNative(admitted));save();
 function prove(context) {
     const evaluation=run("prove",pk,witness,context,"12");
@@ -118,6 +133,10 @@ if (challenge) {
         await send("archive_revoke", client.blsRevoke(receipt.certificate));
         assert.equal(await client.blsSatisfies(receipt.archive_policy, receipt.certificate, source), false);
     }
+} else if (passportMode) {
+    receipt.protocol=network.protocolVersion;
+    receipt.rustc=execFileSync("rustc",["-V"],{encoding:"utf8"}).trim();
+    await passport({server,source,roles,receipt,commitments,issuer:c,send,sendMulti,simulate,read,prove,save,work,passportWasm});
 } else {
     await exerciseGate();
 }

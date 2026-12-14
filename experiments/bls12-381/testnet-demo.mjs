@@ -30,7 +30,7 @@ const network = await server.getNetwork();
 if (network.passphrase!==Networks.TESTNET) throw Error("RPC is not Stellar Testnet");
 const signer=local ? Keypair.fromSecret(process.env.ZYRONIX_SOURCE_SECRET) : Keypair.random();
 const source=signer.publicKey();
-const roles=passportMode ? {subject:Keypair.random(),controller:Keypair.random(),modelOwner:Keypair.random()} : null;
+const roles=passportMode ? {subject:Keypair.random(),controller:Keypair.random(),modelOwner:Keypair.random(),benchmarkOwner:Keypair.random()} : null;
 const sha=b=>createHash("sha256").update(b).digest();
 const hex=b=>Buffer.from(b).toString("hex");
 const bytes=(h,n)=>{if(!new RegExp("^[0-9a-f]{"+2*n+"}$").test(h))throw Error("invalid fixed hex");return xdr.ScVal.scvBytes(Buffer.from(h,"hex"));};
@@ -99,11 +99,11 @@ const deployed=await send("deploy",Operation.createCustomContract({wasmHash,addr
 receipt.contract=scValToNative(deployed);save();
 const c=new Contract(receipt.contract);
 const admission=c.call("admit",struct({
-    relation:xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AtlasThreshold")]),model_owner:addr(roles ? roles.modelOwner.publicKey() : source),benchmark_owner:addr(source),
+    relation:xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AtlasThreshold")]),model_owner:addr(roles ? roles.modelOwner.publicKey() : source),benchmark_owner:addr(roles ? roles.benchmarkOwner.publicKey() : source),
     model_commitment:field(commitments.model_commitment),benchmark_commitment:field(commitments.benchmark_commitment),
     circuit_digest:bytes(receipt.circuit_digest,32),setup_digest:bytes(receipt.setup_digest,32),key:keyValue(key)
 }));
-const admitted=passportMode ? await sendMulti("admit",admission,[signer,roles.modelOwner]) : await send("admit",admission);
+const admitted=passportMode ? await sendMulti("admit",admission,[signer,roles.modelOwner,roles.benchmarkOwner]) : await send("admit",admission);
 receipt.profile=hex(scValToNative(admitted));save();
 function prove(context) {
     const evaluation=run("prove",pk,witness,context,"12");

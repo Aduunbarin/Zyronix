@@ -1,5 +1,5 @@
-// Synthetic Testnet lifecycle with four distinct ephemeral accounts:
-// administrator/benchmark owner/payer, subject, controller, model owner.
+// Synthetic Testnet lifecycle with five distinct ephemeral accounts:
+// administrator/payer, benchmark owner, subject, controller, model owner.
 import assert from "node:assert/strict";
 import { randomBytes, createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -17,10 +17,11 @@ const valueHex = v => hex(scValToNative(v));
 
 export async function exercisePassport({ server, source, roles, receipt, commitments, issuer, send, sendMulti, simulate, read, prove, save, work, passportWasm }) {
   const subject=roles.subject.publicKey(), controller=roles.controller.publicKey(), owner=roles.modelOwner.publicKey();
-  assert.equal(new Set([source,subject,controller,owner]).size,4);
+  const benchmarkOwner=roles.benchmarkOwner.publicKey();
+  assert.equal(new Set([source,subject,controller,owner,benchmarkOwner]).size,5);
   const { model_commitment:model, benchmark_commitment:benchmark }=commitments;
   const expected={subject,controller,model,benchmark};
-  receipt.roles={payer:source,benchmark_owner:source,subject,controller,model_owner:owner};
+  receipt.roles={payer:source,benchmark_owner:benchmarkOwner,subject,controller,model_owner:owner};
   receipt.denials={};
   receipt.issuer=receipt.contract;
   receipt.issuer_wasm_sha256=receipt.wasm_sha256;
@@ -28,7 +29,7 @@ export async function exercisePassport({ server, source, roles, receipt, commitm
   receipt.model=model; receipt.benchmark=benchmark;
   const profile=await read(issuer,"profile",bytes(receipt.profile));
   assert.equal(profile.model_owner,owner);
-  assert.equal(profile.benchmark_owner,source);
+  assert.equal(profile.benchmark_owner,benchmarkOwner);
   assert.equal(profile.model_commitment,BigInt("0x"+model));
   assert.equal(profile.benchmark_commitment,BigInt("0x"+benchmark));
 

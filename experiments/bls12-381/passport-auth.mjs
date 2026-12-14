@@ -16,7 +16,7 @@ export async function signRecordedRoles(operation, recorded, payer, roles, lates
   const invocation = body.value.hostFunction.value.toXDR("base64");
   const expected = new Map(roles.map(key => [key.publicKey(), key]));
   if (!expected.size || expected.size !== roles.length || recorded.length !== expected.size) {
-    throw Error("Unexpected authorization role count");
+    throw Error("Unexpected authorization role count: expected "+expected.size+", recorded "+recorded.length+" ("+recorded.map(e=>e.credentials.type).join(", ")+")");
   }
   const seen = new Set();
   const entries = recorded.map(entry => {

@@ -27,6 +27,9 @@ function uint(v: unknown): number {
   if (typeof v!=="number" || !Number.isInteger(v) || v<0 || v>0xffffffff) throw new Error("Invalid u32");
   return v;
 }
+function isPositiveLedger(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v > 0 && v <= 0xffffffff;
+}
 function point(s:string,n:number):xdr.ScVal {
   const b=bytes(s,n);
   if (!b.some(v=>v!==0)) throw new Error("Zero BLS point");
@@ -111,12 +114,16 @@ export class BlsClient {
       contract:Address.fromString(this.contract.contractId()).toScAddress(),key:xdr.ScVal.scvLedgerKeyContractInstance(),durability:xdr.ContractDataDurability.persistent
     }));
     const {entries,latestLedger}=await this.server.getLedgerEntries(key);
-    const entry=entries.find(e=>e.key.toXDR("base64")===key.toXDR("base64"));
-    const value=entry?.val.type==="contractData"?entry.val.value.val:null;
-    const executable=value?.type==="scvContractInstance"?value.instance.executable:null;
-    if(executable?.type!=="contractExecutableWasm"||hex(executable.wasmHash.value)!==expectedHash||
-       !entry||typeof entry.liveUntilLedgerSeq!=="number"||!Number.isSafeInteger(latestLedger)||entry.liveUntilLedgerSeq<latestLedger)
-       throw new Error("Pinned BLS issuer WASM unavailable, archived or mismatched");
+    const [entry] = entries;
+    const data = entry?.val.type === "contractData" ? entry.val.value : null;
+    const executable = data?.val.type === "scvContractInstance" ? data.val.instance.executable : null;
+    const expectedKey = key.toXDR("base64");
+    if (entries.length !== 1 || !data || entry.key.toXDR("base64") !== expectedKey ||
+        xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData(data)).toXDR("base64") !== expectedKey ||
+        executable?.type !== "contractExecutableWasm" || hex(executable.wasmHash.value) !== expectedHash ||
+        !isPositiveLedger(latestLedger) || !isPositiveLedger(entry.liveUntilLedgerSeq) || entry.liveUntilLedgerSeq < latestLedger) {
+      throw new Error("Pinned BLS issuer WASM unavailable, archived or mismatched");
+    }
   }
   async verifyPublic(p:BlsPackage,expected:BlsRelation):Promise<boolean>{
     return bool(scValToNative(await this.read(expected==="bls-reference-exact-v1"?"verify_ref":"verify_atlas",...blsVerifyArgs(p,expected))));

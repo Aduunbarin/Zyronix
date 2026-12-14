@@ -59,4 +59,37 @@ The SDK checks exact Testnet, both pinned live contract instances, immutable iss
 
 `client.issue(expected, certificateId, expiresAt)` and `client.revoke(id, actor)` construct unsigned Soroban operations. They do not check current network state, sign, submit, or gather required authorizations. Check `assertBinding()`, simulate, independently review the complete envelope and acquire all applicable signatures before submitting. The existing single-signer helper is not a substitute for multi-party Soroban authorization. The contract is the authority on expiry and owner authorization.
 
-Run `npm test` for XDR builders, record validation, simulated RPC pinning and denial cases. These SDK unit tests mock RPC state; genuine proof/contract integration tests remain the Rust tests above. Signed live passport deployment, Python/CLI parity and storage recovery remain outstanding.
+Run `npm test` for XDR builders, record validation, simulated RPC pinning and denial cases. The TypeScript tests use mocked RPC state. The Rust tests above exercise real proofs and contract integration. A signed live passport deployment and storage recovery drill remain outstanding.
+
+## Passport CLI
+
+After building the TypeScript tools, run `node dist/cli/main.js passport --help`. Create a trust JSON file from an independently reviewed Testnet deployment and application policy. The file has five public fields.
+
+| Field | Value |
+| --- | --- |
+| `registry` | Passport registry contract address |
+| `registryWasm` | Registry WASM SHA-256 in lowercase hex |
+| `issuer` | Core V2 issuer contract address |
+| `issuerWasm` | Issuer WASM SHA-256 in lowercase hex |
+| `policy` | Immutable issuer policy ID in lowercase hex |
+
+Set `ZYRONIX_SOURCE_ACCOUNT` to a public Stellar account for RPC commands. The source must exist on Testnet for transaction preparation. `ZYRONIX_RPC_URL` defaults to the public Stellar Testnet RPC. A custom endpoint must report the exact Testnet passphrase. Supply IDs and commitments as 64 lowercase hex digits and supply the expected subject, controller, model and benchmark from application policy.
+
+```sh
+node dist/cli/main.js passport id "$REGISTRY" "$SUBJECT" "$CERTIFICATE"
+node dist/cli/main.js passport get "$TRUST_JSON" "$PASSPORT"
+node dist/cli/main.js passport check "$TRUST_JSON" "$PASSPORT" \
+  "$SUBJECT" "$CONTROLLER" "$MODEL" "$BENCHMARK"
+```
+
+`id` derives the passport ID offline. `get` returns the record or `null` under `record`. Use it for historical inspection. `check` prints an `authorized` boolean from a live pinned simulation. A positive simulation exits with code 0, a denial exits with code 2, and invalid input, pin mismatches, unavailable state or RPC errors exit with code 1. A downstream contract must authenticate the actor and check the live pinned policy atomically with the action.
+
+```sh
+node dist/cli/main.js passport issue "$TRUST_JSON" "$SUBJECT" "$CONTROLLER" \
+  "$CERTIFICATE" "$MODEL" "$BENCHMARK" "$EXPIRES_LEDGER" "$MAX_FEE_STROOPS"
+node dist/cli/main.js passport revoke "$TRUST_JSON" "$PASSPORT" "$ACTOR" "$MAX_FEE_STROOPS"
+```
+
+Both commands check the live binding and simulate with Soroban authorization recording. These are separate RPC observations, and ledger state can change between them. Successful output includes the base64 envelope in `transaction_xdr`, the estimated total fee in `fee_stroops` and the recorded addresses in `authorizers`. The CLI uses only the public source account and emits unsigned XDR.
+
+Issuance requires the subject, controller and admitted model owner. The CLI gets any additional model-owner authorization entry from the trusted RPC simulation. Before signing, independently confirm the owner address against the admitted profile, inspect the complete envelope and obtain the required Soroban authorizations and transaction signatures through your signer workflow. Revocation requires the selected subject or controller. Rebuild an expired envelope or one with a stale sequence. The CLI refuses preparation when the simulation requires restoration or the estimated fee exceeds the requested cap. See [Stellar RPC simulation](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/simulateTransaction) and [Soroban authorization](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization).

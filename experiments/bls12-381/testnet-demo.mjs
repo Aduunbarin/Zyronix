@@ -46,7 +46,7 @@ const receipt={...(passportMode ? {exercise:"agent_passport_v1"} : {}),scope:"sy
 const save=()=>writeFileSync(resolve(work,"receipt.json"),JSON.stringify(receipt,null,2)+"\n",{mode:0o600});
 const txDraft=async op=>new TransactionBuilder(await server.getAccount(source),{fee:BASE_FEE,networkPassphrase:Networks.TESTNET}).addOperation(op).setTimeout(180).build();
 async function simulate(op, mode){return server.simulateTransaction(await txDraft(op), undefined, mode);}
-function restorationRequired(sim){const ext=sim.transactionData.build().ext;return rpc.Api.isSimulationRestore(sim)||(ext.type==="resourceExt"&&ext.resourceExt.archivedSorobanEntries.length>0);}
+function restorationRequired(sim){if(rpc.Api.isSimulationRestore(sim))return true;const ext=sim.transactionData.build().ext;return ext.type==="resourceExt"&&ext.resourceExt.archivedSorobanEntries.length>0;}
 async function sendMulti(name,op,expectedRoles,omitRoles=false){
     if(!roleAuth)throw Error("Role authorization is limited to passport exercise");
     return roleAuth({server,payer:signer,draft:await txDraft(op),operation:op,roles:expectedRoles,omitRoles,name,receipt,save});
@@ -82,7 +82,7 @@ if (!local) {
         const faucet=await fetch("https://friendbot.stellar.org/?addr="+encodeURIComponent(address),{signal:AbortSignal.timeout(30_000)});
         if(!faucet.ok)throw Error("Testnet faucet returned HTTP "+faucet.status);
         await faucet.json();
-        await server.getAccount(address);
+        if(passportMode)await server.getAccount(address);
     }
 }
 const pk=resolve(work,"key.secret"),witness=resolve(work,"witness.secret");

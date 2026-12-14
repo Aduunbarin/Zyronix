@@ -15,6 +15,9 @@ await Promise.all([
   ...["index.html", "styles.css", "proof-worker.js", "proof-wasm.js"].map(
     (name) => cp(new URL(name, import.meta.url), resolve(target, name)),
   ),
+  ...["protocol", "solutions"].map(
+    (page) => cp(new URL(`${page}/index.html`, import.meta.url), resolve(target, page, "index.html")),
+  ),
   build({
     entryPoints: ["apps/website/site.js"], outfile: resolve(target, "site.js"),
     bundle: true, minify: true, platform: "browser", format: "esm", target: "es2022",

@@ -69,15 +69,19 @@ function clearFacts(id) {
 
 function show(view, focus = false) {
   for (const id of views) el(id).hidden = id !== view;
-  for (const link of document.querySelectorAll(".topbar nav a")) {
+  for (const link of document.querySelectorAll("#home-link, .workspace-nav a")) {
     if (link.hash === `#${view}`) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+  if (view === "overview") el("workspace-link").removeAttribute("aria-current");
+  else el("workspace-link").setAttribute("aria-current", "true");
   if (focus) {
-    const heading = el(view).querySelector("h1");
+    const challenge = location.hash === "#challenge-title";
+    const heading = challenge ? el("challenge-title") : el(view).querySelector("h1");
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: "instant" });
+    if (challenge) heading.scrollIntoView({ block: "start", behavior: "instant" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
   }
 }
 
@@ -88,6 +92,7 @@ function navigate(view) {
 
 function currentView() {
   const route = location.hash.slice(1);
+  if (route === "challenge-title") return "core-v2";
   return views.includes(route) ? route : "overview";
 }
 
@@ -482,7 +487,7 @@ const query = new URLSearchParams(location.search);
 if (query.has("contract") && query.has("certificate") && (!location.hash || location.hash === "#verify")) {
   openCertificate(Object.fromEntries(query));
 } else {
-  show(currentView());
+  show(currentView(), location.hash === "#challenge-title");
 }
 receiptLoad.then((receipt) => {
   if (!receipt) return;
@@ -687,7 +692,7 @@ readPublic("./bls-challenge-testnet.json").then(raw => {
   subjectAddress(raw.source, true);
   renderFacts("challenge-evidence-facts", [
     ["Issuer", data.contract], ["Round", data.round], ["Certificate", data.certificate],
-    ["Proven minimum", data.minimum + " / 16"], ["Source revision", data.sourceCommit],
+    ["Recorded minimum", data.minimum + " / 16"], ["Source revision", data.sourceCommit],
     ["Scope", "Historical receipt only; live authorization not checked"]
   ]);
   const list = el("challenge-timeline");
@@ -695,7 +700,10 @@ readPublic("./bls-challenge-testnet.json").then(raw => {
     const item = document.createElement("li");
     const title = document.createElement("h3"); title.textContent = step.title;
     const description = document.createElement("p"); description.textContent = step.description;
-    item.append(title, description, evidenceLink("Ledger " + step.ledger, step.hash));
+    const ledger = "Ledger " + step.ledger.toLocaleString("en");
+    const link = evidenceLink(ledger, step.hash);
+    link.setAttribute("aria-label", `${ledger}: ${step.title} transaction (opens in a new tab)`);
+    item.append(title, description, link);
     return item;
   }));
   list.hidden = false;

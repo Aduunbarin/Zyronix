@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from indexer import EVENT_PROFILES
+from indexer import EVENT_PROFILES, history_filter
 
 EVENT_ID = r"[0-9]{19}-[0-9]{10}"
 STRKEY = r"[GC][A-Z2-7]{55}"
@@ -109,12 +109,12 @@ def dispatch(db, target):
     kinds = EVENT_PROFILES[status["events"]]
     if kind is not None and kind not in kinds:
         raise ValueError(f"kind must be one of {', '.join(kinds)}")
-    subject_column = "subject" if status["schema"] >= 2 else "NULL"
+    has_subject = status["schema"] >= 2
+    subject_column = "subject" if has_subject else "NULL"
+    where, values = history_filter(key, after, kind, subject, has_subject=has_subject)
     rows = db.execute(
-        f"SELECT id,kind,certificate,{subject_column},payload FROM events WHERE "
-        "(? IS NULL OR certificate=?) AND (? IS NULL OR id>?) AND (? IS NULL OR kind=?) "
-        f"AND (? IS NULL OR {subject_column}=?) ORDER BY id LIMIT ?",
-        (key, key, after, after, kind, kind, subject, subject, limit + 1)).fetchall()
+        f"SELECT id,kind,certificate,{subject_column},payload FROM events{where} ORDER BY id LIMIT ?",
+        (*values, limit + 1)).fetchall()
     # `certificate` is kept for v1 clients; `key` names the same identifier for every profile.
     events = [{"id": eid, "kind": event_kind, "key": ident, "certificate": ident, "subject": subj,
                "event": json.loads(payload)}

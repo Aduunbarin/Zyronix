@@ -11,7 +11,7 @@ import urllib.request
 from contextlib import closing
 from pathlib import Path
 
-from api import server_for
+from api import connect_readonly, dispatch, server_for
 from indexer import (
     EVENT_PROFILES, MAX_TOPIC_PATTERNS, TESTNET, Gap, Indexer, decode_address, strkey, symbol, topic_filters,
 )
@@ -210,6 +210,7 @@ class Migration(unittest.TestCase):
                     CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
                     CREATE TABLE events (id TEXT PRIMARY KEY, ledger INTEGER NOT NULL, kind TEXT NOT NULL,
                         certificate TEXT NOT NULL, tx_hash TEXT NOT NULL, payload TEXT NOT NULL);
+                    CREATE INDEX events_cert ON events(certificate,ledger,id);
                 """)
                 old = v1_event(10, 1)
                 db.execute("INSERT INTO events VALUES (?,?,?,?,?,?)",
@@ -218,6 +219,12 @@ class Migration(unittest.TestCase):
                                                                 ("schema", "1"), ("first", "10"), ("last", "10"),
                                                                 ("hash", f"{10:064x}")])
                 db.commit()
+            with closing(connect_readonly(path)) as db:
+                status, page = dispatch(db, f"/v1/events?key={CERT}")
+                self.assertEqual(status, 200)
+                self.assertEqual([(row["event"], row["subject"]) for row in page["events"]], [(old, None)])
+                status, page = dispatch(db, f"/v1/events?key={CERT}&subject={REAL_SUBJECT}")
+                self.assertEqual((status, page["events"], page["next_cursor"]), (200, [], None))
             with closing(sqlite3.connect(path)) as db:
                 with self.assertRaises(ValueError):
                     Indexer(db, CONTRACT, events="core-v2")  # schema-1 data is v1 history
@@ -228,6 +235,29 @@ class Migration(unittest.TestCase):
                 self.assertEqual(idx.history(certificate=CERT)[0]["id"], old["id"])
                 rpc = RPC()
                 self.assertEqual(idx.sync(rpc, window=2)["indexed_through"], 12)
+
+    def test_schema_2_replaces_key_index_and_preserves_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "schema-2.db"
+            with closing(sqlite3.connect(path)) as db:
+                idx = Indexer(db, CONTRACT)
+                checkpoint = idx.sync(RPC(), 10)
+                anchor = idx.get("hash")
+                events = idx.history()
+                db.executescript("""
+                    DROP INDEX events_cert_id;
+                    CREATE INDEX events_cert ON events(certificate,ledger,id);
+                """)
+            with closing(sqlite3.connect(path)) as db:
+                idx = Indexer(db, CONTRACT)
+                self.assertEqual(idx.get("schema"), "2")
+                self.assertEqual(idx.status(), checkpoint)
+                self.assertEqual(idx.get("hash"), anchor)
+                self.assertEqual(idx.history(), events)
+                indexes = {row[1] for row in db.execute("PRAGMA index_list(events)")}
+                self.assertNotIn("events_cert", indexes)
+                self.assertEqual([row[2] for row in db.execute("PRAGMA index_info(events_cert_id)")],
+                                 ["certificate", "id"])
 
 
 class V2API(unittest.TestCase):
@@ -271,6 +301,11 @@ class V2API(unittest.TestCase):
         self.assertIsNone(body["next_cursor"])
         code, body = self.request(f"/v1/events?key={ROUND}&kind=challenge_created")
         self.assertEqual([(e["key"], e["certificate"]) for e in body["events"]], [(ROUND, ROUND)])
+        created = body["events"][0]["id"]
+        code, body = self.request(f"/v1/events?key={ROUND}&subject={REAL_SUBJECT}"
+                                  f"&kind=challenge_certified&after={created}&limit=1")
+        self.assertEqual((code, body["next_cursor"]), (200, None))
+        self.assertEqual([e["kind"] for e in body["events"]], ["challenge_certified"])
 
     def test_rejects_invalid_filters(self):
         for query in ("kind=certified", f"key={CERT}&certificate={CERT}", "subject=GBAD", "limit=0",

@@ -96,8 +96,8 @@ Issuance requires the subject, controller and admitted model owner. The CLI gets
 
 ## Signed synthetic Testnet exercise
 
-The experimental runner uses four newly generated, in-memory faucet-funded
-accounts: administrator/benchmark owner/fee payer, subject, controller and model
+The experimental runner uses five newly generated, in-memory faucet-funded
+accounts: administrator/fee payer, benchmark owner, subject, controller and model
 owner. It never loads an operator wallet, submits to Mainnet, or exports signing
 secrets. It checks the RPC network, validates the exact recorded invocation and
 independently expected authorizers, signs the role entries, and requires an

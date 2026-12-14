@@ -1,6 +1,6 @@
 # Zyronix event indexer
 
-Optional single-contract SQLite indexer for Certified and Revoked Soroban events. Python 3.10+; standard library only. No wallet, signing key or third-party dependency needed.
+Optional single-contract SQLite indexer for versioned Soroban event profiles. Python 3.10+; standard library only. No wallet, signing key or third-party dependency needed.
 
 From repository root:
 
@@ -24,8 +24,19 @@ Each database is pinned to one event profile with `--events` (before the subcomm
 | `core-v2` | `profile_admitted`, `profile_disabled`, `policy_published`, `revoked_v2`, `challenge_created`, `challenge_revealed`, `challenge_closed` | topic 1 | — |
 | `core-v2` | `certified_v2`, `model_committed`, `challenge_certified` | topic 1 | topic 2 (address) |
 | `gate-v1` | `review_accepted` | action (topic 2) | subject (topic 1) |
+| `passport-v1` | `passport_issued`, `passport_revoked` | passport (topic 1) | subject (topic 2) |
 
 Topic names are the default `#[contractevent]` snake_case struct names from `experiments/bls12-381`. Topic counts are checked exactly; an unknown event, wrong topic count, non-address subject or non-32-byte key aborts the window without advancing the checkpoint. RPC filters are split into groups of at most five topic patterns. Subjects are stored as G/C StrKeys; `history --subject G...` and `--kind` filter local history.
+
+For Agent Passport V1, initialize a separate database with `--events passport-v1` and the
+independently selected registry contract address. Filter history by passport ID via
+`key` (the legacy `certificate` alias is retained), by subject, or by event kind.
+The controller and certificate are in the original issuance event data, not indexed
+topics. These events are historical discovery only: an issued passport may expire,
+be revoked, or lose issuer-policy validity. Neither the index nor its health endpoint
+authorizes an agent. Use the pinned registry's live authorization method.
+The profile is tested with synthetic RPC event fixtures; no signed live passport
+deployment is asserted here.
 
 Schema-1 databases are migrated in place to schema 2 (a nullable `subject` column) and pinned to `v1`; existing rows are preserved.
 

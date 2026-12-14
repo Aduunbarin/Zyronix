@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="How Zyronix turns a private model evaluation into a subject-bound certificate and a live Stellar policy check.">
+  <meta name="theme-color" content="#101114">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Protocol | Zyronix</title>
+  <link rel="icon" type="image/webp" href="../zyronix.webp">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="shell topbar">
+    <a class="brand" href="../"><img src="../zyronix.webp" width="36" height="36" alt="">Zyronix</a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="../">Home</a><a href="../protocol/" aria-current="page">Protocol</a><a href="../solutions/">Solutions</a>
+      <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/README.md">Docs</a>
+      <a href="../#studio">Workspace</a>
+    </nav>
+    <span class="network"><span aria-hidden="true"></span> Stellar Testnet</span>
+  </header>
+  <main id="main" class="shell public-page" tabindex="-1">
+    <div class="public-hero public-hero-split">
+      <div>
+        <h1>How Zyronix verifies a private evaluation</h1>
+        <p>A model owner can prove a defined benchmark result without disclosing model parameters or benchmark rows to the verifier. Soroban can issue a certificate bound to a Stellar subject, and an application can check that certificate against its policy.</p>
+        <div class="actions">
+          <a class="button primary" href="../#studio">Open Proof Studio</a>
+          <a class="button" href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/whitepaper.md">Read the whitepaper</a>
+        </div>
+      </div>
+      <figure class="protocol-figure">
+        <svg viewBox="0 0 340 280" role="img" aria-labelledby="flow-title flow-description">
+          <title id="flow-title">Private proving and public policy</title>
+          <desc id="flow-description">The prover uses private model parameters, rows and salts off-chain. The public Groth16 proof crosses the boundary into Soroban. A valid proof can issue a certificate, which an application checks using live policy.</desc>
+          <g class="diagram-boxes">
+            <rect x="18" y="31" width="304" height="58" rx="6"/>
+            <rect x="18" y="142" width="304" height="48" rx="6"/>
+            <rect x="18" y="214" width="304" height="48" rx="6"/>
+          </g>
+          <g class="diagram-lines">
+            <path d="M35 89v46m-5-5 5 5 5-5M35 190v18m-5-5 5 5 5-5"/>
+            <path class="diagram-boundary" d="M18 111h304"/>
+          </g>
+          <g class="diagram-label">
+            <text x="18" y="20">OFF-CHAIN</text>
+            <text x="218" y="130">STELLAR</text>
+          </g>
+          <g class="diagram-text">
+            <text x="35" y="55">Private evaluation</text>
+            <text class="diagram-detail" x="35" y="75">Model, rows and salts stay with the prover</text>
+            <text class="diagram-detail" x="51" y="130">Public Groth16 proof</text>
+            <text x="35" y="171">Soroban verifies and certifies</text>
+            <text x="35" y="243">Application checks live policy</text>
+          </g>
+        </svg>
+      </figure>
+    </div>
+
+    <section class="public-section" aria-labelledby="lifecycle-title">
+      <h2 id="lifecycle-title">From committed inputs to a policy decision</h2>
+      <ol class="protocol-steps">
+        <li><h3>Register the evaluation</h3><p>Model and benchmark owners register salted commitments. An authorized profile names the commitments, the relation and its verification key.</p></li>
+        <li><h3>Prove the result</h3><p>The prover uses the private witness and the issuer’s context for the chosen network, contract, profile, subject and nonce.</p></li>
+        <li><h3>Issue the certificate</h3><p>Soroban verifies the proof against the registered statement. The subject authorizes issuance, and the issuer records the resulting certificate on-chain.</p></li>
+        <li><h3>Check policy at the action</h3><p>An application pins the issuer and policy, derives the expected subject from its own action, and checks profile, metric, freshness and revocation.</p></li>
+      </ol>
+      <a class="public-link" href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/architecture.md">Read the protocol architecture</a>
+    </section>
+
+    <section class="public-section" aria-labelledby="checks-title">
+      <h2 id="checks-title">What each check establishes</h2>
+      <div class="public-details">
+        <details>
+          <summary>Encoding inspection</summary>
+          <p>Checks the public package’s format and field bounds against an independently selected relation. Start in the <a href="../#artifacts">artifact inspector</a>.</p>
+        </details>
+        <details>
+          <summary>Mathematical proof verification</summary>
+          <p>Checks the Groth16 equation against the supplied key and public inputs. Key provenance and relation admission require independent review. In <a href="../#core-v2">Core V2</a>, the sample pairing check runs through an unsigned Testnet simulation.</p>
+        </details>
+        <details>
+          <summary>Live policy authorization</summary>
+          <p>Queries the pinned issuer’s live state against a policy and independently expected subject. The consuming application must deny when the issuer returns false, state is archived, or the check fails. Follow the <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/core-v2-integration.md">Core V2 integration guide</a>.</p>
+        </details>
+        <details>
+          <summary>Private and public data</summary>
+          <p>The prover has access to the model, benchmark rows and salts. Public data includes commitments, the proof, the subject and the metric. The four-row reference reports the exact score. Atlas16 proves a public minimum and keeps the exact count private. Read the <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/privacy.md">privacy and threat model</a>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="panel public-note" aria-labelledby="scope-title">
+      <h2 id="scope-title">Experimental deployments</h2>
+      <p>The BN254 browser prover is scoped to synthetic demonstrations. BLS12-381 Core V2 uses experimental Testnet contracts and development setup keys. Certificates describe a specific benchmark evaluation. Production use requires independent circuit, setup and governance review.</p>
+      <div class="public-links">
+        <a class="public-link" href="../#core-v2">Inspect recorded Testnet evidence</a>
+        <a class="public-link" href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/security/threat-model.md">Read the current threat model</a>
+      </div>
+    </section>
+  </main>
+  <footer class="shell footer">
+    <p>Experimental BN254 and BLS12-381 · use synthetic data only · Testnet can reset</p>
+    <nav aria-label="Project references"><a href="../explorer/">Classic explorer</a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/SECURITY.md">Security</a></nav>
+  </footer>
+</body>
+</html>

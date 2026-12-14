@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore Zyronix experiments for private benchmark challenges, metric threshold proofs and proof-backed Stellar policies.">
+  <meta name="theme-color" content="#101114">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Solutions | Zyronix</title>
+  <link rel="icon" type="image/webp" href="../zyronix.webp">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="shell topbar">
+    <a class="brand" href="../"><img src="../zyronix.webp" width="36" height="36" alt="">Zyronix</a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="../">Home</a><a href="../protocol/">Protocol</a><a href="../solutions/" aria-current="page">Solutions</a>
+      <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/README.md">Docs</a>
+      <a href="../#studio">Workspace</a>
+    </nav>
+    <span class="network"><span aria-hidden="true"></span> Stellar Testnet</span>
+  </header>
+  <main id="main" class="shell public-page" tabindex="-1">
+    <div class="public-hero">
+      <h1>What you can build with evaluation proofs</h1>
+      <p>Use Zyronix to run a private benchmark challenge, prove a metric threshold, or check a Stellar subject’s capability before a contract action.</p>
+    </div>
+
+    <div class="solution-list">
+      <article class="panel solution" aria-labelledby="atlas-title">
+        <div>
+          <p class="solution-name">Atlas</p>
+          <h2 id="atlas-title">Run a benchmark challenge</h2>
+          <p>Curators seal a benchmark commitment before participants commit their models. After reveal, a participant proves a minimum number of correct classifications across sixteen committed rows and can receive a certificate bound to the round and subject.</p>
+        </div>
+        <div class="solution-evidence">
+          <h3>Recorded Testnet exercise</h3>
+          <p>A synthetic round recorded commitment, reveal, proof issuance and finalization. The prover needs access to the benchmark rows. Curators still govern benchmark quality and provenance.</p>
+          <a class="public-link" href="../#challenge-title">Open the recorded challenge timeline</a>
+          <a class="public-link" href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/challenges-v2.md#observed-testnet-run">Read the challenge runbook and receipt</a>
+        </div>
+      </article>
+      <article class="panel solution" aria-labelledby="veil-title">
+        <div>
+          <p class="solution-name">Veil</p>
+          <h2 id="veil-title">Prove a metric threshold</h2>
+          <p>Model developers can use an experimental circuit to prove a public minimum for precision, recall or F1 across sixteen committed rows while keeping the underlying counts private.</p>
+        </div>
+        <div class="solution-evidence">
+          <h3>Offline research</h3>
+          <p>Generate a supplied-key proof using the experiment’s CLI and check it independently. On-chain admission is outside the current experiment. Repeated threshold checks can leak information about the metric.</p>
+          <a class="public-link" href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/veil-metrics.md">Reproduce the Veil16 experiment</a>
+        </div>
+      </article>
+      <article class="panel solution" aria-labelledby="sentinel-title">
+        <div>
+          <p class="solution-name">Sentinel</p>
+          <h2 id="sentinel-title">Gate a Stellar contract action</h2>
+          <p>Contract developers can use the capability consumer pattern. The consumer pins an issuer and an immutable policy, requires authorization from the acting subject, and performs a live policy check before writing an action receipt.</p>
+        </div>
+        <div class="solution-evidence">
+          <h3>Testnet gate and locally tested passports</h3>
+          <p>The recorded gate exercise issued and later revoked its certificate. A separate experimental passport contract binds a subject and controller to a Core V2 evaluation. Signed Testnet passport validation remains open.</p>
+          <a class="public-link" href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/capability-gate.md">Read the capability gate guide</a>
+          <a class="public-link" href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/agent-passports-v1.md">Review the passport contract and tests</a>
+        </div>
+      </article>
+    </div>
+
+    <section class="panel public-note" aria-labelledby="start-title">
+      <h2 id="start-title">Try the proof and certificate workflow</h2>
+      <p>Generate a synthetic four-row proof in your browser, or open the verifier to check a certificate against live Testnet state.</p>
+      <div class="actions">
+        <a class="button primary" href="../#studio">Open Proof Studio</a>
+        <a class="button" href="../#verify">Open certificate verifier</a>
+        <a class="public-link" href="../protocol/">See how the protocol works</a>
+      </div>
+    </section>
+  </main>
+  <footer class="shell footer">
+    <p>Experimental BN254 and BLS12-381 · use synthetic data only · Testnet can reset</p>
+    <nav aria-label="Project references"><a href="../explorer/">Classic explorer</a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/SECURITY.md">Security</a></nav>
+  </footer>
+</body>
+</html>

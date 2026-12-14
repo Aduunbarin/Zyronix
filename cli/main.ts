@@ -7,6 +7,7 @@ import {
 } from "../sdk/typescript/src/index.js";
 import type { Evaluation, Policy, Profile, VerifyingKey } from "../sdk/typescript/src/index.js";
 import { maintenanceUsage, runMaintenance } from "./maintenance.js";
+import { passportUsage, runPassport } from "./passport.js";
 
 function file<T>(path: string): T {
   return JSON.parse(readFileSync(path, "utf8")) as T;
@@ -39,7 +40,9 @@ const usage = `zyronix CLI
   accept-admin CONTRACT NOMINATION
   cancel-admin CONTRACT NOMINATION
   maintenance <check|renew|restore> ...
+  passport <id|get|check|issue|revoke> ...
 Writes require ZYRONIX_SOURCE_SECRET. Reads require ZYRONIX_SOURCE_ACCOUNT or the secret.
+Passport commands use only public inputs and prepare unsigned transactions.
 ZYRONIX_RPC_URL and ZYRONIX_NETWORK_PASSPHRASE default to Stellar Testnet.`;
 
 function u32Argument(value: string, name: string): number {
@@ -61,6 +64,16 @@ async function main() {
       console.log(maintenanceUsage);
     } else {
       print(await runMaintenance(args));
+    }
+    return;
+  }
+  if (command === "passport") {
+    if (args.length === 0 || (args.length === 1 && ["help", "--help", "-h"].includes(args[0]))) {
+      console.log(passportUsage);
+    } else {
+      const result = await runPassport(args);
+      print(result);
+      if ("authorized" in result && !result.authorized) process.exitCode = 2;
     }
     return;
   }

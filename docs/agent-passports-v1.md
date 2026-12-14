@@ -93,3 +93,49 @@ node dist/cli/main.js passport revoke "$TRUST_JSON" "$PASSPORT" "$ACTOR" "$MAX_F
 Both commands check the live binding and simulate with Soroban authorization recording. These are separate RPC observations, and ledger state can change between them. Successful output includes the base64 envelope in `transaction_xdr`, the estimated total fee in `fee_stroops` and the recorded addresses in `authorizers`. The CLI uses only the public source account and emits unsigned XDR.
 
 Issuance requires the subject, controller and admitted model owner. The CLI gets any additional model-owner authorization entry from the trusted RPC simulation. Before signing, independently confirm the owner address against the admitted profile, inspect the complete envelope and obtain the required Soroban authorizations and transaction signatures through your signer workflow. Revocation requires the selected subject or controller. Rebuild an expired envelope or one with a stale sequence. The CLI refuses preparation when the simulation requires restoration or the estimated fee exceeds the requested cap. See [Stellar RPC simulation](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/simulateTransaction) and [Soroban authorization](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization).
+
+## Signed synthetic Testnet exercise
+
+The experimental runner uses five newly generated, in-memory faucet-funded
+accounts: administrator/fee payer, benchmark owner, subject, controller and model
+owner. It never loads an operator wallet, submits to Mainnet, or exports signing
+secrets. It checks the RPC network, validates the exact recorded invocation and
+independently expected authorizers, signs the role entries, and requires an
+enforce-mode simulation before every multi-party submission. It omits each of
+the three passport roles separately in negative simulations (no failing
+transactions are submitted). It also checks duplicate issuance, wrong model,
+invalid expiry, unrelated revoker and direct authorization against the contract.
+
+Build from a clean checkout at the exact source revision:
+
+```sh
+npm ci --ignore-scripts
+npm run build
+cd experiments/bls12-381
+cargo build --locked --release --target wasm32v1-none --lib
+cargo build --locked --release --target wasm32v1-none -p zyronix-agent-passport
+cargo build --locked -p zyronix-bls-prover
+ZYRONIX_PASSPORT_WASM="$PWD/target/wasm32v1-none/release/zyronix_agent_passport.wasm" \
+  node testnet-demo.mjs target/wasm32v1-none/release/zyronix_bls_experiment.wasm \
+  target/debug/zyronix-bls-prover /tmp/new-passport-exercise "$(git rev-parse HEAD)" --passport
+```
+
+The runner produces two fresh synthetic proof-backed certificates and passports.
+The first is revoked by the controller; the second retains its local record but
+loses live validity when its issuer certificate is revoked. Review the public
+receipt and independently verify both public vectors with the BLS verifier:
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 verify.py /tmp/new-passport-exercise/vector-first.json atlas16-bls12-381-threshold-v1
+python3 verify.py /tmp/new-passport-exercise/vector-second.json atlas16-bls12-381-threshold-v1
+```
+
+The working directory must not exist. Only publish reviewed public receipt and
+vector files; keep synthetic witness and development setup secrets private and
+delete them when no longer needed. The receipt becomes completed only if all
+checks succeed. The existing maintenance CLI can inspect the first passport
+using the completed registry receipt. The runner is a synthetic integration
+exercise, not a general-purpose signing service. A live completed receipt and
+separate byte-identical archival recovery are required before claiming those
+milestones; automated transport/signature tests alone do not establish them.

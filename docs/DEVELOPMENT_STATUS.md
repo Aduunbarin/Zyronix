@@ -2,7 +2,7 @@
 
 ## Current implementation and evidence
 
-The Agent Passport history profile was merged in [PR #43](https://github.com/Zyronix-protocol/Zyronix/pull/43) (`a4a8a450`). All four CI jobs passed at its reviewed head, and 50 local indexer tests passed. It indexes synthetic issuance and revocation fixtures for discovery only. This branch adds a registry-only maintenance selector and tests for exact persistent passport keys, fee caps and executable pinning. Signed passport Testnet and real archival recovery evidence remain outstanding.
+The Agent Passport history profile was merged in [PR #43](https://github.com/Zyronix-protocol/Zyronix/pull/43) (`a4a8a450`). All four CI jobs passed at its reviewed head, and 50 local indexer tests passed. It indexes synthetic issuance and revocation fixtures for discovery only. Merged [PR #44](https://github.com/Zyronix-protocol/Zyronix/pull/44) (`71e853f`) adds a registry-only maintenance selector and tests for exact persistent passport keys, fee caps and executable pinning. Signed passport Testnet and real archival recovery evidence remain outstanding.
 
 The Core V2 [challenge exercise](challenges-v2.md#observed-testnet-run) deployed the pinned BLS issuer on Stellar Testnet. A real Atlas16 proof produced a certificate at ledger 6,230,788, and both rounds finalized. The replay round produced no certificate. The [receipt](deployments/bls-challenge-testnet.json) records the live transactions, prepared and charged fees, and the seven simulated denials. The public proof independently verified with py_ecc. The [separate local protocol 30 receipt](deployments/local-bls-challenge-archival-p30.json) records recovery of both rounds, both model commitments, the successful submission and its certificate. The restored rows preserved their original XDR, revocation and replay protection. Renewal succeeded after restoration. The SDKs reject authorization previews that depend on simulated archival restoration.
 
@@ -18,7 +18,13 @@ The production priorities are a suitable reviewed replacement curve and verifier
 
 The [local protocol 30 archival drill](deployments/local-archival-p30.json) executed renewal and restoration. The restored certificate kept identical key and value XDR and remained revoked. The restore charged 3,824 stroops in that local configuration. The published [explorer](https://zyronix-verification-explorer.ovallinen3.chatgpt.site/explorer/) displayed live certificate, policy, profile and model reads.
 
-Experimental [Agent Capability Passport V1](agent-passports-v1.md) binds a subject and controller to a pinned issuer, policy and evaluation certificate. Native and release-WASM tests use a genuine Atlas16 proof, require separate authorization entries, and track live credential invalidation. Signed Testnet authorization, SDKs and archival recovery remain in [issue #24](https://github.com/Zyronix-protocol/Zyronix/issues/24).
+Experimental [Agent Capability Passport V1](agent-passports-v1.md) binds a subject and controller to a pinned issuer, policy and evaluation certificate. Native and release-WASM tests use a genuine Atlas16 proof, require separate authorization entries, and track live credential invalidation. Signed Testnet authorization and archival recovery remain in [issue #24](https://github.com/Zyronix-protocol/Zyronix/issues/24).
+
+## December 14 integrated engineering sprint
+
+Merged revisions: #40 `a7360c8` (public pages and browser timeline), #41 `424c0de` (TypeScript passport SDK and CLI), #42 `9cc87c8` (Python SDK), #43 `a4a8a45` (passport event history), #44 `71e853f` (passport maintenance), #45 `82de2e4` (PQC research and readiness), #46 `2bb4ca8` (indexed history performance). All four CI jobs passed at each reviewed PR head. See GitHub PRs and [Actions](https://github.com/Zyronix-protocol/Zyronix/actions).
+
+On LAUGHTER, the combined worktree passed 40 TypeScript, 19 website/explorer, 22 Python SDK and 50 indexer tests. Playwright/Chrome desktop (1280px) and mobile (390px) checks exercised the home, protocol, solutions and challenge timeline, and a fresh browser sample proof verified locally. No new public frontend deployment was performed. The optimized indexer subsequently passed 53 tests; see [measured local synthetic workloads](benchmarks/indexer.md). The isolated ML-DSA experiment passed six tests; its [raw benchmark](benchmarks/pqc-local-2026-12-14.json) records exact environment and revision. The [readiness matrix](security/mainnet-readiness.md) remains blocked. No independent audit, production setup ceremony or Mainnet support is claimed.
 
 ## Historical handover notes
 

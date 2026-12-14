@@ -4,7 +4,9 @@ import { ZyronixClient, TESTNET_RPC, address, hex, id } from "./index.js";
 import { BLS_FR, BlsClient } from "./bls.js";
 
 function canonical(value: string): string {
-  if (typeof value !== "string" || !/^[0-9a-f]{64}$/.test(value)) throw new Error("Expected canonical 32-byte hex");
+  if (typeof value !== "string" || value.length !== 64 || /[^0-9a-f]/.test(value)) {
+    throw new Error("Expected canonical 32-byte hex");
+  }
   return value;
 }
 function digest(value: unknown): string {
@@ -52,6 +54,27 @@ export interface PassportTrust {
   issuerWasm: string;
   policy: string;
 }
+const bindingFields = { issuer: "scvAddress", policy: "scvBytes" } as const;
+const recordFields = {
+  subject: "scvAddress", controller: "scvAddress", certificate: "scvBytes", profile: "scvBytes",
+  model: "scvU256", benchmark: "scvU256", issued_at: "scvU32", expires_at: "scvU32", revoked: "scvBool",
+} as const;
+
+function readStruct(value: xdr.ScVal, fields: Record<string, xdr.ScVal["type"]>): Record<string, unknown> {
+  if (value.type !== "scvMap" || value.value?.length !== Object.keys(fields).length) {
+    throw new Error("Invalid passport response structure");
+  }
+  const seen = new Set<string>();
+  for (const { key, val } of value.value) {
+    const name = key.type === "scvSymbol" ? key.sym.asStringOrBytes() : null;
+    if (typeof name !== "string" || !Object.hasOwn(fields, name) || seen.has(name) || fields[name] !== val.type) {
+      throw new Error("Invalid passport response field");
+    }
+    seen.add(name);
+  }
+  return scValToNative(value);
+}
+
 function expectedArgs(e: PassportExpectation) {
   return [address(identity(e.subject)), address(identity(e.controller)), commitment(e.model), commitment(e.benchmark)] as const;
 }
@@ -92,14 +115,16 @@ export class PassportClient {
     const t = this.trust;
     await new BlsClient(t.registry, this.transport.source, this.server).assertIssuer(t.registryWasm);
     await new BlsClient(t.issuer, this.transport.source, this.server).assertIssuer(t.issuerWasm);
-    const v = scValToNative(await this.transport.read("binding"));
-    if (!v || v.issuer !== t.issuer || digest(v.policy) !== t.policy) throw new Error("Pinned passport binding mismatch");
+    const v = readStruct(await this.transport.read("binding"), bindingFields);
+    if (v.issuer !== t.issuer || digest(v.policy) !== t.policy) throw new Error("Pinned passport binding mismatch");
   }
   /** Read-only record; this result does not establish authorization. */
   async get(passport: string): Promise<PassportRecord | null> {
     canonical(passport);
     await this.assertBinding();
-    const v = decodePassport(scValToNative(await this.transport.read("get", id(passport))));
+    const result = await this.transport.read("get", id(passport));
+    if (result.type === "scvVoid") return null;
+    const v = decodePassport(readStruct(result, recordFields));
     if (v && await passportId(this.trust.registry, v.subject, v.certificate) !== passport) throw new Error("Passport ID mismatch");
     return v;
   }
@@ -110,9 +135,9 @@ export class PassportClient {
     const p = await this.get(passport);
     if (!p || p.revoked || p.subject !== expected.subject || p.controller !== expected.controller
       || p.model !== expected.model || p.benchmark !== expected.benchmark) return false;
-    const result = scValToNative(await this.transport.read("authorized", id(passport), ...args));
-    if (typeof result !== "boolean") throw new Error("Invalid authorization response");
-    return result;
+    const result = await this.transport.read("authorized", id(passport), ...args);
+    if (result.type !== "scvBool") throw new Error("Invalid authorization response");
+    return result.value;
   }
   /** Unsigned operation: simulate separately and obtain subject, controller and model-owner authorization. */
   issue(expected: PassportExpectation, certificate: string, expiresAt: number): xdr.Operation {

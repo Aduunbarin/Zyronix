@@ -27,19 +27,30 @@ function fixture(options={}) {
   calls,
   getNetwork:async()=>({passphrase:options.network??Networks.TESTNET}),
   getLedgerEntries:async key=>{
-   const address=key.value.contract;
+   const requested=key.value;
+   const address=requested.contract;
    const isRegistry=address.toXDR("base64")===Address.fromString(trust.registry).toScAddress().toXDR("base64");
-   return {latestLedger:110,entries:options.missing?[]:[{key,liveUntilLedgerSeq:options.archived?109:150,
-    val:{type:"contractData",value:{val:{type:"scvContractInstance",instance:{executable:{
-     type:"contractExecutableWasm",wasmHash:{value:bytes(options.wrongWasm?hash("f"):isRegistry?trust.registryWasm:trust.issuerWasm)}
-    }}}}}}]};
+   const data = new xdr.ContractDataEntry({
+    ext: xdr.ExtensionPoint.v0(),
+    contract: options.wrongLedgerContract ? Address.fromString(contract(5)).toScAddress() : requested.contract,
+    key: options.wrongLedgerKey ? xdr.ScVal.scvSymbol("other") : requested.key,
+    durability: options.wrongDurability ? xdr.ContractDataDurability.temporary : requested.durability,
+    val: xdr.ScVal.scvContractInstance(new xdr.ScContractInstance({
+     executable: xdr.ContractExecutable.contractExecutableWasm(bytes(options.wrongWasm ? hash("f") : isRegistry ? trust.registryWasm : trust.issuerWasm)),
+     storage: null,
+    })),
+   });
+   return {latestLedger: options.latestLedger ?? 110, entries: options.missing ? [] : [{
+    key, liveUntilLedgerSeq: options.liveUntilLedgerSeq ?? (options.archived ? 109 : 150),
+    val: xdr.LedgerEntryData.contractData(data),
+   }]};
   },
   async simulateTransaction(tx){
    const method=tx.operations[0].func.invokeContract.functionName.toString();
    calls.push(method);
    let retval;
-   if(method==="binding") retval=map({issuer:nativeToScVal(options.wrongIssuer?contract(5):trust.issuer,{type:"address"}),policy:xdr.ScVal.scvBytes(bytes(options.wrongPolicy?hash("f"):trust.policy))});
-   else if(method==="get") retval=options.absent?xdr.ScVal.scvVoid():encoded(options.record??nativeRecord);
+   if(method==="binding") retval=options.bindingResult??map({issuer:nativeToScVal(options.wrongIssuer?contract(5):trust.issuer,{type:"address"}),policy:xdr.ScVal.scvBytes(bytes(options.wrongPolicy?hash("f"):trust.policy))});
+   else if(method==="get") retval=options.getResult??(options.absent?xdr.ScVal.scvVoid():encoded(options.record??nativeRecord));
    else if(method==="authorized") retval=options.invalidBoolean?xdr.ScVal.scvU32(1):xdr.ScVal.scvBool(options.permitted??true);
    else assert.fail("Unexpected simulation: "+method);
    const {resources,resourceFee}=new SorobanDataBuilder().build();
@@ -62,6 +73,7 @@ test("passport ID binds registry, subject and certificate; unsigned builders pre
  assert.deepEqual(issue.args.map(scValToNative),[expected.subject,expected.controller,bytes(certificate),BigInt("0x"+expected.model),BigInt("0x"+expected.benchmark),120]);
  assert.deepEqual(invoke(client.revoke(passport,expected.controller)).args.map(scValToNative),[bytes(passport),expected.controller]);
  assert.throws(()=>client.issue({...expected,model:BLS_FR.toString(16)},certificate,120),/Noncanonical/);
+ assert.throws(()=>client.issue({...expected,model:expected.model+"\n"},certificate,120),/canonical/);
  assert.throws(()=>client.issue(expected,certificate,0),/positive ledger/);
  assert.throws(()=>client.issue(expected,"AA".repeat(32),120),/canonical/);
  assert.throws(()=>new PassportClient({...trust,registry:trust.issuer},expected.subject),/distinct/);
@@ -85,5 +97,36 @@ test("revocation, wrong expected identity and live denial fail closed",async()=>
   const api=fixture(options),client=new PassportClient(trust,expected.subject,api);
   assert.equal(await client.authorized(passport,identity),false);
   if(options.permitted!==false)assert.ok(!api.calls.includes("authorized"));
+ }
+});
+
+test("passport reads reject malformed XDR that decodes to superficially valid native values", async () => {
+ const good = encoded();
+ const replace = (field, val) => xdr.ScVal.scvMap(good.value.map(entry =>
+  entry.key.sym.toString() === field ? new xdr.ScMapEntry({key: entry.key, val}) : entry));
+ for (const getResult of [
+  replace("subject", xdr.ScVal.scvString(expected.subject)),
+  replace("issued_at", xdr.ScVal.scvI32(record.issued_at)),
+  replace("model", nativeToScVal(nativeRecord.model, {type: "i256"})),
+  xdr.ScVal.scvMap([...good.value, good.value[0]]),
+ ]) {
+  const client = new PassportClient(trust, expected.subject, fixture({getResult}));
+  await assert.rejects(client.authorized(passport, expected), /Invalid passport response/);
+ }
+ const bindingResult = map({issuer: xdr.ScVal.scvString(trust.issuer), policy: xdr.ScVal.scvBytes(bytes(trust.policy))});
+ await assert.rejects(
+  new PassportClient(trust, expected.subject, fixture({bindingResult})).assertBinding(),
+  /Invalid passport response/,
+ );
+});
+
+test("passport pins reject incoherent contract data and invalid ledger lifetimes", async () => {
+ for (const options of [
+  {wrongLedgerContract: true}, {wrongLedgerKey: true}, {wrongDurability: true},
+  {latestLedger: 0}, {latestLedger: 0x100000000}, {liveUntilLedgerSeq: 0},
+  {liveUntilLedgerSeq: 150.5}, {liveUntilLedgerSeq: 0x100000000},
+ ]) {
+  const client = new PassportClient(trust, expected.subject, fixture(options));
+  await assert.rejects(client.authorized(passport, expected), /WASM unavailable, archived or mismatched/);
  }
 });

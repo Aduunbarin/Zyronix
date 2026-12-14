@@ -95,6 +95,9 @@ class ZyronixClient:
         )
 
     def read(self, method: str, *args: xdr.SCVal) -> Any:
+        return _public(scval.to_native(self._read_scval(method, *args)))
+
+    def _read_scval(self, method: str, *args: xdr.SCVal) -> xdr.SCVal:
         simulation = self.server.simulate_transaction(self.build(Account(self.source, 0), method, *args))
         if simulation.error:
             raise RuntimeError(simulation.error)
@@ -107,7 +110,7 @@ class ZyronixClient:
             raise RuntimeError("ledger entries require restoration")
         if not simulation.results:
             raise RuntimeError("Stellar RPC returned no simulation result")
-        return _public(scval.to_native(simulation.results[0].xdr))
+        return xdr.SCVal.from_xdr(simulation.results[0].xdr)
 
     def context(self, profile: str, subject: str, nonce: str) -> str:
         return f"{self.read('context', identifier(profile), scval.to_address(subject), identifier(nonce)):064x}"

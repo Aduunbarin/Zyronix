@@ -5,7 +5,7 @@ Install the pinned SDK from the repository root:
     python -m pip install -e sdk/python
     python -m unittest discover -s sdk/python/tests -v
 
-Use the same independently selected Testnet registry, issuer, WASM digests and policy as the TypeScript SDK. No public passport deployment is asserted by this example.
+Configure an independently authenticated Testnet registry, issuer, registry and issuer WASM digests, and policy ID for your application.
 
 ```python
 from zyronix.passport import PassportClient, PassportTrust, PassportExpectation, passport_id
@@ -24,7 +24,7 @@ except Exception:
 # This verdict is a simulation, not a delegation or atomic on-chain authorization.
 ```
 
-The client checks the exact Testnet passphrase, both live contract instance XDR values, executable hashes, policy and issuer binding, canonical record fields and derived passport ID. The shared RPC read boundary refuses simulations that require archival restoration. Any exception or false verdict must deny. RPC observations are not independently verified consensus; separate reads can race ledger changes. A downstream Soroban contract must authenticate the actor and evaluate the live policy atomically with the protected operation.
+The client checks the exact Testnet passphrase, both live contract instance keys and executable hashes, and the instance lifetimes. It validates the exact XDR field types of the issuer and policy binding and passport records, checks the derived passport ID, and requires a Boolean simulation verdict. The shared RPC read boundary refuses simulations that require archival restoration. Any exception or false verdict must deny. The client relies on the selected RPC provider, and separate reads can race ledger changes. A downstream Soroban contract must authenticate the actor and evaluate the live policy atomically with the protected operation.
 
 `issue(account, expected, certificate_id, expires_at)` and `revoke(account, pid, actor)` return unsigned envelopes. They do not validate current state, sign, or submit. Verify pins and simulate separately; review the full transaction and collect the required authorizations. Issuance needs the subject, controller and model owner, not just the source account. Revocation requires subject or controller consent.
 

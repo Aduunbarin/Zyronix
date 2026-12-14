@@ -3,6 +3,7 @@ const HEX = /^[0-9a-f]{64}$/;
 const COMMIT = /^[0-9a-f]{40}$/;
 const ADDRESS = /^C[A-Z2-7]{55}$/;
 const ACCOUNT = /^G[A-Z2-7]{55}$/;
+const matches = (value, pattern) => typeof value === "string" && pattern.test(value);
 const ledger = value => Number.isSafeInteger(value) && value > 0 && value <= 0xffffffff;
 const steps = [
   ["challenge_create", "Challenge created", "Curator sealed the benchmark commitment."],
@@ -16,17 +17,17 @@ export function inspectChallengeReceipt(receipt) {
   if (!receipt || receipt.network !== "testnet" || receipt.scope !== "synthetic_development_setup"
     || receipt.exercise !== "private_benchmark_challenge" || receipt.completed !== true
     || receipt.relation !== "atlas16-bls12-381-threshold-v1" || receipt.final_phase !== "Finalized"
-    || !COMMIT.test(receipt.source_commit ?? "") || !ADDRESS.test(receipt.contract ?? "")
-    || !ACCOUNT.test(receipt.source ?? "") || !["round", "profile", "certificate", "nonce", "wasm_sha256"].every(k => typeof receipt[k] === "string" && HEX.test(receipt[k]))) invalid();
+    || !matches(receipt.source_commit, COMMIT) || !matches(receipt.contract, ADDRESS)
+    || !matches(receipt.source, ACCOUNT) || !["round", "profile", "certificate", "nonce", "wasm_sha256"].every(k => matches(receipt[k], HEX))) invalid();
   const { windows: w, stored: c, transactions: tx } = receipt;
   if (!w || !c || !tx || ![w.commit_end, w.reveal_end, w.submit_end].every(ledger)
     || !(w.commit_end < w.reveal_end && w.reveal_end < w.submit_end)
     || c.profile !== receipt.profile || c.subject !== receipt.source || c.nonce !== receipt.nonce
     || c.relation !== "AtlasThreshold" || !Number.isInteger(c.metric) || c.metric < 1 || c.metric > 16
-    || !ledger(c.issued_at) || typeof c.revoked !== "boolean") invalid();
+    || !matches(c.evidence, HEX) || !ledger(c.issued_at) || typeof c.revoked !== "boolean") invalid();
   const timeline = steps.map(([key, title, description]) => {
     const t = tx[key];
-    if (!t || typeof t.hash !== "string" || !HEX.test(t.hash) || !ledger(t.ledger)) invalid();
+    if (!t || !matches(t.hash, HEX) || !ledger(t.ledger)) invalid();
     return { title, description, hash: t.hash, ledger: t.ledger };
   });
   if (new Set(timeline.map(t => t.hash)).size !== timeline.length

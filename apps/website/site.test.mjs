@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { inspectChallengeReceipt } from "./challenge-evidence.mjs";
@@ -6,13 +6,47 @@ import { inspectChallengeReceipt } from "./challenge-evidence.mjs";
 const html = await readFile(new URL("index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("styles.css", import.meta.url), "utf8");
 
-test("product navigation has ten unique, directly linked views", () => {
+test("workspace navigation has ten unique, directly linked views", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length);
   for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
   for (const route of ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2"]) assert.ok(ids.includes(route));
   assert.match(html, /data-run-sample/);
   assert.match(html, /href="\.\/explorer\/"/);
+});
+
+test("public pages are directly linked, distinct documents with usable routes and guidance", async () => {
+  const origin = "https://zyronix.test";
+  const pagePaths = ["protocol", "solutions"];
+  const homeIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id));
+  const repository = "https://github.com/Zyronix-protocol/Zyronix/blob/main/";
+  for (const name of pagePaths) {
+    assert.match(html, new RegExp(`href="\\./${name}/"`));
+    const path = `/${name}/`;
+    const page = await readFile(new URL(`${name}/index.html`, import.meta.url), "utf8");
+    assert.match(page, new RegExp(`<title>${name[0].toUpperCase() + name.slice(1)} \\| Zyronix</title>`));
+    assert.match(page, /href="#main">Skip to content/);
+    assert.match(page, new RegExp(`href="\\.\\.${path}" aria-current="page"`));
+    assert.equal([...page.matchAll(/aria-current=/g)].length, 1);
+    assert.doesNotMatch(page, /<script|<form/);
+    assert.equal([...page.matchAll(/<h1>/g)].length, 1);
+
+    const targets = new Set([...page.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href));
+    for (const href of targets) {
+      const url = new URL(href, origin + path);
+      if (href.startsWith(repository)) {
+        const file = url.href.slice(repository.length).split("#")[0];
+        await access(new URL(`../../${file}`, import.meta.url));
+      } else {
+        assert.equal(url.origin, origin);
+        assert.ok(["/", "/explorer/", "/protocol/", "/solutions/"].includes(url.pathname), href);
+        if (url.hash) assert.ok(url.pathname === "/" ? homeIds.has(url.hash.slice(1)) : url.hash === "#main", href);
+      }
+    }
+    assert.ok(targets.has("../#studio"));
+    if (name === "protocol") assert.match(page, /<details>/);
+    else assert.ok(targets.has("../#challenge-title"));
+  }
 });
 
 test("workspace preserves the approved palette and basic accessibility", () => {
@@ -72,7 +106,9 @@ test("recorded challenge receipt yields ordered public transaction evidence", ()
 test("challenge receipt refuses malformed scope, inconsistent binding and invalid windows", () => {
   for (const mutate of [
     r => r.network = "mainnet", r => r.completed = false, r => r.final_phase = "Revealed",
+    r => r.source_commit = [r.source_commit], r => r.contract = [r.contract], r => r.source = [r.source],
     r => r.stored.nonce = "0".repeat(64), r => r.stored.metric = 17,
+    r => delete r.stored.evidence,
     r => r.transactions.challenge_submit.hash = "https://example.invalid/",
     r => r.transactions.challenge_submit.ledger = r.windows.submit_end,
     r => r.transactions.challenge_commit.ledger = r.windows.commit_end,

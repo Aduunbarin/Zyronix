@@ -16,13 +16,19 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="shell topbar">
     <a class="brand" href="#overview"><img src="./zyronix.webp" width="36" height="36" alt="">Zyronix</a>
-    <nav aria-label="Workspace">
-      <a href="#overview" aria-current="page">Overview</a><a href="#studio">Proof Studio</a>
-      <a href="#verify">Verify</a><a href="#registry">Registry</a>
-      <a href="#dashboard">Dashboard</a><a href="#core-v2">Core V2</a><a href="#artifacts">Artifacts</a><a href="#history">History</a><a href="#account">Account</a><a href="#privacy">Privacy</a>
+    <nav class="primary-nav" aria-label="Primary">
+      <a id="home-link" href="#overview" aria-current="page">Home</a>
+      <a href="./protocol/">Protocol</a><a href="./solutions/">Solutions</a>
+      <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/README.md">Docs</a>
+      <a id="workspace-link" href="#studio">Workspace</a>
     </nav>
     <span class="network"><span aria-hidden="true"></span> Stellar Testnet</span>
   </header>
+  <nav class="shell workspace-nav" aria-label="Workspace tools">
+    <a href="#studio">Proof Studio</a><a href="#verify">Verify</a><a href="#registry">Registry</a>
+    <a href="#dashboard">Dashboard</a><a href="#core-v2">Core V2</a><a href="#artifacts">Artifacts</a>
+    <a href="#history">History</a><a href="#account">Account</a><a href="#privacy">Privacy</a>
+  </nav>
   <main id="main" class="shell" tabindex="-1">
     <section id="overview" class="view" aria-labelledby="overview-title">
       <div class="hero">
@@ -159,7 +165,7 @@
         <div class="challenge-heading"><div><p class="eyebrow">ATLAS · HISTORICAL TESTNET EVIDENCE</p><h2 id="challenge-title">Private benchmark challenge</h2><p>Follow a recorded synthetic challenge from sealed commitment to proof-backed certification. This is not current chain state or permission to act.</p></div><a class="button" href="./bls-challenge-testnet.json" download>Download receipt</a></div>
         <p id="challenge-evidence-status" class="status" role="status" aria-live="polite">Loading recorded challenge evidence…</p>
         <dl class="facts challenge-facts" id="challenge-evidence-facts" hidden></dl>
-        <ol class="challenge-timeline" id="challenge-timeline" aria-label="Recorded challenge transactions" hidden></ol>
+        <ol class="challenge-timeline" id="challenge-timeline" role="list" aria-label="Recorded challenge transactions" hidden></ol>
       </section>
       <div class="workflow"><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/challenges-v2.md"><h2>Atlas</h2><p>Commit-before-reveal challenge with recorded synthetic Testnet evidence.</p><span>Challenge documentation</span></a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/veil-metrics.md"><h2>Veil</h2><p>Offline experimental precision, recall and F1 threshold proofs.</p><span>Metric relations</span></a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/capability-gate.md"><h2>Sentinel</h2><p>Pinned policy consumer demonstrated on Testnet. Experimental agent passport contract merged.</p><span>Integration guide</span></a></div>
     </section>

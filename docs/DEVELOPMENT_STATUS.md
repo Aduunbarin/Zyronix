@@ -1,6 +1,8 @@
-# Development status — 2026-12-13
+# Development status — 2026-12-14
 
 ## Current implementation and evidence
+
+The Agent Passport history profile was merged in [PR #43](https://github.com/Zyronix-protocol/Zyronix/pull/43) (`a4a8a450`). All four CI jobs passed at its reviewed head, and 50 local indexer tests passed. It indexes synthetic issuance and revocation fixtures for discovery only. This branch adds a registry-only maintenance selector and tests for exact persistent passport keys, fee caps and executable pinning. Signed passport Testnet and real archival recovery evidence remain outstanding.
 
 The Core V2 [challenge exercise](challenges-v2.md#observed-testnet-run) deployed the pinned BLS issuer on Stellar Testnet. A real Atlas16 proof produced a certificate at ledger 6,230,788, and both rounds finalized. The replay round produced no certificate. The [receipt](deployments/bls-challenge-testnet.json) records the live transactions, prepared and charged fees, and the seven simulated denials. The public proof independently verified with py_ecc. The [separate local protocol 30 receipt](deployments/local-bls-challenge-archival-p30.json) records recovery of both rounds, both model commitments, the successful submission and its certificate. The restored rows preserved their original XDR, revocation and replay protection. Renewal succeeded after restoration. The SDKs reject authorization previews that depend on simulated archival restoration.
 

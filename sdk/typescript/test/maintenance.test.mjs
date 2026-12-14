@@ -163,3 +163,71 @@ test("Core V2 restoration requires the pinned executable and preserves the exact
   wrongNetwork.getNetwork = async () => ({ passphrase: Networks.STANDALONE, protocolVersion: "30" });
   await assert.rejects(maintain(wrongNetwork, selected, Networks.STANDALONE, common), /passphrase/);
 });
+
+const passportRaw = {
+  contract: raw.contract, wasm_sha256: raw.wasm_sha256,
+  network: "testnet", exercise: "agent_passport_v1", completed: true,
+  passport: "a1".repeat(32),
+};
+
+test("passport storage selector matches the persistent Passport enum and stays registry-only", () => {
+  const selected = parseMaintenanceReceipt({ ...passportRaw, certificate: raw.certificate, policy: raw.policy });
+  const keys = maintenanceKeys(selected);
+  assert.deepEqual(keys.map(k => k.name), ["wasm", "instance", "passport"]);
+  assert.equal(keys[2].key.value.durability.name, "persistent");
+  assert.deepEqual(scValToNative(keys[2].key.value.key), [
+    "Passport", Uint8Array.from(Buffer.from(passportRaw.passport, "hex")),
+  ]);
+  assert.throws(() => parseMaintenanceReceipt({ ...passportRaw, completed: false }), /completed/);
+  assert.throws(() => parseMaintenanceReceipt({ ...passportRaw, network: "local" }), /Testnet/);
+  assert.throws(() => parseMaintenanceReceipt({ ...passportRaw, passport: "bad" }), /32-byte/);
+});
+
+test("passport maintenance pins the registry and preserves the exact footprint", async () => {
+  const selected = parseMaintenanceReceipt(passportRaw);
+  const common = { source, maxFee: 200 };
+  const missing = fixture({ selected, missing: ["passport"] });
+  assert.equal((await inspectMaintenance(missing, selected)).executable_pinned, true);
+  const restored = await maintain(missing, selected, Networks.TESTNET, { ...common, action: "restore" });
+  assert.deepEqual(restored.entries, ["passport"]);
+  const fp = missing.calls[0].toEnvelope().value.tx.ext.value.resources.footprint;
+  assert.deepEqual(fp.readOnly, []);
+  assert.deepEqual(fp.readWrite.map(k => k.toXDR("base64")), [
+    maintenanceKeys(selected)[2].key.toXDR("base64"),
+  ]);
+  await assert.rejects(maintain(missing, selected, Networks.TESTNET, {
+    ...common, action: "renew", extendTo: 40,
+  }), /before renewing/);
+  const live = fixture({ selected });
+  const renewed = await maintain(live, selected, Networks.TESTNET, { ...common, action: "renew", extendTo: 30 });
+  assert.deepEqual(renewed.entries, ["wasm", "instance", "passport"]);
+  const renewal = live.calls[0].toEnvelope().value.tx.ext.value.resources.footprint;
+  assert.equal(renewal.readOnly.length, 3);
+  assert.equal(renewal.readWrite.length, 0);
+  await assert.rejects(maintain(fixture({ selected, missing: ["instance"] }), selected, Networks.TESTNET, {
+    ...common, action: "restore",
+  }), /Cannot verify the passport registry/);
+  await assert.rejects(maintain(fixture({ selected, wasm: "ff".repeat(32) }), selected, Networks.TESTNET, {
+    ...common, action: "restore",
+  }), /executable differs/);
+  const unknown = await inspectMaintenance(fixture({ selected, ttl: null }), selected);
+  assert.ok(unknown.entries.every(e => e.status === "unavailable"));
+  const wrong = fixture({ selected });
+  wrong.getNetwork = async () => ({ passphrase: Networks.STANDALONE, protocolVersion: "30" });
+  await assert.rejects(maintain(wrong, selected, Networks.STANDALONE, {
+    ...common, action: "restore",
+  }), /passphrase/);
+  await assert.rejects(maintain(missing, selected, Networks.TESTNET, {
+    ...common, maxFee: 176, action: "restore",
+  }), /exceeds cap/);
+});
+
+test("maintenance refuses duplicate or unrelated RPC entries", async () => {
+  const selected = parseMaintenanceReceipt(passportRaw);
+  const api = fixture({ selected });
+  const response = await api.getLedgerEntries();
+  for (const entry of [response.entries[0], { ...response.entries[0], key: maintenanceKeys(receipt)[2].key }]) {
+    api.getLedgerEntries = async () => ({ ...response, entries: [...response.entries, entry] });
+    await assert.rejects(inspectMaintenance(api, selected), /duplicate or unrelated/);
+  }
+});

@@ -72,3 +72,29 @@ Install Stellar Core 30.0.0, Stellar RPC 30.0.1 and a compatible Stellar XDR CLI
 Unit tests cover receipt keys, XDR shape, StrKey checksum, network mismatch, live/near-expiry/unknown/archived fixtures and unsigned planning. When the Stellar CLI is present, tests independently decode and re-encode each LedgerKey. The [local protocol 30 receipt](deployments/local-archival-p30.json) records a genuine issuance at ledger 79, revocation at ledger 80, renewal at ledger 82, archival observed at ledger 114, and restoration at ledger 115. The restored certificate's ledger key and value are byte-for-byte identical, its revoked flag remains true, and its policy continues to deny access. The confirmed restore charged 3,824 stroops and its simulation reported 440 bytes each for disk reads and writes. These fees and estimates refer to the disposable local configuration. A live Testnet read separately confirmed the seven base entries were accessible.
 
 References: [getLedgerEntries](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getLedgerEntries), [Stellar state archival](https://developers.stellar.org/docs/build/guides/archival).
+
+## Agent Passport V1 registry storage (experimental)
+
+The TypeScript maintenance CLI accepts a registry-only selector prepared from
+independently verified deployment and issuance evidence. Use these fields:
+`exercise: "agent_passport_v1"`, `network: "testnet"`, `completed: true`,
+`contract` (passport registry address), `wasm_sha256` (registry WASM digest),
+and `passport` (32-byte passport ID). These fields are selection inputs, not
+proof that a deployment occurred. No signed passport receipt is supplied here.
+
+Use the existing maintenance check, renew and restore commands with the selector.
+The footprint contains registry code, instance and `Storage::Passport(id)`.
+The pinned issuer's certificate, profile and policy are distinct contract entries
+and must be inspected separately. The registry executable must be returned and
+match its pin before a transaction is planned. Unknown TTLs are unavailable.
+Duplicate or unrelated ledger responses are rejected, and the simulated
+footprint and fee cap must match the requested operation. Do not recreate a
+missing credential or infer issuance from a storage selector.
+
+After recovery, compare the original persistent key and value XDR, confirm
+revocation and expiry are unchanged, and repeat a pinned live authorization
+check. Storage renewal does not renew a credential. If the registry instance
+cannot be pinned, investigate with trusted deployment evidence.
+
+The unit tests use synthetic RPC fixtures. A real signed passport Testnet
+lifecycle and a local archival restoration drill remain outstanding (#24).

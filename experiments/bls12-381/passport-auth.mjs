@@ -66,6 +66,12 @@ function feeCap(tx) {
 
 /** Only used by the fixed Testnet synthetic exercise. Never accept external signers. */
 export async function sendWithRoles({ server, payer, draft, operation, roles, omitRoles = false, name, receipt, save }) {
+  if (draft.networkPassphrase !== Networks.TESTNET || draft.source !== payer.publicKey() ||
+      draft.signatures.length || draft.operations.length !== 1 || draft.operations[0].type !== "invokeHostFunction" ||
+      draft.operations[0].source || draft.operations[0].auth?.length ||
+      draft.operations[0].func.toXDR("base64") !== operation.body.value.hostFunction.toXDR("base64")) {
+    throw Error("Unexpected unsigned Testnet draft");
+  }
   assert.equal((await server.getNetwork()).passphrase, Networks.TESTNET);
   const record = successful(await server.simulateTransaction(draft, undefined, "record"), name);
   const signed = await signRecordedRoles(operation, record.result.auth, payer, roles, record.latestLedger);

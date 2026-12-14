@@ -26,7 +26,7 @@ def symbol(name):
 # subject position). The key is the 32-byte identifier the event is about; the
 # subject is a Stellar address topic. Core V2 names are the soroban-sdk 25
 # `#[contractevent]` defaults: the struct name in snake_case
-# (experiments/bls12-381/src/{registry,challenge}.rs, gate/src/lib.rs).
+# (experiments/bls12-381/src/{registry,challenge}.rs, gate/src/lib.rs, passport/src/lib.rs).
 EVENT_PROFILES = {
     "v1": {
         "certified": (3, 1, None),
@@ -46,6 +46,10 @@ EVENT_PROFILES = {
     },
     "gate-v1": {
         "review_accepted": (3, 2, 1),
+    },
+    "passport-v1": {
+        "passport_issued": (3, 1, 2),
+        "passport_revoked": (3, 1, 2),
     },
 }
 SCHEMA = "2"
@@ -344,7 +348,7 @@ def main():
     parser.add_argument("--contract", required=True)
     parser.add_argument("--network", default=TESTNET)
     parser.add_argument("--events", default="v1", choices=sorted(EVENT_PROFILES),
-                        help="event profile of the contract: v1 reference, core-v2 registry/challenges, or gate-v1")
+                        help="event profile of the contract: v1 reference, core-v2 registry/challenges, gate-v1, or passport-v1")
     commands = parser.add_subparsers(dest="command", required=True)
     sync = commands.add_parser("sync")
     sync.add_argument("--rpc", default="https://soroban-testnet.stellar.org")

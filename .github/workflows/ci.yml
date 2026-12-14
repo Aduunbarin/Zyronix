@@ -111,6 +111,8 @@ jobs:
           node --check ../../scripts/test-core-v2-archival.mjs
           bash -n ../../scripts/test-archival-local.sh
       - run: python verify.py ../../tools/verify/fixtures/bls-challenge-testnet/vector.json atlas16-bls12-381-threshold-v1
+      - run: python verify.py ../../tools/verify/fixtures/bls-passport-testnet/first.json atlas16-bls12-381-threshold-v1
+      - run: python verify.py ../../tools/verify/fixtures/bls-passport-testnet/second.json atlas16-bls12-381-threshold-v1
       - run: cargo test --locked -p zyronix-bls-prover
       - run: cargo build --locked -p zyronix-bls-prover
       - run: bash atlas-smoke.sh target/debug/zyronix-bls-prover

@@ -80,7 +80,7 @@ independently verified deployment and issuance evidence. Use these fields:
 `exercise: "agent_passport_v1"`, `network: "testnet"`, `completed: true`,
 `contract` (passport registry address), `wasm_sha256` (registry WASM digest),
 and `passport` (32-byte passport ID). These fields are selection inputs, not
-proof that a deployment occurred. No signed passport receipt is supplied here.
+proof that a deployment occurred. The [signed passport receipt](deployments/agent-passport-testnet.json) selects the first passport. For the second, create a reviewed selector using its exact ID and the same pinned registry fields.
 
 Use the existing maintenance check, renew and restore commands with the selector.
 The footprint contains registry code, instance and `Storage::Passport(id)`.
@@ -96,5 +96,4 @@ revocation and expiry are unchanged, and repeat a pinned live authorization
 check. Storage renewal does not renew a credential. If the registry instance
 cannot be pinned, investigate with trusted deployment evidence.
 
-The unit tests use synthetic RPC fixtures. A real signed passport Testnet
-lifecycle and a local archival restoration drill remain outstanding (#24).
+The unit tests use synthetic RPC fixtures. The signed passport Testnet lifecycle is recorded; a local archival restoration drill remains outstanding (#24).

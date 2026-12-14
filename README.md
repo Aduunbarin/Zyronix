@@ -13,7 +13,7 @@
 
 ## What is Zyronix?
 
-Zyronix enables a developer to prove a precisely defined machine-learning evaluation without publicly revealing the model parameters or benchmark rows. Native Soroban verifiers check Groth16 proofs and issue address-bound certificates. The original BN254 reference is restricted to demonstrations; the isolated Core V2 BLS12-381 implementation has completed a real synthetic Testnet certification and downstream policy exercise. Other Stellar smart contracts can enforce a policy against that certificate at the point of authorization. Experimental Agent Capability Passport V1 contracts, TypeScript/Python SDKs, an unsigned CLI, event discovery and storage maintenance are implemented and locally tested. Signed Testnet lifecycle and archival recovery evidence remain outstanding. Scoped delegation and separately proven inference are development targets.
+Zyronix enables a developer to prove a precisely defined machine-learning evaluation without publicly revealing the model parameters or benchmark rows. Native Soroban verifiers check Groth16 proofs and issue address-bound certificates. The original BN254 reference is restricted to demonstrations; the isolated Core V2 BLS12-381 implementation has completed a real synthetic Testnet certification and downstream policy exercise. Other Stellar smart contracts can enforce a policy against that certificate at the point of authorization. Experimental Agent Capability Passport V1 contracts, TypeScript/Python SDKs, an unsigned CLI, event discovery and storage maintenance are implemented and locally tested. The distinct-role signed Testnet lifecycle is recorded in the [passport receipt](docs/deployments/agent-passport-testnet.json); archival recovery remains outstanding. Scoped delegation and separately proven inference are development targets.
 
 This is infrastructure, not a token, wallet, payment application, AI chatbot, or general-purpose model host. The software includes a local ML toolkit, an actual proving engine, an independently implemented verifier, on-chain registries and certification, cross-contract policy interfaces, developer SDKs, operational tooling, a history API and a browser verification workspace.
 
@@ -57,7 +57,7 @@ The model and benchmark owners register salted commitments. The administrator an
 | Website and explorer | HTML/CSS/TypeScript | Three public pages, developer workspace, local WASM proof generation and reference Testnet inspection |
 | Atlas16 threshold circuit | Rust / Python / Soroban | BLS12-381 threshold proof and admitted-key certification demonstrated on Testnet; sealed challenge lifecycle also demonstrated on Testnet |
 | Core V2 capability consumer | Soroban | Pinned issuer/policy, authorized state-changing action and revocation demonstrated on Testnet |
-| Agent Capability Passport V1 | Soroban / TypeScript / Python | Native and release-WASM tests, SDK/CLI, event discovery and storage planning; live lifecycle and recovery pending |
+| Agent Capability Passport V1 | Soroban / TypeScript / Python | Native and release-WASM tests, SDK/CLI, event discovery and storage planning; signed Testnet issuance and revocation; recovery pending |
 | Post-quantum provenance | Node/OpenSSL ML-DSA-65 | Isolated research experiment; not a protocol trust path |
 | Larger neural models, scoped delegation and bounded inference | Planned | Require new reviewed relations and integration evidence |
 

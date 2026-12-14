@@ -20,7 +20,7 @@ Issuance requires subject, controller and admitted model-owner authorization. Th
 
 A downstream consumer must supply independently expected values, require the actor's Soroban authorization for its own operation, and deny on false, errors, unknown contracts, missing state or archival. Never use indexer data or a historical issuance event to authorize an operation. There is no transferable credential or permission to move funds.
 
-Rotation deliberately uses a new certificate and passport; revoke the old passport separately. No atomic rotation or account recovery is implemented. The subject or controller may revoke. The issuer administrator may revoke the underlying certificate or disable the profile, immediately invalidating the passport at the next live check. Model owners who need to withdraw evaluation approval must coordinate with the issuer administrator. There is no state deletion, automatic renewal or archive/restore procedure yet; archived entries and contract failures are not positive authorizations. Operators must preserve state and restore existing entries before use.
+Rotation deliberately uses a new certificate and passport; revoke the old passport separately. No atomic rotation or account recovery is implemented. The subject or controller may revoke. The issuer administrator may revoke the underlying certificate or disable the profile, immediately invalidating the passport at the next live check. Model owners who need to withdraw evaluation approval must coordinate with the issuer administrator. There is no state deletion or automatic renewal; receipt-selected storage maintenance exists, but the passport archive/restore drill remains outstanding; archived entries and contract failures are not positive authorizations. Operators must preserve state and restore existing entries before use.
 
 ## Reproduce locally
 
@@ -35,12 +35,12 @@ The test generates a fresh genuine synthetic Atlas16 proof, admits the key, cert
 
 ## Outstanding
 
-Issue #24 remains open: independent authorization review, signed Testnet authorization, TTL renewal and archive restoration drills, SDK and integration examples, and fresh live Testnet evidence. No deployment, independent audit, production safety or Mainnet support is claimed. Scope is a credential for a precisely defined evaluation, not a proof of ongoing execution.
+Issue #24 remains open: independent authorization review, TTL renewal and archive restoration drills, and additional integration examples. The signed Testnet lifecycle below is complete. No independent audit, production safety or Mainnet support is claimed. Scope is a credential for a precisely defined evaluation, not a proof of ongoing execution.
 
 
 ## TypeScript SDK (experimental)
 
-Build with `npm ci --ignore-scripts && npm run build` at the repository root. Import `PassportClient` and `passportId` from `dist/sdk/typescript/src/passport.js`. Provide the registry and issuer addresses, both reviewed WASM digests and the immutable policy ID from an independent deployment configuration, not from an untrusted credential. No deployed passport registry is published here.
+Build with `npm ci --ignore-scripts && npm run build` at the repository root. Import `PassportClient` and `passportId` from `dist/sdk/typescript/src/passport.js`. Provide the registry and issuer addresses, both reviewed WASM digests and the immutable policy ID from an independent deployment configuration, not from an untrusted credential. The historical synthetic registry is published in the [receipt](deployments/agent-passport-testnet.json); do not treat it as a production trust anchor.
 
 ```ts
 import { PassportClient, passportId } from "./dist/sdk/typescript/src/passport.js";
@@ -59,7 +59,7 @@ The SDK checks exact Testnet, both pinned live contract instances, immutable iss
 
 `client.issue(expected, certificateId, expiresAt)` and `client.revoke(id, actor)` construct unsigned Soroban operations. They do not check current network state, sign, submit, or gather required authorizations. Check `assertBinding()`, simulate, independently review the complete envelope and acquire all applicable signatures before submitting. The existing single-signer helper is not a substitute for multi-party Soroban authorization. The contract is the authority on expiry and owner authorization.
 
-Run `npm test` for XDR builders, record validation, simulated RPC pinning and denial cases. The TypeScript tests use mocked RPC state. The Rust tests above exercise real proofs and contract integration. A signed live passport deployment and storage recovery drill remain outstanding.
+Run `npm test` for XDR builders, record validation, simulated RPC pinning and denial cases. The TypeScript tests use mocked RPC state. The Rust tests above exercise real proofs and contract integration. Signed Testnet deployment evidence is recorded below; the storage recovery drill remains outstanding.
 
 ## Passport CLI
 
@@ -139,3 +139,16 @@ using the completed registry receipt. The runner is a synthetic integration
 exercise, not a general-purpose signing service. A live completed receipt and
 separate byte-identical archival recovery are required before claiming those
 milestones; automated transport/signature tests alone do not establish them.
+
+## Observed Testnet run
+
+On December 14, 2026, the runner completed at source [5db5467](https://github.com/Zyronix-protocol/Zyronix/commit/5db5467e7924ac52e472d31494bb2f90387fc250), Rust 1.94.0, Stellar protocol 30. Five distinct faucet-funded accounts were used; no operator credentials or real funds were used. The [public receipt](deployments/agent-passport-testnet.json) records 12 successful transactions and seven denied simulations. Both [first](../tools/verify/fixtures/bls-passport-testnet/first.json) and [second](../tools/verify/fixtures/bls-passport-testnet/second.json) proof vectors passed independent Python supplied-key verification. The fixture tests reconstruct the profile, policy, proof context, certificate and passport IDs from XDR and verify the role sets and recorded fee limits.
+
+| Operation | Ledger | Transaction |
+| --- | ---: | --- |
+| First passport issuance | 6244866 | [ac5a2d7](https://stellar.expert/explorer/testnet/tx/ac5a2d7e7d4a7ea8413e44fca00a95b000adbae60a25d764f8daa4074366a47d) |
+| Controller revocation | 6244868 | [28ec179](https://stellar.expert/explorer/testnet/tx/28ec179597b38f44c55aff54cd01ae4c568120dd64c709440a4cddb26f79b7e2) |
+| Second passport issuance | 6244874 | [af30046](https://stellar.expert/explorer/testnet/tx/af300464c2b43f81ae52bea8019ad040ed380ce4572ba9376c6bc2e514fd77fa) |
+| Issuer revocation | 6244876 | [526489f](https://stellar.expert/explorer/testnet/tx/526489fc17f505e7d9b2cede7322b3480b2ce97bd8828b055609762391b3813e) |
+
+Both passports passed live checks before revocation and denied afterward. The second record's local revocation flag remained false; live issuer invalidation denied it nonetheless. Wrong model, invalid expiry, duplicate passport, unrelated revoker and each missing subject/controller/model-owner signature were rejected in simulation. This run does not establish current chain availability, independent setup provenance, atomic downstream authorization, storage recovery or production readiness.

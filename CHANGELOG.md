@@ -2,6 +2,8 @@
 
 ## Unreleased — experimental development
 
+- Recorded the completed distinct-role Agent Passport V1 Testnet lifecycle: 12 successful transactions, two fresh proof-backed passports, seven simulated denials, direct and issuer revocation. Independent Python proof checks and cross-language ID/context regression fixtures run in CI. Archival recovery and independent review remain outstanding.
+
 - Integrated three-page public website and preserved the browser prover, with desktop/mobile runtime checks (#40).
 - Hardened passport TypeScript and Python SDKs, added unsigned fee-capped passport CLI (#41–42), indexed passport issuance/revocation history (#43), and receipt-selected TTL renewal and restoration planning (#44).
 - Added isolated ML-DSA provenance research, crypto-agility documentation and an eighteen-gate readiness matrix (#45). No quantum-safe protocol claim.

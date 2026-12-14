@@ -53,6 +53,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm test
+      - name: Isolated ML-DSA provenance experiment
+        run: node --test experiments/pqc/provenance.test.mjs
       - run: node --test explorer/logic.test.mjs
       - run: npm run explorer:build
       - run: node --test apps/website/site.test.mjs apps/website/workspace.test.mjs

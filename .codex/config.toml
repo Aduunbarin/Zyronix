@@ -1,0 +1,3 @@
+# Project-only official documentation; no credentials or unrelated configuration.
+[mcp_servers.stellar-docs]
+url = "https://developers.stellar.org/mcp"

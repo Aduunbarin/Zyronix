@@ -2,6 +2,8 @@
 
 ## Unreleased — experimental development
 
+- Added offline two-passport storage inventory, independent passport-ID reconstruction, ten deduplicated registry/issuer keys and four maintenance selectors. No live recovery claim.
+
 - Reject noncanonical Python RPC XDR and ambiguous multi-result simulations before authorization reads.
 - Add reproducible Chromium/axe checks for public navigation, responsive layout and real browser proof export/re-import, wired into CI.
 

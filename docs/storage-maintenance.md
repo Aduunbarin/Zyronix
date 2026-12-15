@@ -97,3 +97,25 @@ check. Storage renewal does not renew a credential. If the registry instance
 cannot be pinned, investigate with trusted deployment evidence.
 
 The unit tests use synthetic RPC fixtures. The signed passport Testnet lifecycle is recorded; a local archival restoration drill remains outstanding (#24).
+
+### Offline two-passport storage inventory
+
+The signed synthetic Passport V1 receipt contains two passports plus a shared issuer
+profile and policy. The standard-library planner independently reconstructs both
+passport IDs and emits ten distinct LedgerKey XDR values, separated into registry
+and issuer groups. Four individual selectors are compatible with the TypeScript
+maintenance CLI. It never contacts RPC, reads secrets, or prepares or submits a
+transaction. It only checks internal receipt consistency, not actual deployment,
+proof validity, TTL or authorization. Authenticate both contract pins independently.
+
+```sh
+python3 scripts/passport_storage_inventory.py docs/deployments/agent-passport-testnet.json
+python3 scripts/passport_storage_inventory.py docs/deployments/agent-passport-testnet.json --select registry-second > /tmp/passport-second-selector.json
+node dist/cli/main.js maintenance check /tmp/passport-second-selector.json
+```
+
+Use a new output path for each selector. The corresponding `issuer-first` and
+`issuer-second` selectors include the shared profile, policy and each certificate.
+Do not restore or renew the issuer using a registry selector. Review each exact
+footprint and fee estimate. The offline inventory is preparation for the separate
+local archival drill, not evidence that recovery or renewal occurred.

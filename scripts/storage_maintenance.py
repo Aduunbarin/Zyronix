@@ -39,7 +39,7 @@ def strkey(value, version):
 
 def storage_key(kind, identifier):
     """Soroban contracttype enum Key::<Variant>(BytesN<32>) as a two-item SCVec."""
-    if kind not in KINDS:
+    if kind not in (*KINDS, "passport"):
         raise ValueError("Unknown persistent key kind")
     name = kind.capitalize().encode("ascii")
     return uint(16, 1, 2, 15, len(name)) + name + b"\0" * (-len(name) % 4) + uint(13, 32) + bytes32(identifier)

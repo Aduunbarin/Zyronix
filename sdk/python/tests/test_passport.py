@@ -1,4 +1,5 @@
 import unittest
+import base64
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -161,7 +162,7 @@ class PassportTests(unittest.TestCase):
 
     def test_instance_key_and_lifetime(self):
         def response(keys, *, ttl=150, latest=110, wasm=TRUST.registry_wasm, missing=False,
-                     alternate_contract=None, duplicate=False):
+                     alternate_contract=None, duplicate=False, trailing=False):
             key = keys[0]
             d = key.contract_data
             instance = xdr.SCContractInstance(
@@ -171,7 +172,10 @@ class PassportTests(unittest.TestCase):
             address = scval.to_address(alternate_contract).address if alternate_contract else d.contract
             entry = xdr.ContractDataEntry(xdr.ExtensionPoint(0), address, d.key, d.durability, value)
             data = xdr.LedgerEntryData(xdr.LedgerEntryType.CONTRACT_DATA, contract_data=entry)
-            result = SimpleNamespace(key=key.to_xdr(), xdr=data.to_xdr(), live_until_ledger=ttl)
+            encoded = data.to_xdr()
+            if trailing:
+                encoded = base64.b64encode(base64.b64decode(encoded) + bytes(4)).decode()
+            result = SimpleNamespace(key=key.to_xdr(), xdr=encoded, live_until_ledger=ttl)
             entries = [] if missing else [result] * (2 if duplicate else 1)
             return SimpleNamespace(latest_ledger=latest, entries=entries)
         server = SimpleNamespace(get_ledger_entries=response)
@@ -180,7 +184,7 @@ class PassportTests(unittest.TestCase):
         assert_instance(server, TRUST.registry, TRUST.registry_wasm)
         for options in [dict(ttl=109), dict(ttl=None), dict(ttl=True), dict(ttl=2**32),
                         dict(wasm="ff" * 32), dict(missing=True), dict(duplicate=True),
-                        dict(alternate_contract=contract(5))]:
+                        dict(alternate_contract=contract(5)), dict(trailing=True)]:
             server.get_ledger_entries=lambda keys, opts=options: response(keys, **opts)
             with self.subTest(options=options), self.assertRaises(RuntimeError):
                 assert_instance(server, TRUST.registry, TRUST.registry_wasm)

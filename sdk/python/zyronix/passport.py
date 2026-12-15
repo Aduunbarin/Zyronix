@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 from stellar_sdk import Account, Address, Network, StrKey, scval, xdr
-from . import ZyronixClient, TESTNET_RPC
+from . import ZyronixClient, TESTNET_RPC, _canonical_xdr
 from .artifacts import BLS_FR, hex_value
 from .bls import ident, field, u32
 
@@ -137,7 +137,7 @@ def assert_instance(server, contract, wasm):
     ttl = entry.live_until_ledger
     if type(ttl) is not int or not latest <= ttl <= 0xffffffff:
         raise RuntimeError("Pinned contract instance archived or invalid lifetime")
-    data = xdr.LedgerEntryData.from_xdr(entry.xdr)
+    data = _canonical_xdr(xdr.LedgerEntryData, entry.xdr)
     if data.type != xdr.LedgerEntryType.CONTRACT_DATA or data.contract_data is None:
         raise RuntimeError("Invalid contract instance response")
     d = data.contract_data

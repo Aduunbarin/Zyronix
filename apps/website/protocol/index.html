@@ -87,6 +87,18 @@
           <p>Queries the pinned issuer’s live state against a policy and independently expected subject. The consuming application must deny when the issuer returns false, state is archived, or the check fails. Follow the <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/core-v2-integration.md">Core V2 integration guide</a>.</p>
         </details>
         <details>
+          <summary>BLS12-381, Groth16 and setup trust</summary>
+          <p>Core V2 checks Groth16 proofs with Stellar's native BLS12-381 pairing operations. Each relation needs its own verification key and reviewed setup provenance. A mathematically valid supplied-key proof does not establish that its circuit or setup is trustworthy. The current setup is experimental and has not completed an independently reviewed ceremony.</p>
+        </details>
+        <details>
+          <summary>Model-bound agent passports</summary>
+          <p>The experimental passport contract binds a subject and controller to a specific model, benchmark and live certificate policy. Issuance requires subject, controller and model-owner authorization. Native and release-WASM tests exist; the signed passport Testnet lifecycle and archival recovery remain outstanding. A passport is neither a runtime inference proof nor a delegation grant.</p>
+        </details>
+        <details>
+          <summary>Cryptographic migration and post-quantum research</summary>
+          <p>BLS12-381, Groth16 and conventional Stellar account signatures are not post-quantum secure. Zyronix is investigating explicit versioned cryptographic suites and isolated standardized provenance signatures. A post-quantum signature on a release does not make its proofs quantum-resistant. No quantum-safe on-chain proof or account layer is implemented.</p>
+        </details>
+        <details>
           <summary>Private and public data</summary>
           <p>The prover has access to the model, benchmark rows and salts. Public data includes commitments, the proof, the subject and the metric. The four-row reference reports the exact score. Atlas16 proves a public minimum and keeps the exact count private. Read the <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/privacy.md">privacy and threat model</a>.</p>
         </details>

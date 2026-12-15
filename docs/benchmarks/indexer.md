@@ -41,3 +41,33 @@ The source was based on `8612eca5f35dd78078a801b5d1dda30d136bdaaf`, with benchma
 | Key with the last certification and its revocation | 2 | 4.95 / 6.84 ms | 47.35 / 53.87 ms |
 
 The deepest cursor and selective key queries took longer as the local fixture grew. These measurements establish one synthetic baseline for the checked-in indexer and database configuration. Indexed history provides discovery under the [indexer's trust and continuity limits](../../services/indexer/README.md).
+
+## Indexed seeks — measured 2026-12-15
+
+Commit `463ebc6` replaces optional `OR` predicates with parameterized predicates
+for the active filters. It adds `(certificate,id)` on writable database open and
+removes the old `(certificate,ledger,id)` index in the same migration transaction.
+Event rows, metadata, checkpoint and schema version are preserved. Read-only old
+databases remain readable; run the writer to install the improved index.
+
+The same capped commands above were rerun on LAUGHTER at integrated revision
+`d05a6bf` with Python 3.14.8/SQLite 3.51.2 and the same tmpfs configuration. A Rust
+build was also running, so this is a practical observation, not a controlled claim
+that ingestion improved. Each workload still checks duplicate prevention,
+transaction rollback, restart continuity and returned history content.
+
+| Metric | 10,000 events | 100,000 events |
+| --- | ---: | ---: |
+| Successful sync time | 1.733 s | 18.490 s |
+| Full command wall time | 2.12 s | 18.97 s |
+| Peak RSS | 29,592 KiB | 29,520 KiB |
+| Final database bytes | 9,437,184 | 94,482,432 |
+| First page p50 / p95 | 2.04 / 2.19 ms | 3.13 / 4.00 ms |
+| Last cursor page p50 / p95 | 1.08 / 1.96 ms | 3.19 / 3.91 ms |
+| Two-row key lookup p50 / p95 | 0.15 / 0.16 ms | 2.15 / 2.58 ms |
+
+At 100,000 events, the observed tail cursor p95 decreased from 27.44 to 3.91 ms
+and selective key p95 from 53.87 to 2.58 ms. Ingestion was slightly slower in this
+run. No timing threshold is imposed on heterogeneous CI machines. Migration and
+combined-filter regression tests protect behavior; broader concurrent HTTP and
+million-event workloads remain unmeasured.

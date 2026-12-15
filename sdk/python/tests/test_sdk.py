@@ -1,4 +1,5 @@
 import unittest
+import base64
 from types import SimpleNamespace
 
 from stellar_sdk import Account, StrKey, scval, xdr
@@ -76,6 +77,29 @@ class WireFormatTest(unittest.TestCase):
 
         client.read = read
         self.assertTrue(client.satisfies_version("11" * 32, 7, "22" * 32, source))
+
+    def test_reads_reject_normalized_boolean_trailing_data_and_ambiguous_results(self):
+        client = ZyronixClient(StrKey.encode_contract(bytes(32)), StrKey.encode_ed25519_public_key(bytes(32)))
+        number = xdr.Uint32(0)
+        resources = xdr.SorobanResources(xdr.LedgerFootprint([], []), number, number, number)
+        data = xdr.SorobanTransactionData(xdr.SorobanTransactionDataExt(0), resources, xdr.Int64(0)).to_xdr()
+        valid = scval.to_bool(True).to_xdr()
+
+        def response(value=valid, transaction_data=data, count=1):
+            return SimpleNamespace(error=None, restore_preamble=None, transaction_data=transaction_data,
+                                   results=[SimpleNamespace(xdr=value)] * count)
+
+        client.server.simulate_transaction = lambda _: response()
+        self.assertTrue(client.read("satisfies"))
+        # SDK 17 normalizes the invalid XDR bool 2 into Python True; it must never authorize.
+        malformed = base64.b64encode(bytes.fromhex("0000000000000002")).decode()
+        trailing = base64.b64encode(base64.b64decode(valid) + bytes(4)).decode()
+        bad_data = base64.b64encode(base64.b64decode(data) + bytes(4)).decode()
+        for options in ({"value": malformed}, {"value": trailing}, {"value": valid + "\n"},
+                        {"transaction_data": bad_data}, {"count": 0}, {"count": 2}):
+            client.server.simulate_transaction = lambda _, opts=options: response(**opts)
+            with self.subTest(options=options), self.assertRaises(RuntimeError):
+                client.read("satisfies")
 
 
 if __name__ == "__main__":

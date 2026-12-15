@@ -73,6 +73,17 @@ def _public(value: Any) -> Any:
     return value
 
 
+def _canonical_xdr(kind, encoded):
+    """Reject parser-normalized Boolean values, trailing data and noncanonical base64."""
+    try:
+        value = kind.from_xdr(encoded)
+        if value.to_xdr() != encoded:
+            raise ValueError("noncanonical encoding")
+        return value
+    except Exception as error:
+        raise RuntimeError("Stellar RPC returned invalid or noncanonical XDR") from error
+
+
 class ZyronixClient:
     def __init__(
         self,
@@ -105,12 +116,12 @@ class ZyronixClient:
             raise RuntimeError("ledger entries require restoration")
         if not simulation.transaction_data:
             raise RuntimeError("Stellar RPC returned no simulation transaction data")
-        extension = xdr.SorobanTransactionData.from_xdr(simulation.transaction_data).ext
+        extension = _canonical_xdr(xdr.SorobanTransactionData, simulation.transaction_data).ext
         if extension.resource_ext and extension.resource_ext.archived_soroban_entries:
             raise RuntimeError("ledger entries require restoration")
-        if not simulation.results:
-            raise RuntimeError("Stellar RPC returned no simulation result")
-        return xdr.SCVal.from_xdr(simulation.results[0].xdr)
+        if not simulation.results or len(simulation.results) != 1:
+            raise RuntimeError("Stellar RPC must return exactly one simulation result")
+        return _canonical_xdr(xdr.SCVal, simulation.results[0].xdr)
 
     def context(self, profile: str, subject: str, nonce: str) -> str:
         return f"{self.read('context', identifier(profile), scval.to_address(subject), identifier(nonce)):064x}"

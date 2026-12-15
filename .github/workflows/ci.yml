@@ -61,6 +61,18 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: npm run site:build
       - run: node --test apps/website/studio.test.mjs
+      - name: Install pinned Chromium for browser regression checks
+        run: npx playwright install chromium --only-shell
+      - name: Browser, accessibility and real WASM proof checks
+        run: |
+          python3 -m http.server 3014 --bind 127.0.0.1 --directory dist/site &
+          browser_server_pid=$!
+          trap 'kill "$browser_server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3014/ >/dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:browser
       - run: node dist/cli/main.js --help
       - run: node dist/cli/main.js maintenance --help
       - run: npm audit --audit-level=high

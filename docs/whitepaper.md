@@ -1,5 +1,10 @@
 # Zyronix Protocol technical whitepaper
 
+This document specifies the original BN254 synthetic reference relation. For the
+separately versioned BLS12-381 Core V2 path, use [Core V2 integration](core-v2-integration.md),
+[Atlas16](atlas.md), [Veil metrics](veil-metrics.md) and [agent passports](agent-passports-v1.md).
+Their keys, relation domains and contract interfaces are not interchangeable.
+
 ## Abstract
 
 Zyronix binds a private model evaluation to public, versioned commitments and verifies the result in a Soroban contract using Groth16 over BN254. It records the number of correct predictions as an address-bound certificate. Application contracts can enforce profile, score, revocation and freshness rules directly against ledger state. The reference circuit evaluates four private binary classification examples with a small integer model.

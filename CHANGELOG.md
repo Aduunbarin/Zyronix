@@ -2,6 +2,10 @@
 
 ## Unreleased — experimental development
 
+- Reject noncanonical Python RPC XDR and ambiguous multi-result simulations before authorization reads.
+- Add reproducible Chromium/axe checks for public navigation, responsive layout and real browser proof export/re-import, wired into CI.
+
+
 - Recorded the completed distinct-role Agent Passport V1 Testnet lifecycle: 12 successful transactions, two fresh proof-backed passports, seven simulated denials, direct and issuer revocation. Independent Python proof checks and cross-language ID/context regression fixtures run in CI. Archival recovery and independent review remain outstanding.
 
 - Integrated three-page public website and preserved the browser prover, with desktop/mobile runtime checks (#40).

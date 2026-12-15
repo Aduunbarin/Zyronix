@@ -45,3 +45,29 @@ The Core V2 view publishes the historical BLS Testnet receipt and genuine Atlas1
 ## Atlas challenge evidence timeline
 
 The Core V2 view also displays five ordered transactions from the committed synthetic challenge receipt, with source revision, issuer, round, certificate, and minimum metric. The UI checks receipt shape, identity field agreement, ledger windows and transaction identifier format before displaying links. Independent proof verification and live authorization are separate checks. Invalid or missing artifacts produce an unavailable state. The responsive timeline animates briefly when the browser allows motion. Run `node --test apps/website/site.test.mjs` for the fixture and negative tests. Issue #27 tracks automated browser and accessibility coverage.
+# Reproduce browser checks
+
+From the repository root, install optional browser tools into the ignored build
+directory. Playwright 1.61.1 and axe-core 4.11.1 are pinned development dependencies; no global
+installation or system package changes are required.
+
+```sh
+npm ci --ignore-scripts
+PLAYWRIGHT_BROWSERS_PATH=dist/browser-tools/browsers npx playwright install chromium --only-shell
+npm run site:build
+python3 -m http.server 3014 --bind 127.0.0.1 --directory dist/site
+```
+
+With that server running, in a second terminal:
+
+```sh
+PLAYWRIGHT_BROWSERS_PATH=dist/browser-tools/browsers npm run test:browser
+```
+
+The first script checks keyboard navigation, native disclosure, receipt links,
+nine viewport widths, reduced motion, unavailable receipts and JavaScript-disabled
+public pages, plus automated axe WCAG A/AA checks at desktop/mobile widths. It writes screenshots to `dist/browser-review`. The second generates
+a genuine synthetic browser proof, verifies locally, exports only the public
+package, re-imports it and checks that page requests stay local. Both require a
+loopback server; neither connects a wallet, signs or submits transactions. These
+checks do not establish complete WCAG conformance or an independent privacy audit.

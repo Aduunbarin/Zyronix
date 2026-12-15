@@ -37,6 +37,7 @@ interface Receipt {
   policyHead: boolean;
   policyVersions: number[];
   challenge?: ChallengeStorage;
+  passport?: string;
 }
 
 interface LedgerItem {
@@ -86,6 +87,19 @@ export function parseMaintenanceReceipt(input: unknown): Receipt {
         profile: hexField(fields.profile, "profile"),
         certificate: hexField(fields.certificate, "certificate"),
       },
+    };
+  }
+
+  if (fields.exercise === "agent_passport_v1") {
+    if (fields.network !== "testnet" || fields.completed !== true) {
+      throw new Error("Passport storage requires a completed Testnet exercise");
+    }
+    // Registry-only footprint. The issuer's certificate/profile/policy are
+    // separate contract entries, never guessed from the registry selector.
+    return {
+      contract, network: "testnet", wasm_sha256: hexField(fields.wasm_sha256, "wasm_sha256"),
+      artifacts: {}, policyHead: false, policyVersions: [],
+      passport: hexField(fields.passport, "passport"),
     };
   }
 
@@ -156,6 +170,10 @@ export function maintenanceKeys(receipt: Receipt): LedgerItem[] {
     })) },
     { name: "instance", key: data(xdr.ScVal.scvLedgerKeyContractInstance()) },
   ];
+  if (receipt.passport) {
+    keys.push({ name: "passport", key: tagged("Passport", id(receipt.passport)) });
+    return keys;
+  }
   if (receipt.challenge) {
     const { round, replayRound, subject, profile, certificate } = receipt.challenge;
     const account = Address.fromString(subject).toScVal();
@@ -188,7 +206,11 @@ export async function inspectMaintenance(server: Pick<MaintenanceRpc, "getLedger
   const keys = maintenanceKeys(receipt);
   const ledger = await server.getLedgerEntries(...keys.map(({ key }) => key));
   if (!isPositiveU32(ledger.latestLedger)) throw new Error("RPC returned an invalid ledger number");
+  const requestedKeys = new Set(keys.map(({ key }) => key.toXDR("base64")));
   const entries = new Map(ledger.entries.map((entry) => [entry.key.toXDR("base64"), entry]));
+  if (entries.size !== ledger.entries.length || [...entries.keys()].some(key => !requestedKeys.has(key))) {
+    throw new Error("RPC returned duplicate or unrelated ledger entries");
+  }
   let executablePinned = false;
   const statuses: EntryStatus[] = keys.map(({ name, key }) => {
     const key_xdr = key.toXDR("base64");
@@ -206,14 +228,14 @@ export async function inspectMaintenance(server: Pick<MaintenanceRpc, "getLedger
     if (ttl !== null && ttl !== 0 && !isPositiveU32(ttl)) throw new Error("RPC returned an invalid entry TTL");
     return {
       name, key_xdr,
-      status: entry && (ttl === null ? !receipt.challenge : ttl >= ledger.latestLedger) ? "live" : "unavailable",
+      status: entry && (ttl === null ? !(receipt.challenge || receipt.passport) : ttl >= ledger.latestLedger) ? "live" : "unavailable",
       live_until_ledger: ttl,
       ledgers_remaining: ttl === null ? null : Math.max(0, ttl - ledger.latestLedger),
     };
   });
   return {
     contract: receipt.contract, latest_ledger: ledger.latestLedger, entries: statuses,
-    ...(receipt.challenge ? { executable_pinned: executablePinned } : {}),
+    ...((receipt.challenge || receipt.passport) ? { executable_pinned: executablePinned } : {}),
   };
 }
 
@@ -231,7 +253,7 @@ export async function maintain(
   options: { action: "renew" | "restore"; extendTo?: number; maxFee: number; rentBuffer?: number; source: string; signer?: Keypair },
 ) {
   const network = await server.getNetwork();
-  if (network.passphrase !== passphrase || (receipt.challenge && passphrase !== Networks.TESTNET)) {
+  if (network.passphrase !== passphrase || ((receipt.challenge || receipt.passport) && passphrase !== Networks.TESTNET)) {
     throw new Error("RPC network passphrase does not match the receipt");
   }
   if (Number(network.protocolVersion) < 25 || !Number.isInteger(Number(network.protocolVersion))) {
@@ -252,6 +274,9 @@ export async function maintain(
   const before = await inspectMaintenance(server, receipt);
   if (receipt.challenge && !before.executable_pinned) {
     throw new Error("Cannot verify the challenge issuer executable against the deployment receipt");
+  }
+  if (receipt.passport && !before.executable_pinned) {
+    throw new Error("Cannot verify the passport registry executable against the deployment receipt");
   }
   const unavailable = before.entries.filter((entry) => entry.status === "unavailable");
   const { action, extendTo, maxFee, rentBuffer, source, signer } = options;

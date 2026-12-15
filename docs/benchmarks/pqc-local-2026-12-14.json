@@ -1,9 +1,9 @@
 {
   "schema": "zyronix-pqc-measurement-v1",
   "experimental": true,
-  "commit": "b3c020ee30c4b64d065640f16ca537744d115d7e",
-  "worktreeDirty": true,
-  "measuredAt": "2026-12-14T09:47:51.250Z",
+  "commit": "9e247e603582cba2092ea0096d7933d038494ba6",
+  "worktreeDirty": false,
+  "measuredAt": "2026-12-14T11:07:39.793Z",
   "node": "v26.8.1",
   "openssl": "3.5.7",
   "os": "linux 7.2.13-200.fc44.x86_64",
@@ -13,22 +13,22 @@
   "algorithm": "ml-dsa-65",
   "iterations": 20,
   "manifestBytes": 105,
-  "keygenMs": 1.634681999999998,
+  "keygenMs": 0.8737229999999983,
   "publicKeySpkiBytes": 1974,
   "signatureBytes": 3309,
   "envelopeJsonBytes": 4659,
   "milliseconds": {
     "sign": {
-      "min": 0.9176680000000061,
-      "median": 2.095198999999994,
-      "max": 9.721558000000002
+      "min": 0.4318099999999987,
+      "median": 1.2152999999999992,
+      "max": 2.8872849999999985
     },
     "verify": {
-      "min": 0.5824960000000061,
-      "median": 0.6777739999999994,
-      "max": 1.1661950000000019
+      "min": 0.2645199999999903,
+      "median": 0.340131999999997,
+      "max": 0.6966070000000002
     }
   },
-  "processPeakRssKiB": 57780,
+  "processPeakRssKiB": 57932,
   "limitations": "Single process, synthetic payload, includes wrapper overhead, no warmup exclusion. Same OpenSSL provider signs and verifies; not independent implementation verification. No Soroban execution, no audit or FIPS module validation claim. Keys remain in process memory and are not exported."
 }

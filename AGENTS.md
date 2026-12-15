@@ -2,7 +2,7 @@
 
 Zyronix is Stellar-native zero-knowledge ML verification infrastructure, not a payment or token project. Private intelligence. Public proof.
 
-- Work from main and preserve existing work. Use scoped commits; integrate verified changes into main when permitted. Never force-push or bypass checks.
+- Maintainer-directed ChatGPT development uses direct, scoped commits to `main` (2026-12-14). Do not create a new branch or pull request for this workflow unless the maintainer explicitly requests one. Fetch the current head, preserve concurrent work, validate changes locally, then fast-forward through the connected GitHub integration using the expected head. Honor all repository protections; never force-push or bypass checks. Verify CI after each commit and stop on a regression. Contributor PRs remain supported.
 - Read PRODUCT.md, ROADMAP.md, docs/architecture.md, docs/whitepaper.md and SECURITY.md before changing protocol semantics.
 - Preserve native Soroban BN254 verification and exact public input ordering. New circuits require an explicit relation, range constraints, independent test vectors and adversarial tests. Never substitute mocks for cryptographic verification.
 - Bind proof statements to the network, verifier, profile, subject and nonce. Fail closed on authorization and policy errors.
@@ -26,4 +26,4 @@ Zyronix is Stellar-native zero-knowledge ML verification infrastructure, not a p
 
 - Core V2 has an experimental admitted-key registry and pinned capability consumer. Read docs/bls-testnet.md, docs/challenges-v2.md and docs/capability-gate.md. The historic deployed issuer predates the exact-Testnet challenge guard. Never treat development setup digests as reviewed ceremony attestations. Keep the v1 and v2 ABI/relations distinct.
 
-- Use the labeled contributor backlog in README.md and CONTRIBUTING.md. Reconcile existing issues and PRs before opening new ones, keep acceptance criteria measurable and link partial work with Refs rather than automatic closure. Do not inflate contributor statistics.
+- Use the labeled contributor backlog in README.md and CONTRIBUTING.md. Reconcile existing issues and PRs before beginning work, keep acceptance criteria measurable and link partial work with Refs rather than automatic closure. Do not inflate contributor statistics.

@@ -2,11 +2,12 @@
 
 ## Unreleased — experimental development
 
-- Added pinned Agent Passport TypeScript/Python SDKs and unsigned, fee-capped CLI commands with strict XDR and ledger identity checks.
-- Added public Protocol and Solutions pages and a responsive historical challenge timeline while preserving the browser proof workspace.
-- Added reproducible synthetic SQLite ingestion/recovery/read benchmarks.
-- Added an isolated ML-DSA provenance experiment, cryptographic inventory, agility ADR and evidence-based Mainnet gates. These do not establish post-quantum or production security.
+- Recorded the completed distinct-role Agent Passport V1 Testnet lifecycle: 12 successful transactions, two fresh proof-backed passports, seven simulated denials, direct and issuer revocation. Independent Python proof checks and cross-language ID/context regression fixtures run in CI. Archival recovery and independent review remain outstanding.
 
+- Integrated three-page public website and preserved the browser prover, with desktop/mobile runtime checks (#40).
+- Hardened passport TypeScript and Python SDKs, added unsigned fee-capped passport CLI (#41–42), indexed passport issuance/revocation history (#43), and receipt-selected TTL renewal and restoration planning (#44).
+- Added isolated ML-DSA provenance research, crypto-agility documentation and an eighteen-gate readiness matrix (#45). No quantum-safe protocol claim.
+- Added indexed keyset history queries, restart/rollback checks and measured 10,000/100,000-event synthetic workloads (#46).
 
 - Added versioned indexer event profiles (`v1`, `core-v2`, `gate-v1`) with exact topic validation, decoded subject addresses, schema-1 to schema-2 migration, subject/key/kind API filters, `/v1/health` and `/v1/openapi.json`. Indexed data remains non-authoritative.
 
@@ -24,7 +25,7 @@
 
 - Added an unsigned Core V2 release manifest, a CycloneDX lockfile inventory, and CI byte ceilings for the issuer and gate WASM.
 
-- Added experimental Atlas16 threshold proof, 16-row witness preparation, independent verifier relation mode and cross-relation key rejection; no Atlas on-chain certificate deployment.
+- Added experimental Atlas16 threshold proof, 16-row witness preparation, independent verifier relation mode and cross-relation key rejection; original reference relation not deployed; separate BLS Core V2 Testnet certification recorded later.
 
 - Added experimental Core V2 capability passports with distinct subject, controller and model-owner authorization requirements and live certificate policy checks.
 - Added strict CSV-based integer ML training and private witness preparation with local metrics.

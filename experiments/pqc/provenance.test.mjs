@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateKeyPairSync, sign } from "node:crypto";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { ALGORITHM, SCHEMA, signManifest, verifyManifest } from "./provenance.mjs";
 
 const key = generateKeyPairSync(ALGORITHM);
@@ -37,4 +37,14 @@ test("bounds, malformed envelopes and wrong key types fail closed", () => {
   const ed = generateKeyPairSync("ed25519");
   assert.throws(() => signManifest(manifest, ed.privateKey));
   assert.equal(verifyManifest(manifest, envelope, ed.publicKey), false);
+});
+
+test("recomputed digest does not turn a changed manifest into a valid signature", () => {
+  const changed = Buffer.from(manifest);
+  changed[0] ^= 1;
+  const substituted = { ...envelope, manifestSha256: createHash("sha256").update(changed).digest("hex") };
+  assert.equal(verifyManifest(changed, substituted, key.publicKey), false);
+  const signature = Buffer.from(envelope.signature, "base64");
+  signature[0] ^= 1;
+  assert.equal(verifyManifest(manifest, { ...envelope, signature: signature.toString("base64") }, key.publicKey), false);
 });

@@ -42,6 +42,39 @@ The source was based on `8612eca5f35dd78078a801b5d1dda30d136bdaaf`, with benchma
 
 The deepest cursor and selective key queries took longer as the local fixture grew. These measurements establish one synthetic baseline for the checked-in indexer and database configuration. Indexed history provides discovery under the [indexer's trust and continuity limits](../../services/indexer/README.md).
 
+## Optimized follow-up on LAUGHTER — 2026-12-14 UTC
+
+The keyset-query implementation replaces optional OR predicates with fixed SQL
+fragments and bound values; composite indexes support certificate/id and
+subject/id seeks. The exact local test revision was
+`e07f4e76437c7b90d2657076baa83488338c2b60` (including the passport event profile).
+All 53 indexer tests passed. The same benchmark commands above ran sequentially
+on logical CPU 2 with Python 3.14.8, SQLite 3.51.2, DELETE journal and FULL
+synchronous. These are separate single runs, not a controlled statistical
+comparison or live RPC capacity test.
+
+| Metric | 10,000 events | 100,000 events |
+| --- | ---: | ---: |
+| Successful sync time | 1.742 s | 8.502 s |
+| Unique events per second | 5,740 | 11,762 |
+| Duplicate events replayed | 40 | 400 |
+| Final checkpoint | 1,999 | 10,999 |
+| Final database bytes | 9,437,184 | 94,482,432 |
+| Full command wall time | 2.12 s | 9.09 s |
+| Peak RSS | 29,884 KiB | 29,876 KiB |
+
+| History query | 10,000 p50 / p95 | 100,000 p50 / p95 |
+| --- | ---: | ---: |
+| First page | 1.009 / 1.140 ms | 1.717 / 2.370 ms |
+| Last page with event-ID cursor | 1.019 / 1.114 ms | 1.760 / 2.124 ms |
+| Selective key lookup | 0.153 / 0.175 ms | 1.146 / 1.496 ms |
+
+The 100,000-row selective lookup median was approximately 41 times lower than
+the historical run; deep pagination was approximately 9.5 times lower. The
+10,000-event ingestion run was slower, and different process load/caching may
+influence the comparison. These measurements do not imply equivalent HTTP
+throughput, public Stellar ingestion throughput or production concurrency.
+
 ## Indexed seeks — measured 2026-12-15
 
 Commit `463ebc6` replaces optional `OR` predicates with parameterized predicates

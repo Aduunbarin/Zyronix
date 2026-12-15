@@ -7,13 +7,13 @@
 [![CI](https://github.com/Zyronix-protocol/Zyronix/actions/workflows/ci.yml/badge.svg)](https://github.com/Zyronix-protocol/Zyronix/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-FCA311.svg)](LICENSE)
 
-[Documentation](docs/README.md) · [Mainnet gates](docs/security/mainnet-readiness.md) · [Product](PRODUCT.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Documentation](docs/README.md) · [Product](PRODUCT.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Mainnet readiness](docs/security/mainnet-readiness.md)
 
 > The BN254 verifier is for synthetic demonstrations on Testnet or a local network. See the [security advisory and scope](SECURITY.md#bn254-demonstrations).
 
 ## What is Zyronix?
 
-Zyronix enables a developer to prove a precisely defined machine-learning evaluation without publicly revealing the model parameters or benchmark rows. Native Soroban verifiers check Groth16 proofs and issue address-bound certificates. The original BN254 reference is restricted to demonstrations; the isolated Core V2 BLS12-381 implementation has completed a real synthetic Testnet certification and downstream policy exercise. Other Stellar smart contracts can enforce a policy against that certificate at the point of authorization. A separate Testnet-only model-bound Agent Passport contract has native and release-WASM tests, with TypeScript/Python clients and unsigned CLI preparation. Signed passport Testnet and recovery evidence remain outstanding. Scoped delegation and separately proven runtime inference remain development targets.
+Zyronix enables a developer to prove a precisely defined machine-learning evaluation without publicly revealing the model parameters or benchmark rows. Native Soroban verifiers check Groth16 proofs and issue address-bound certificates. The original BN254 reference is restricted to demonstrations; the isolated Core V2 BLS12-381 implementation has completed a real synthetic Testnet certification and downstream policy exercise. Other Stellar smart contracts can enforce a policy against that certificate at the point of authorization. Experimental Agent Capability Passport V1 contracts, TypeScript/Python SDKs, an unsigned CLI, event discovery and storage maintenance are implemented and locally tested. The distinct-role signed Testnet lifecycle is recorded in the [passport receipt](docs/deployments/agent-passport-testnet.json); archival recovery remains outstanding. Scoped delegation and separately proven inference are development targets.
 
 This is infrastructure, not a token, wallet, payment application, AI chatbot, or general-purpose model host. The software includes a local ML toolkit, an actual proving engine, an independently implemented verifier, on-chain registries and certification, cross-contract policy interfaces, developer SDKs, operational tooling, a history API and a browser verification workspace.
 
@@ -51,14 +51,15 @@ The model and benchmark owners register salted commitments. The administrator an
 | Verifier and registries | Soroban | Native verification, model/benchmark/profile registration |
 | Certification and policies | Soroban | Subject-bound certificate, revocation, versioned rules and administrator rotation |
 | Developer SDKs | Rust, TypeScript, Python | Typed contract interfaces, reads and unsigned writes |
-| CLI | TypeScript | Deploy, certify, manage registries and policies, and simulate storage maintenance |
-| History indexer/API | Python + SQLite | Checkpointed Certified/Revoked ingestion; read-only API |
+| CLI | TypeScript | Deploy, certify, manage registries and policies, inspect passports, construct unsigned passport transactions, and simulate storage maintenance |
+| History indexer/API | Python + SQLite | Versioned certificate/challenge/passport event discovery, checkpointed ingestion and indexed read-only history |
 | Storage maintenance | Python and TypeScript | TTL inspection, unsigned planning and fee-capped renewal/restore |
-| Website and explorer | HTML/CSS/TypeScript | Local static builds, reference Testnet inspection |
-| Atlas16 threshold circuit | Rust / Python / Soroban | BLS12-381 threshold proof and admitted-key certification demonstrated on Testnet; challenge lifecycle demonstrated on Testnet; separate protocol 30 archival drill recorded |
+| Website and explorer | HTML/CSS/TypeScript | Three public pages, developer workspace, local WASM proof generation and reference Testnet inspection |
+| Atlas16 threshold circuit | Rust / Python / Soroban | BLS12-381 threshold proof and admitted-key certification demonstrated on Testnet; sealed challenge lifecycle also demonstrated on Testnet |
 | Core V2 capability consumer | Soroban | Pinned issuer/policy, authorized state-changing action and revocation demonstrated on Testnet |
-| Agent passports | Soroban, TypeScript, Python, CLI | Local contract integration and pinned clients; signed Testnet lifecycle and recovery outstanding |
-| Larger neural models, scoped delegation, runtime inference | Planned | Require new reviewed relations and integration evidence |
+| Agent Capability Passport V1 | Soroban / TypeScript / Python | Native and release-WASM tests, SDK/CLI, event discovery and storage planning; signed Testnet issuance and revocation; recovery pending |
+| Post-quantum provenance | Node/OpenSSL ML-DSA-65 | Isolated research experiment; not a protocol trust path |
+| Larger neural models, scoped delegation and bounded inference | Planned | Require new reviewed relations and integration evidence |
 
 The independent verifier checks a supplied key and evaluation; it cannot decide whether the key is trustworthy. Local diagnostic metrics are not proof claims. The indexer is not a source of authorization.
 

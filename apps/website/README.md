@@ -48,12 +48,12 @@ The Core V2 view also displays five ordered transactions from the committed synt
 # Reproduce browser checks
 
 From the repository root, install optional browser tools into the ignored build
-directory. These exact versions were used for the December 2026 review; no global
+directory. Playwright 1.61.1 and axe-core 4.11.1 are pinned development dependencies; no global
 installation or system package changes are required.
 
 ```sh
-npm install --prefix dist/browser-tools --no-save --package-lock=false --ignore-scripts playwright@1.61.1
-PLAYWRIGHT_BROWSERS_PATH=dist/browser-tools/browsers dist/browser-tools/node_modules/.bin/playwright install chromium --only-shell
+npm ci --ignore-scripts
+PLAYWRIGHT_BROWSERS_PATH=dist/browser-tools/browsers npx playwright install chromium --only-shell
 npm run site:build
 python3 -m http.server 3014 --bind 127.0.0.1 --directory dist/site
 ```
@@ -61,13 +61,12 @@ python3 -m http.server 3014 --bind 127.0.0.1 --directory dist/site
 With that server running, in a second terminal:
 
 ```sh
-PLAYWRIGHT_BROWSERS_PATH=dist/browser-tools/browsers node apps/website/browser-smoke.mjs
-PLAYWRIGHT_BROWSERS_PATH=dist/browser-tools/browsers node apps/website/browser-proof-smoke.mjs
+PLAYWRIGHT_BROWSERS_PATH=dist/browser-tools/browsers npm run test:browser
 ```
 
 The first script checks keyboard navigation, native disclosure, receipt links,
 nine viewport widths, reduced motion, unavailable receipts and JavaScript-disabled
-public pages. It writes screenshots to `dist/browser-review`. The second generates
+public pages, plus automated axe WCAG A/AA checks at desktop/mobile widths. It writes screenshots to `dist/browser-review`. The second generates
 a genuine synthetic browser proof, verifies locally, exports only the public
 package, re-imports it and checks that page requests stay local. Both require a
 loopback server; neither connects a wallet, signs or submits transactions. These

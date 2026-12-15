@@ -50,3 +50,8 @@ Implementation claims must link to source and executed tests. Deployment claims 
 - [Python passport SDK](passport-python.md) and [passport CLI / lifecycle](agent-passports-v1.md).
 - [Local indexer benchmarks](benchmarks/indexer.md) and [ML-DSA measurement](benchmarks/pqc-local-2026-12-14.json).
 - [Mainnet readiness matrix](security/mainnet-readiness.md), [cryptographic inventory](security/cryptographic-inventory.md), [crypto-agility ADR](adr/0002-cryptographic-agility.md) and [isolated PQC research](../experiments/pqc/README.md).
+
+## Contributor execution evidence
+
+- [Local engineering checkpoint](development/EXECUTION_STATUS.md).
+- [Reviewed project skills and agent configuration](development/skills.md).

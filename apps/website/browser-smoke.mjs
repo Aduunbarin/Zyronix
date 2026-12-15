@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { readFile } from 'node:fs/promises';
-import { chromium } from '../../dist/browser-tools/node_modules/playwright/index.mjs';
+import { chromium } from 'playwright';
 
 const origin = process.env.ZYRONIX_REVIEW_URL ?? 'http://127.0.0.1:3014';
 const screenshots = 'dist/browser-review';
@@ -135,6 +135,24 @@ try {
     await negative.close();
   }
 
+  const axeSource = await readFile(new URL(import.meta.resolve('axe-core')), 'utf8');
+  const accessibility = await browser.newContext({ bypassCSP: true });
+  const auditPage = await accessibility.newPage();
+  for (const width of [390, 1440]) {
+    await auditPage.setViewportSize({ width, height: 1000 });
+    for (const path of ['/', '/protocol/', '/solutions/', '/#core-v2', '/#studio']) {
+      await auditPage.goto(origin + path);
+      if (path === '/#core-v2') await auditPage.locator('#challenge-timeline').waitFor();
+      await auditPage.evaluate(axeSource);
+      const result = await auditPage.evaluate(async () => window.axe.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] },
+      }));
+      assert.deepEqual(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), [],
+        `Accessibility violations on ${path} at ${width}px`);
+    }
+  }
+  await accessibility.close();
+  console.log('PASS axe: no automated WCAG A/AA violations on five routes at desktop/mobile widths; manual review still required.');
   console.log('PASS Chromium: public routes with and without JavaScript, keyboard skip and disclosure, workspace and challenge deep links, history navigation, five receipt links and tab order, nine viewport widths, reduced motion, missing and malformed receipt UI.');
 } finally {
   await browser.close();

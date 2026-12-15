@@ -1,5 +1,14 @@
 # Development status — 2026-12-14
 
+## Local contributor follow-up — 2026-12-15
+
+[PR #49](https://github.com/Zyronix-protocol/Zyronix/pull/49) was reconciled with
+upstream `d8c99dc` after #40–#48 and the signed passport lifecycle merged. It adds
+canonical Python RPC decoding, tracked browser/accessibility/proof regression checks
+and project engineering configuration. Its current validation and permission limits
+are recorded in the [execution checkpoint](development/EXECUTION_STATUS.md). This
+follow-up does not repeat the upstream signed Testnet deployment or claim an audit.
+
 ## Current implementation and evidence
 
 The [signed Agent Passport Testnet exercise](agent-passports-v1.md#observed-testnet-run) completed on December 14 using source `5db5467e7924ac52e472d31494bb2f90387fc250` and protocol 30. Five distinct ephemeral accounts performed 12 successful transactions, including two genuine Atlas16 certifications and passport issues at ledgers 6,244,866 and 6,244,874. The first passport was revoked by its controller at 6,244,868; the second was denied following issuer revocation at 6,244,876. All seven negative simulations denied, including each omitted role. Both public proofs independently passed py_ecc supplied-key verification. [Receipt and fixtures commit](https://github.com/Zyronix-protocol/Zyronix/commit/1b4c650f78206dcbb2131b7418e4fe342fc25d1a); two new TypeScript receipt checks passed locally. This is historical Testnet evidence, not current authorization, an independent audit or a storage recovery drill.

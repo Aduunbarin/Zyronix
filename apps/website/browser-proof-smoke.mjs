@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { chromium } from '../../dist/browser-tools/node_modules/playwright/index.mjs';
+import { chromium } from 'playwright';
 
 const origin = process.env.ZYRONIX_REVIEW_URL ?? 'http://127.0.0.1:3014';
 const endpoint = new URL(origin);

@@ -130,6 +130,15 @@ def event_ledger(event_id):
     return ledger
 
 
+def history_filter(certificate, after, kind, subject, *, has_subject=True):
+    # Only fixed SQL fragments become predicates. Filter values remain parameters.
+    filters = (("certificate=?", certificate), ("id>?", after), ("kind=?", kind),
+               ("subject=?" if has_subject else "NULL=?", subject))
+    predicates = [clause for clause, value in filters if value is not None]
+    where = " WHERE " + " AND ".join(predicates) if predicates else ""
+    return where, tuple(value for _, value in filters if value is not None)
+
+
 class Indexer:
     def __init__(self, db, contract, network=TESTNET, events="v1"):
         if not re.fullmatch(r"C[A-Z2-7]{55}", contract):
@@ -148,17 +157,18 @@ class Indexer:
                 certificate TEXT NOT NULL, tx_hash TEXT NOT NULL, payload TEXT NOT NULL,
                 subject TEXT
             );
-            CREATE INDEX IF NOT EXISTS events_cert ON events(certificate,ledger,id);
         """)
         with db:
             self._migrate()
-            db.execute("CREATE INDEX IF NOT EXISTS events_subject ON events(subject,id)")
             # A schema-1 database predates event profiles and holds v1 events only.
             for key, value in (("contract", contract), ("network", network), ("schema", SCHEMA), ("events", events)):
                 existing = self.get(key)
                 if existing is not None and existing != value:
                     raise ValueError(f"Database {key} mismatch; use a separate database")
                 self.put(key, value)
+            db.execute("CREATE INDEX IF NOT EXISTS events_subject ON events(subject,id)")
+            db.execute("CREATE INDEX IF NOT EXISTS events_cert_id ON events(certificate,id)")
+            db.execute("DROP INDEX IF EXISTS events_cert")
 
     def _migrate(self):
         schema = self.get("schema")
@@ -197,10 +207,9 @@ class Indexer:
             raise ValueError(f"kind must be one of {', '.join(self.kinds)}")
         if subject is not None and not re.fullmatch(r"[GC][A-Z2-7]{55}", subject):
             raise ValueError("Expected a G or C StrKey subject")
+        where, values = history_filter(certificate, after, kind, subject)
         rows = self.db.execute(
-            "SELECT payload FROM events WHERE (? IS NULL OR certificate=?) "
-            "AND (? IS NULL OR id>?) AND (? IS NULL OR kind=?) AND (? IS NULL OR subject=?) ORDER BY id LIMIT ?",
-            (certificate, certificate, after, after, kind, kind, subject, subject, limit))
+            f"SELECT payload FROM events{where} ORDER BY id LIMIT ?", (*values, limit))
         return [json.loads(row[0]) for row in rows]
 
     def sync(self, rpc, start=None, window=100, limit=100):

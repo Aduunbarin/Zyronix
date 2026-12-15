@@ -46,3 +46,10 @@ Implementation claims must link to source and executed tests. Deployment claims 
 - [Benchmark challenges](challenges-v2.md): commit-before-reveal lifecycle and scope.
 - [Capability gate](capability-gate.md): pinned-policy consumer and resource tests.
 - [Agent capability passports](agent-passports-v1.md) cover subject-bound Core V2 credentials and live policy checks.
+
+## Engineering evidence and release gates
+
+- [Execution checkpoint](development/EXECUTION_STATUS.md) and [reviewed skills](development/skills.md).
+- [Mainnet readiness matrix](security/mainnet-readiness.md).
+- [Cryptographic inventory](security/cryptographic-inventory.md) and [post-quantum roadmap](security/post-quantum-roadmap.md).
+- [Local indexer benchmark](benchmarks/indexer.md).

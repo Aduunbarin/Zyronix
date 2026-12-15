@@ -2,6 +2,12 @@
 
 ## Unreleased — experimental development
 
+- Added pinned Agent Passport TypeScript/Python SDKs and unsigned, fee-capped CLI commands with strict XDR and ledger identity checks.
+- Added public Protocol and Solutions pages and a responsive historical challenge timeline while preserving the browser proof workspace.
+- Added reproducible synthetic SQLite ingestion/recovery/read benchmarks.
+- Added an isolated ML-DSA provenance experiment, cryptographic inventory, agility ADR and evidence-based Mainnet gates. These do not establish post-quantum or production security.
+
+
 - Added versioned indexer event profiles (`v1`, `core-v2`, `gate-v1`) with exact topic validation, decoded subject addresses, schema-1 to schema-2 migration, subject/key/kind API filters, `/v1/health` and `/v1/openapi.json`. Indexed data remains non-authoritative.
 
 - Add cross-language public proof package preflight with explicit curve/relation, metric bounds and canonical wire encodings. Structural inspection only; no new certification capability.

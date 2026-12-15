@@ -1,6 +1,6 @@
 # Scaling and research agenda
 
-Status: proposed design work, not deployed functionality. Preserve the reference circuit and existing deployments until a new relation, key, contract version and migration are reviewed. See [roadmap](../ROADMAP.md).
+Status: research agenda with implemented experimental baselines noted below. Preserve the reference circuit and existing deployments until a new relation, key, contract version and migration are reviewed. See [roadmap](../ROADMAP.md).
 
 ## 1. Versioned evaluation profiles
 
@@ -54,4 +54,12 @@ Each proposed workstream needs a formal relation, security assumptions, executab
 
 ## Implemented Atlas16 experiment
 
-The first larger threshold relation is now implemented and independently verified locally: sixteen rows, two ordered 192-bit chunks, domain-separated commitments, public minimum 1–16 and private correct count. Measured 2,127 constraints. This is an experimental off-chain relation, not a v1-compatible certificate profile. See [Atlas16](atlas.md) for reproduction and remaining integration requirements.
+The first larger threshold relation is now implemented and independently verified locally: sixteen rows, two ordered 192-bit chunks, domain-separated commitments, public minimum 1–16 and private correct count. Measured 2,127 constraints. The separately versioned BLS12-381 implementation has now been exercised through admitted certification and sealed challenges on Testnet; the original BN254 Atlas experiment is not a v1-compatible certificate profile. See [Atlas16](atlas.md) for reproduction and remaining integration requirements.
+
+## Reproducible local measurements
+
+The [SQLite indexer benchmark](benchmarks/indexer.md) measures synthetic ingestion,
+deduplication, rollback/restart and paginated reads at 10,000 and 100,000 events.
+It excludes HTTP/RPC latency and concurrent traffic; it is not a capacity claim.
+The [PQC experiment](../experiments/pqc/README.md) measures isolated public provenance
+signatures, not on-chain proof verification. See the [cryptographic inventory](security/cryptographic-inventory.md).

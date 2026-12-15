@@ -1,11 +1,12 @@
 # Stellar-native integration
 
-Stellar is the shared verification and policy enforcement layer. Zyronix uses Soroban contracts and BN254 host functions rather than using the ledger merely as a hash registry. This guide distinguishes current integrations from planned network capabilities.
+Stellar is the shared verification and policy enforcement layer. Zyronix uses Soroban contracts and native pairing host functions. BN254 is restricted to synthetic demonstrations; the separate Core V2 BLS12-381 implementation has recorded Testnet certification and challenge evidence. This guide distinguishes current integrations from planned network capabilities.
 
 ## Current Stellar usage
 
 | Primitive | Purpose in Zyronix |
 | --- | --- |
+| CAP-0059 BLS12-381 operations | Core V2 Groth16 verification and admitted certification |
 | CAP-0074 BN254 G1 arithmetic | Verification-key public input linear combination and proof negation |
 | BN254 multi-pairing check | Groth16 verification and key validation |
 | Soroban authorization | Artifact ownership, administrator/owner approval, subject certification |
@@ -37,7 +38,7 @@ The current TypeScript demo submits on Testnet; the Python SDK provides unsigned
 
 ## Storage and history
 
-Persistent records and WASM/instance data have finite ledger lifetimes. Restoration must not alter record identity or clear revocation. The [maintenance tool](storage-maintenance.md) inspects receipt-derived XDR keys and generates unsigned planning commands. The local archive/restore regression remains outstanding.
+Persistent records and WASM/instance data have finite ledger lifetimes. Restoration must not alter record identity or clear revocation. The [maintenance tool](storage-maintenance.md) inspects receipt-derived XDR keys and generates unsigned planning commands. The [local protocol 30 challenge recovery receipt](deployments/local-bls-challenge-archival-p30.json) records restoration and renewal with byte-identical records. Passport-specific signed and archival exercises remain outstanding.
 
 The [indexer](../services/indexer/README.md) stores event identity and checkpoint ledger hash. RPC history has retention limits, and a Testnet reset can invalidate prior checkpoints. The operator must investigate gaps. Indexed history provides discovery; it does not replace the on-chain policy predicate.
 

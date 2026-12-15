@@ -2,6 +2,8 @@
 
 ## Unreleased — experimental development
 
+- Added a single-use review delegation contract bound to a live Agent Passport, issuer, policy, target/function, exact review digest, nonce and expiry. Controller grants; subject atomically consumes; either can revoke. Genuine Atlas16 native/WASM integration, cross-language grant-ID vector, pinned TypeScript unsigned builders and strict reads, and a fourth release artifact budget. No live delegation deployment claimed.
+
 - Added offline two-passport storage inventory, independent passport-ID reconstruction, ten deduplicated registry/issuer keys and four maintenance selectors. No live recovery claim.
 
 - Reject noncanonical Python RPC XDR and ambiguous multi-result simulations before authorization reads.

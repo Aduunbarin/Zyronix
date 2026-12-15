@@ -55,3 +55,5 @@ Implementation claims must link to source and executed tests. Deployment claims 
 
 - [Local engineering checkpoint](development/EXECUTION_STATUS.md).
 - [Reviewed project skills and agent configuration](development/skills.md).
+
+- [Scoped review delegation V1](delegation-v1.md) — locally tested single-use review consumer and TypeScript integration.

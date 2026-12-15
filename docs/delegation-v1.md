@@ -1,0 +1,130 @@
+# Scoped review delegation V1 (experimental)
+
+A passport establishes a particular evaluation capability, not unrestricted
+authority to act. This separate downstream consumer implements one concrete
+non-financial operation: a controller may authorize the passport subject to
+record one review digest. No arbitrary target, function dispatch, fund transfer,
+custom-account signing proxy, or runtime inference claim is supported.
+
+## Binding and state
+
+The constructor pins an independently selected Passport V1 registry, Core V2
+issuer and immutable policy. It requires exact Testnet and checks the registry
+binding. All three contracts must be distinct. The target is the review contract
+itself and the only delegated function is `submit`. Pin all three reviewed
+executables independently; a dishonest registry or issuer can lie. The consumer
+has no mutable binding or upgrade entry point.
+
+A scope contains passport ID, subject, controller, model and benchmark
+commitments, a nonzero 32-byte action digest, a nonzero 32-byte nonce, and an
+exclusive expiry ledger. The application defines the review digest's meaning
+outside this contract; it must use a canonical, context-bound encoding and must
+not publish sensitive review contents. A nonce distinguishes exact scopes; it is
+not a globally consumed counter. The grant ID is SHA-256 of canonical Soroban
+SCVal XDR for the tuple
+`(ZDELV1, network_id, target_address, submit, Binding, Scope)`.
+The two struct fields encode as sorted SCMaps. Binding includes registry, issuer
+and policy. Scope binds the exact action argument, subject and controller.
+The contract stores immutable scope and issuance ledger, plus consumed and
+revoked flags. No credential or receipt can be deleted or transferred.
+
+| Function | Authority and behavior |
+| --- | --- |
+| binding() | Historical immutable configuration |
+| grant(scope) | Controller authorizes the exact scope; checks current passport and issuer policy, valid expiry bounded by passport expiry, nonzero nonce/action and no existing grant/review |
+| get(id) | Historical grant inspection, not authorization |
+| submit(id, subject, action) | Subject authorizes exact invocation; checks unconsumed/unrevoked grant, exclusive expiry, exact action and subject, pinned live passport/issuer validity; atomically marks consumed and writes receipt |
+| revoke(id, actor) | Subject or controller authorizes withdrawal; idempotent and irreversible |
+| receipt(subject, action) | Historical review receipt containing grant and accepted ledger |
+
+A second grant for an already accepted subject/action is denied. Competing grants
+with different nonces for an unsubmitted action are possible, but only one can
+produce the receipt. Revocation of a grant or passport, disabling the profile,
+or issuer certificate revocation prevents subsequent submission. A successful
+past submission stays historical; it is not a continuing permission. Network
+guard, host failures and failed cross-contract reads never permit a submission.
+TTL is not expiry: a longer storage lifetime cannot extend authorization.
+Persistent grant and receipt state must be preserved through archival; no
+archival recovery drill or grant-specific operator tooling is demonstrated yet.
+
+Error codes: Network=1, Denied=2, Duplicate=3, InvalidScope=4, Missing=5.
+Missing signer or invalid XDR can fail at the host boundary. Each consumer
+must treat failures as denials.
+
+## TypeScript integration
+
+The experimental `sdk/typescript/src/delegation.ts` exports `DelegationClient`,
+`grantId`, `scopeValue` and strict nested grant decoding. Use an independently
+authenticated configuration with target/targetWasm, registry/registryWasm,
+issuer/issuerWasm and policy. Read methods verify the exact Testnet network,
+all three live executable pins and both registry and consumer bindings.
+Reconstructed grant IDs must match the requested ID. Restoration-required
+simulations, malformed responses and wrong pins are rejected.
+
+```ts
+import { DelegationClient, grantId } from "./dist/sdk/typescript/src/delegation.js";
+
+const client = new DelegationClient(trust, simulationAccount);
+await client.assertBinding();
+const id = await grantId(trust, scope);
+const grantOp = client.grant(scope); // unsigned; controller authorizes
+const historical = await client.get(id); // historical inspection only
+const submitOp = client.submit(id, scope.subject, scope.action); // unsigned
+const revokeOp = client.revoke(id, scope.controller); // unsigned
+```
+
+The builders never sign, broadcast, or confer authority. Obtain appropriate
+signatures, inspect the exact transaction, enforce fees, and simulate against
+trusted RPC. RPC snapshots can race; only the contract's atomic submit is a
+decision at execution. The fixture in
+[delegation-v1.json](../tools/verify/fixtures/delegation-v1.json) is a public XDR
+vector from a local release-WASM host invocation, not a public ledger receipt.
+
+## Reproduce and measured resources
+
+From the BLS workspace:
+
+```sh
+cargo test --locked --test agent_passport
+cargo build --locked --release --target wasm32v1-none --lib
+cargo build --locked --release --target wasm32v1-none -p zyronix-agent-passport
+cargo build --locked --release --target wasm32v1-none -p zyronix-review-delegation
+ZYRONIX_BLS_WASM="$PWD/target/wasm32v1-none/release/zyronix_bls_experiment.wasm" \
+ZYRONIX_PASSPORT_WASM="$PWD/target/wasm32v1-none/release/zyronix_agent_passport.wasm" \
+ZYRONIX_DELEGATION_WASM="$PWD/target/wasm32v1-none/release/zyronix_review_delegation.wasm" \
+cargo test --locked --test agent_passport release_wasm_passport -- --ignored --nocapture
+```
+
+From root run `npm ci --ignore-scripts && npm test`. The Rust host uses fresh
+genuine Atlas16 proofs and real issuer/passport contract execution with explicit
+mocked authorization trees for the controller and agent, not live signatures.
+Tests deny wrong signer, wrong function auth, wrong target, action, subject,
+controller, model, benchmark and passport, invalid expiry, duplicate and competing
+grants, replay, missing revocation authorization, direct grant/passport revocation,
+upstream certificate revocation, disabled profile and wrong network. Failed
+submissions do not consume the grant.
+
+Local LAUGHTER, Rust 1.94.0, protocol-25 host, December 15, 2026, tested changes
+based on main d83f82b. Release WASM: 21,040 bytes, SHA-256
+`21c311fa62f915cdbd8434d50eb42fae15283718c2fbf38258bbea42665ff0bf`.
+The initial 32 KiB size ceiling and 20M-instruction local grant/submit ceilings
+are explicit experimental regression limits, not network maximums.
+
+| Operation | Instructions | Memory bytes | Ledger writes / bytes |
+| --- | ---: | ---: | ---: |
+| grant | 3,119,112 | 6,305,026 | 2 / 732 |
+| submit | 3,052,093 | 6,268,945 | 3 / 992 |
+
+Both native and release-WASM integration tests passed. All 49 TypeScript
+tests (four new) and six release-manifest tests passed. The local host's
+resource estimate is not a signed Testnet fee or production throughput claim.
+The release manifest now includes the fourth experimental contract.
+
+## Remaining gates
+
+Issue #25 stays open: genuine distinct-role signed Testnet lifecycle, actual
+resource fees, archival restore and replay-state preservation, independent
+security review, Python/CLI integration and frontend workflows. Issue #24's
+passport storage recovery also remains open. The scope is not a general-purpose
+delegation protocol, digital identity, proof of live inference or an independently
+audited production authorization system. Mainnet guards are unchanged.

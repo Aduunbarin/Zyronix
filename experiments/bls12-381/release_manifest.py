@@ -20,14 +20,17 @@ ARTIFACTS = {
     "zyronix_bls_experiment": {"path": f"target/{TARGET}/release/zyronix_bls_experiment.wasm", "budget_bytes": 57344},
     "zyronix_capability_gate": {"path": f"target/{TARGET}/release/zyronix_capability_gate.wasm", "budget_bytes": 12288},
     "zyronix_agent_passport": {"path": f"target/{TARGET}/release/zyronix_agent_passport.wasm", "budget_bytes": 24576},
+    "zyronix_review_delegation": {"path": f"target/{TARGET}/release/zyronix_review_delegation.wasm", "budget_bytes": 32768},
 }
 INPUTS = ("experiments/bls12-381/Cargo.toml", "experiments/bls12-381/Cargo.lock",
           "experiments/bls12-381/gate/Cargo.toml", "experiments/bls12-381/prover/Cargo.toml",
           "experiments/bls12-381/passport/Cargo.toml",
+          "experiments/bls12-381/delegation/Cargo.toml",
           "rust-toolchain.toml")
 BUILD = (f"cargo build --locked --release --target {TARGET} --lib",
          f"cargo build --locked --release --target {TARGET} -p zyronix-capability-gate",
-         f"cargo build --locked --release --target {TARGET} -p zyronix-agent-passport")
+         f"cargo build --locked --release --target {TARGET} -p zyronix-agent-passport",
+         f"cargo build --locked --release --target {TARGET} -p zyronix-review-delegation")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 WASM_MAGIC = b"\0asm\1\0\0\0"
 

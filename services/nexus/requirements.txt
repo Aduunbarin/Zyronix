@@ -1,0 +1,2 @@
+# Same exact direct pin as sdk/python/pyproject.toml.
+stellar-sdk==17.0.1

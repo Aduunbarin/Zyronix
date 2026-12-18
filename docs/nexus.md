@@ -173,8 +173,13 @@ after the backup timestamp need a separate reconciliation before resuming.
 The runnable service is for private development. Public deployment requires
 a reviewed HTTPS proxy configuration, concurrency and rate limits, bounded
 retention for organization data and audits, restore drills and security
-review. Capacity limits bound active credential tables but do not provide
-caller rate limits. The CLI suppresses raw request logs. Storage error logs
+review. Challenge issuance and signature exchange each have a separate rolling
+60-second window. Each permits 30 attempts per direct peer and 300 per process.
+Rejected requests receive HTTP 429 and Retry-After when throttled. The window
+uses a monotonic clock, ignores forwarded headers and resets at restart.
+Clients behind one proxy share its allowance. Use a trusted ingress for
+distributed enforcement. The server keeps peer addresses in memory only
+for throttling and evicts expired entries on the next attempt for that operation. The CLI suppresses raw request logs. Storage error logs
 carry a fixed event code without tokens, signatures or request bodies. The
 service does not receive private proving witnesses or exercise Stellar
 authorization. Keep transactions and contract policy checks in the existing
@@ -189,8 +194,11 @@ with an external Stellar SEP-53 message signer and enter its Base64 signature.
 Never paste a seed. Plain Ed25519 signing of the raw text will fail.
 
 Create or select an organization. Owners and editors can register a named agent
-with a declared public runtime account. Inspect immutable history, or confirm
-revocation of the current version when authorized. Refresh after a version
+with a declared public runtime account. Use **Manage record** to edit metadata, rotate the declared
+runtime public key, or transfer record ownership to a current editor or
+organization owner. Check the agent ID and destination account before confirming
+a rotation or transfer. Inspect immutable history, or confirm revocation of the
+current version when authorized. Refresh after a version
 conflict. Revocation changes application metadata only. It cannot invalidate
 an on-chain passport. The page uses a same-origin session and clears the
 display on logout or expiry. It loads all pages for a small local tenant.

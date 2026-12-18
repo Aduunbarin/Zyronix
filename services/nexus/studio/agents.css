@@ -16,3 +16,6 @@ button { cursor: pointer; color: black; background: #fca311; font-weight: 650; b
 .quiet { background: transparent; color: white; border-color: #8593ae }
 :focus-visible { outline: 3px solid white; outline-offset: 3px }
 [inert] { opacity: .7 }
+details { margin: 1rem 0 1.5rem }
+summary { cursor: pointer; padding: .7rem 0; font-weight: 650 }
+details form { padding: 1rem 0; border-top: 1px solid #8593ae }

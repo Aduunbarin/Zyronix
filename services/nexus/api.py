@@ -14,6 +14,7 @@ from wsgiref.simple_server import WSGIRequestHandler, make_server
 
 from . import agents, auth, tenants
 from .auth import ApiError
+from .limits import SignInLimit, SignInWindow
 from .store import Store, audit
 
 STUDIO_ASSETS = {
@@ -150,6 +151,7 @@ class Nexus:
         self.host, self.secure = validate_origin(origin)
         self.origin = origin
         self.clock = clock
+        self.sign_in = SignInWindow()
         self.store = Store(Path(db_path), origin, auth.NETWORK_ID)
         self.store.migrate()
         prefix = "__Host-" if self.secure else ""
@@ -168,7 +170,7 @@ class Nexus:
         except ApiError as error:
             status = error.status
             result = {"error": {"code": error.code, "message": error.message}}
-            headers = ()
+            headers = (("Retry-After", str(error.retry)),) if isinstance(error, SignInLimit) else ()
         except sqlite3.Error:
             LOGGER.error('{"event":"nexus_database_error"}')
             status = 503
@@ -213,6 +215,8 @@ class Nexus:
                 break
         else:
             raise ApiError(404, "not_found", "No such Nexus operation")
+        if route.handler in ("challenge", "exchange"):
+            self.sign_in.check(route.handler, environ.get("REMOTE_ADDR", "unknown"))
         arguments = match.groupdict()
         if query:
             arguments["after"] = self.cursor(query, route)

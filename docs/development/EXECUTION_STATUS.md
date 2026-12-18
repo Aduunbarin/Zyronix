@@ -1,5 +1,24 @@
 # Engineering checkpoint — December 18, 2026
 
+## Follow-up to 5e61e84
+
+[All four CI jobs](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50370158634)
+passed at 5e61e84. Priorities remain signed delegation and archival recovery.
+
+- Studio changes cover metadata, key rotation and ownership transfer. Real
+  Chromium 143 exercised five registry versions, a stale second tab, a
+  second organization and logout at 390 and 1280 pixels. This used a temporary
+  Nexus database and disposable keys, with no public deployment.
+- Throttling precedes JSON decoding for challenge and exchange. Thirteen
+  Nexus tests passed, including concurrent callers, expiry, forwarded-header
+  isolation and global capacity. Test database connections now close explicitly.
+- The Horizon private input loader rejects positional arrays. The proof smoke
+  tests arrays and duplicate fields before proving. An earlier local verifier
+  run lacked the generated vector. Generating it first as in CI yielded 12
+  passing verifier tests. A shared Cargo target also reused an older executable.
+  Rebuild in separate target directories when comparing different revisions.
+- No contract changes, signer transactions or new deployment receipts.
+
 ## December 18 integration from upstream 2faf567
 
 - Prior CI 49799606194 passed all four jobs. Recovered Horizon from local

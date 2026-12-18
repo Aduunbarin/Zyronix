@@ -12,7 +12,8 @@ from services.nexus.api import LocalHandler, Nexus
 
 
 def exercise(browser, origin, width):
-    page = browser.new_page(viewport={"width": width, "height": 900})
+    context = browser.new_context(viewport={"width": width, "height": 900})
+    page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.set_default_timeout(5000)
@@ -26,6 +27,8 @@ def exercise(browser, origin, width):
     signature = base64.b64encode(key.sign_message(message)).decode()
     page.fill('[name=signature]', signature)
     page.click('#exchange button')
+    page.wait_for_selector('#workspace:visible')
+    page.wait_for_selector('main:not([inert])')
     page.fill('#newOrg input', 'Quality lab')
     page.click('#newOrg button')
     page.fill('#register [name=title]', 'Atlas <b>reviewer</b>')
@@ -35,16 +38,60 @@ def exercise(browser, origin, width):
     page.reload()
     expect(page.locator('article small')).to_have_text('active · v1')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    page.once('dialog', lambda dialog: dialog.accept())
+    # Seed an editor using the same authenticated browser and live Nexus API.
+    editor = Keypair.random().public_key
+    status = page.evaluate('''async account => {
+      const session = await (await fetch('/v1/session')).json();
+      const org = document.querySelector('#org').value;
+      return (await fetch('/v1/organizations/' + org + '/members/' + account, {
+        method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Nexus-CSRF': session.csrf_token},
+        body: JSON.stringify({role: 'editor'})
+      })).status;
+    }''', editor)
+    assert status == 200
+    stale = page.context.new_page()
+    stale.goto(origin + '/studio/agents')
+    expect(stale.locator('article small')).to_have_text('active · v1')
+    stale.click('summary')
+    stale.fill('details [name=name]', 'Outdated change')
+    page.on('dialog', lambda dialog: dialog.accept())
+    page.click('summary')
+    page.fill('details [name=name]', 'Atlas reviewer')
+    page.get_by_text('Save changes').click()
+    expect(page.locator('article small')).to_have_text('active · v2')
+    page.click('summary')
+    stale.get_by_text('Save changes').click()
+    expect(stale.locator('#notice')).to_contain_text('Refresh to load current records')
+    expect(stale.locator('article')).to_have_count(0)
+    stale.click('#reload')
+    expect(stale.locator('article h3')).to_have_text('Atlas reviewer')
+    stale.close()
+    runtime = Keypair.random().public_key
+    page.fill('details [name=declared_runtime_account]', runtime)
+    page.get_by_text('Rotate key').click()
+    expect(page.locator('article small')).to_have_text('active · v3')
+    expect(page.locator('article')).to_contain_text(runtime)
+    page.click('summary')
+    page.fill('details [name=owner_account]', editor)
+    page.get_by_text('Transfer ownership').click()
+    expect(page.locator('article small')).to_have_text('active · v4')
+    expect(page.locator('article')).to_contain_text(editor)
     page.get_by_text('Revoke record', exact=True).click()
-    expect(page.locator('article small')).to_have_text('revoked · v2')
+    expect(page.locator('article small')).to_have_text('revoked · v5')
     page.get_by_text('View history').click()
-    expect(page.locator('article li')).to_have_count(2)
+    expect(page.locator('article li')).to_have_count(5)
+    first = page.input_value('#org')
+    page.fill('#newOrg input', 'Separate lab')
+    page.click('#newOrg button')
+    expect(page.locator('#records')).to_have_text('No agents registered yet.')
+    expect(page.locator('article')).to_have_count(0)
+    page.select_option('#org', first)
+    expect(page.locator('article small')).to_have_text('revoked · v5')
     page.click('#logout')
     expect(page.locator('#login')).to_be_visible()
     expect(page.locator('article')).to_have_count(0)
     assert not errors, errors
-    page.close()
+    context.close()
 
 
 def main():

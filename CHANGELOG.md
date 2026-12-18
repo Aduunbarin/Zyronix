@@ -2,6 +2,9 @@
 
 ## Unreleased — experimental development
 
+- Added version-checked Studio edits, declared runtime key rotation, record
+  ownership transfer, local sign-in throttling and strict witness object parsing.
+
 - Added local Nexus Agent Studio, unsigned fee-capped delegation preparation,
   and concurrent replay checks for bounded off-chain Horizon inference.
 

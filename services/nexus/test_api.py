@@ -7,6 +7,7 @@ import tempfile
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 from socketserver import ThreadingMixIn
 from wsgiref.simple_server import WSGIServer, make_server
@@ -56,6 +57,37 @@ class NexusTest(unittest.TestCase):
             return result.status, json.loads(result.read()), result.getheaders()
         finally:
             with_connection.close()
+
+    def test_sign_in_window(self):
+        self.app.sign_in.clock = lambda: self.now
+        for i in range(30):
+            self.assertEqual(self.request("POST", "/v1/auth/challenge",
+                                          headers={"X-Forwarded-For": f"192.0.2.{i}"})[0], 400)
+        status, error, headers = self.request("POST", "/v1/auth/challenge")
+        self.assertEqual((status, error["error"]["code"]), (429, "sign_in_limit"))
+        self.assertIn(("Retry-After", "60"), headers)
+        self.assertEqual(self.request("POST", "/v1/auth/exchange")[0], 400)
+        self.now += 60
+        self.challenge(self.keys())
+
+    def test_sign_in_concurrency_and_global_bound(self):
+        from services.nexus.limits import SignInLimit, SignInWindow
+        limit = SignInWindow(lambda: self.now)
+
+        def attempt(peer):
+            try:
+                limit.check("exchange", peer)
+                return True
+            except SignInLimit:
+                return False
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            self.assertEqual(sum(pool.map(attempt, ["same"] * 64)), 30)
+        for i in range(270):
+            self.assertTrue(attempt(str(i)))
+        self.assertFalse(attempt("other"))
+        self.now += 60
+        self.assertTrue(attempt("other"))
 
     def keys(self):
         # In-memory disposable public key identities. No wallet/network state is used.
@@ -210,7 +242,7 @@ class NexusTest(unittest.TestCase):
             rotated = sorted((job.result() for job in futures), key=lambda result: result[0])
         self.assertEqual([r[0] for r in rotated], [200, 401])
         self.assertEqual(self.request("GET", "/v1/session", cookie=cookie)[0], 401)
-        with sqlite3.connect(self.db_path) as db:
+        with closing(sqlite3.connect(self.db_path)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM sessions").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT count(*) FROM challenges WHERE consumed_at IS NOT NULL").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT group_concat(action, ',') FROM audit_events").fetchone()[0],
@@ -264,7 +296,7 @@ class NexusTest(unittest.TestCase):
         self.assertEqual(self.request("POST", path, headers={"Content-Type": "text/plain"})[0], 415)
         _, _, headers = self.request("POST", path, headers={"Origin": "https://foreign.invalid"})
         self.assertFalse(any(k.lower().startswith("access-control-allow") for k, _ in headers))
-        with sqlite3.connect(self.db_path) as db:
+        with closing(sqlite3.connect(self.db_path)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM challenges").fetchone()[0], 0)
             db.execute("UPDATE deployment SET network_id='different'")
         self.assertEqual(self.request("GET", "/healthz")[0], 200)
@@ -369,7 +401,7 @@ class NexusTest(unittest.TestCase):
         legacy = self.db_path.with_name("legacy.db")
         schema = Path(__file__).with_name("migrations") / "001.sql"
         key = self.keys()
-        with sqlite3.connect(legacy) as db:
+        with closing(sqlite3.connect(legacy)) as db, db:
             db.executescript(schema.read_text(encoding="utf-8"))
             db.execute("INSERT INTO deployment VALUES (1, ?, ?)", (self.origin, auth.NETWORK_ID))
             db.execute("PRAGMA user_version = 1")
@@ -378,7 +410,7 @@ class NexusTest(unittest.TestCase):
             db.execute("INSERT INTO projects VALUES ('org', 'id', 'Legacy Project', 100)")
         with self.assertRaises(sqlite3.DatabaseError):
             Nexus(legacy, "https://different.invalid")
-        with sqlite3.connect(legacy) as db:
+        with closing(sqlite3.connect(legacy)) as db, db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
         migrated = Nexus(legacy, self.origin)
         with migrated.store.transaction() as db:

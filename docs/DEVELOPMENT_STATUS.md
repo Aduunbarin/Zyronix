@@ -1,5 +1,13 @@
 # Development status — December 18, 2026
 
+## December 18 follow-up
+
+[CI for 5e61e84](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50370158634)
+passed all four jobs. [Agent Studio](nexus.md#agent-studio) now includes
+metadata edits, declared key rotation, ownership transfer and conflict handling.
+Nexus throttles challenge and exchange attempts in each process. Horizon CLI
+accepts only named private witness objects. These changes remain experimental.
+
 ## December 18 integration
 
 [Agent Studio](nexus.md#agent-studio) adds signed application login, organization

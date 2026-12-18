@@ -29,7 +29,10 @@ async function api(path, body, method = 'POST') {
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) clearSession();
     if (response.status === 401 && path === '/v1/session') return null;
-    if ([404, 409].includes(response.status)) el('records').replaceChildren();
+    if (response.status === 404 || data.error.code === 'agent_version_conflict') {
+      el('records').replaceChildren();
+      throw Error(data.error.message + ' Refresh to load current records.');
+    }
     throw Error(data.error.message);
   }
   return data;
@@ -101,6 +104,56 @@ async function refresh() {
   for (const record of records) render(record, path + '/agents/' + record.agent_id);
 }
 
+function controls(card, record, path) {
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = 'Manage record';
+  details.append(summary);
+  card.append(details);
+
+  function action(label, suffix, fields, confirmation) {
+    const form = document.createElement('form');
+    for (const [name, caption, limit] of fields) {
+      const field = document.createElement('label');
+      field.textContent = caption;
+      const input = document.createElement('input');
+      input.required = name !== 'description';
+      input.name = name;
+      input.maxLength = limit;
+      if (suffix) {
+        input.pattern = 'G[A-Z2-7]{55}';
+        input.autocomplete = 'off';
+      } else {
+        input.value = record[name];
+      }
+      field.append(input);
+      form.append(field);
+    }
+    const button = document.createElement('button');
+    button.textContent = label;
+    form.append(button);
+    form.onsubmit = event => {
+      event.preventDefault();
+      const body = {expected_version: record.version};
+      for (const [name, value] of new FormData(form)) body[name] = value.trim();
+      run(async () => {
+        if (confirmation && !confirm([confirmation, record.name, record.agent_id,
+          body.owner_account || body.declared_runtime_account].join('\n'))) return;
+        await api(path + suffix, body, suffix ? 'POST' : 'PUT');
+        await refresh();
+        return 'Registry updated. Stellar permissions are unchanged.';
+      });
+    };
+    details.append(form);
+  }
+
+  action('Save changes', '', [['name', 'Agent name', 100], ['description', 'Description', 240]]);
+  action('Rotate key', '/rotate', [['declared_runtime_account', 'New declared runtime public key', 56]],
+    'Replace the declared runtime key for this record?');
+  action('Transfer ownership', '/transfer', [['owner_account', 'New owner (existing editor or organization owner)', 56]],
+    'Transfer control of this registry record to this member?');
+}
+
 function render(record, path) {
   const card = document.createElement('article');
   const add = (tag, label) => {
@@ -123,12 +176,14 @@ function render(record, path) {
     for (const item of await collection(path + '/versions')) {
       const li = document.createElement('li');
       li.textContent = ['v' + item.version, item.change, new Date(item.recorded_at * 1000).toISOString(),
-        item.changed_by, item.name, item.declared_runtime_account].join(' · ');
+        item.changed_by, item.name, item.description, 'Owner ' + item.owner_account,
+        'Runtime ' + item.declared_runtime_account].join(' · ');
       versions.append(li);
     }
   });
   if (record.state === 'active' && (membership.role === 'owner' ||
       (membership.role === 'editor' && record.owner_account === session.account))) {
+    controls(card, record, path);
     add('button', 'Revoke record').onclick = () => run(async () => {
       if (!confirm('Permanently revoke this registry record? ' + record.name + ' · ' + record.agent_id)) return;
       await api(path + '/revoke', {expected_version: record.version});

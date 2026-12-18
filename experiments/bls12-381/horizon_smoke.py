@@ -35,6 +35,14 @@ def main(prover, export):
             witness = {"weights": [4, 5], "bias": 1, "threshold": 10,
                        "features": [1, output], "model_salt": model_salt,
                        "input_salt": salts.pop()}
+            if output == 1:
+                for malformed in (json.dumps(list(witness.values())),
+                                  '{"bias":1,' + json.dumps(witness)[1:]):
+                    private.write_text(malformed)
+                    rejected = subprocess.run([prover, "horizon-commitments", private],
+                                              capture_output=True)
+                    if rejected.returncode <= 0 or rejected.stdout:
+                        raise ValueError("expected malformed witness rejection")
             private.write_text(json.dumps(witness))
             pins = json.loads(run("horizon-commitments", private))
             request = {name: secrets.token_hex(32) for name in

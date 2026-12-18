@@ -40,7 +40,7 @@ examples confer no authority.
 
 ## Relation and bounds
 
-Private witness JSON has exactly `weights` and `features` (two-element arrays),
+Private witness JSON must be an object with unique named fields. Positional arrays are rejected. The object has exactly `weights` and `features` (two-element arrays),
 `bias`, `threshold`, `model_salt`, and `input_salt`. All six classifier numbers
 are unsigned integers 0–255 with scale one and zero point zero. Signed values,
 floats, rounding, saturation and preprocessing are unsupported. The two salts

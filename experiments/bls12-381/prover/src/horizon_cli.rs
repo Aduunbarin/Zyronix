@@ -13,7 +13,12 @@ fn read(path: &str, limit: u64) -> Result<Vec<u8>> {
 }
 
 fn witness(path: &str) -> Result<horizon::Witness> {
-    serde_json::from_slice(&read(path, 4096)?).map_err(|_| "invalid private witness".into())
+    let raw = read(path, 4096)?;
+    // Serde also accepts positional arrays for structs. Only named fields are valid here.
+    if raw.iter().find(|byte| !byte.is_ascii_whitespace()) != Some(&b'{') {
+        return Err("expected a private witness object".into());
+    }
+    serde_json::from_slice(&raw).map_err(|_| "invalid private witness".into())
 }
 
 pub fn run(command: &str, args: &[&str]) -> Result<()> {

@@ -124,7 +124,9 @@ The release manifest now includes the fourth experimental contract.
 
 Issue #25 stays open: genuine distinct-role signed Testnet lifecycle, actual
 resource fees, archival restore and replay-state preservation, independent
-security review, Python/CLI integration and frontend workflows. Issue #24's
+security review and frontend workflows. The [unsigned CLI](delegation-cli.md) adds fee-capped simulation and historical reads. The
+[Python SDK](delegation-python.md) provides unsigned builders and pinned
+historical inspection with cross-language grant-ID tests. Issue #24's
 passport storage recovery also remains open. The scope is not a general-purpose
 delegation protocol, digital identity, proof of live inference or an independently
 audited production authorization system. Mainnet guards are unchanged.

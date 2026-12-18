@@ -179,3 +179,23 @@ carry a fixed event code without tokens, signatures or request bodies. The
 service does not receive private proving witnesses or exercise Stellar
 authorization. Keep transactions and contract policy checks in the existing
 pinned SDK flow.
+
+## Agent Studio
+
+With the local service running at its default origin, open
+[Agent Studio](http://127.0.0.1:8090/studio/agents). Use a test G address.
+Review the origin, network, account, nonce and expiry. Sign the exact challenge
+with an external Stellar SEP-53 message signer and enter its Base64 signature.
+Never paste a seed. Plain Ed25519 signing of the raw text will fail.
+
+Create or select an organization. Owners and editors can register a named agent
+with a declared public runtime account. Inspect immutable history, or confirm
+revocation of the current version when authorized. Refresh after a version
+conflict. Revocation changes application metadata only. It cannot invalidate
+an on-chain passport. The page uses a same-origin session and clears the
+display on logout or expiry. It loads all pages for a small local tenant.
+
+For an optional regression run, use an isolated test environment with the
+service requirements, Python Playwright and its Chromium browser installed.
+Run `python -m services.nexus.studio_smoke` at the repository root. The test
+creates temporary SQLite data and ephemeral keys and submits no transactions.

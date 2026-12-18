@@ -16,6 +16,12 @@ from . import agents, auth, tenants
 from .auth import ApiError
 from .store import Store, audit
 
+STUDIO_ASSETS = {
+    "/studio/agents": ("agents.html", "text/html; charset=utf-8"),
+    "/studio/agents.js": ("agents.js", "text/javascript; charset=utf-8"),
+    "/studio/agents.css": ("agents.css", "text/css; charset=utf-8"),
+}
+
 MAX_BODY = 4096
 MAX_LIVE_CHALLENGES = 1024
 MAX_LIVE_SESSIONS = 4096
@@ -168,6 +174,11 @@ class Nexus:
             status = 503
             result = {"error": {"code": "database_unavailable", "message": "Nexus storage is unavailable"}}
             headers = ()
+        if isinstance(result, bytes):
+            start_response("200 OK", [*headers, ("Content-Length", str(len(result))),
+                                     ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
+                                     ("Cross-Origin-Resource-Policy", "same-origin")])
+            return [result]
         return response(status, result, start_response, headers)
 
     def dispatch(self, environ):
@@ -188,6 +199,14 @@ class Nexus:
             if query:
                 raise ApiError(400, "invalid_query", "This endpoint does not accept query parameters")
             return 200, self.status(path), ()
+        if method == "GET" and path in STUDIO_ASSETS and not query:
+            filename, mime = STUDIO_ASSETS[path]
+            return 200, (Path(__file__).parent / "studio" / filename).read_bytes(), (
+                ("Content-Type", mime),
+                ("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; "
+                 "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"),
+                ("Referrer-Policy", "no-referrer"),
+            )
         matches = ((r, regex.fullmatch(path)) for r, regex in MATCHERS if r.method == method)
         for route, match in matches:
             if match:

@@ -2,6 +2,13 @@
 
 ## Unreleased — experimental development
 
+- Added local Nexus Agent Studio, unsigned fee-capped delegation preparation,
+  and concurrent replay checks for bounded off-chain Horizon inference.
+
+- Added Horizon2 separately versioned bounded inference: two-feature unsigned integer relation, genuine BLS12-381 Groth16 proving/native verification, independent Python verification, request/key pinning, public schema/vectors and one-use local decisions. No on-chain inference admission or production setup claim.
+- Added Nexus local application API: SEP-53 key-possession challenges, atomic replay prevention, revocable/rotating sessions, CSRF, organizations, live memberships, tenant-scoped projects/audit, OpenAPI and real HTTP authorization tests. SEP-10/45 account authorization is not implemented.
+- Added Python delegation support with canonical grant IDs, three-contract executable pinning, strict historical grant/receipt reads and unsigned builders. Signed Testnet delegation and fee-capped CLI preparation remain open.
+
 - Added a single-use review delegation contract bound to a live Agent Passport, issuer, policy, target/function, exact review digest, nonce and expiry. Controller grants; subject atomically consumes; either can revoke. Genuine Atlas16 native/WASM integration, cross-language grant-ID vector, pinned TypeScript unsigned builders and strict reads, and a fourth release artifact budget. No live delegation deployment claimed.
 
 - Added offline two-passport storage inventory, independent passport-ID reconstruction, ten deduplicated registry/issuer keys and four maintenance selectors. No live recovery claim.

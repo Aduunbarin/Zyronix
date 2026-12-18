@@ -116,7 +116,7 @@ jobs:
           python-version: "3.12"
       - run: mkdir -p fixtures && cargo run --locked --example vector > fixtures/vector.json
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest -v test_verify
+      - run: python -m unittest -v test_verify test_horizon
       - run: |
           node --check challenge-testnet.mjs
           node --check testnet-demo.mjs
@@ -131,6 +131,7 @@ jobs:
       - run: cargo build --locked -p zyronix-bls-prover
       - run: bash atlas-smoke.sh target/debug/zyronix-bls-prover
       - run: bash metrics-smoke.sh target/debug/zyronix-bls-prover
+      - run: ZYRONIX_VERIFY_PYTHON=python bash ../../scripts/horizon-proof-smoke.sh target/debug/zyronix-bls-prover
       - run: cargo test --locked --test atlas_interop
       - run: cargo test --locked --test certification
       - run: cargo test --locked --test challenge

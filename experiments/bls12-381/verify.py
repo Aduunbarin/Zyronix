@@ -51,7 +51,13 @@ def verify(v, expected="bls-reference-exact-v1"):
         raise ValueError("wrong IC shape")
     scalar=lambda s: limbs(s,1,32,curve_order)[0]
     inputs=[scalar(e[x]) for x in ("model_commitment","benchmark_commitment","context")]+[e[metric],scalar(e["evidence"])]
-    p=e["proof"]
+    return verify_pairing(k, e["proof"], inputs)
+
+def verify_pairing(k, p, inputs):
+    """Run only after the relation-specific parser validates the statement."""
+    exact(k, ("alpha", "beta", "gamma", "delta", "ic"))
+    if not isinstance(k["ic"], list) or len(k["ic"]) != len(inputs) + 1:
+        raise ValueError("wrong IC shape")
     exact(p,("a","b","c"))
     ic=[g1(x) for x in k["ic"]]
     acc=ic[0]

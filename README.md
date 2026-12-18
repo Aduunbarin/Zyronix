@@ -13,7 +13,7 @@
 
 ## What is Zyronix?
 
-Zyronix enables a developer to prove a precisely defined machine-learning evaluation without publicly revealing the model parameters or benchmark rows. Native Soroban verifiers check Groth16 proofs and issue address-bound certificates. The original BN254 reference is restricted to demonstrations; the isolated Core V2 BLS12-381 implementation has completed a real synthetic Testnet certification and downstream policy exercise. Other Stellar smart contracts can enforce a policy against that certificate at the point of authorization. Experimental Agent Capability Passport V1 contracts, TypeScript/Python SDKs, an unsigned CLI, event discovery and storage maintenance are implemented and locally tested. The distinct-role signed Testnet lifecycle is recorded in the [passport receipt](docs/deployments/agent-passport-testnet.json); archival recovery remains outstanding. A [single-use review delegation consumer](docs/delegation-v1.md) now passes local native and release-WASM tests with a TypeScript SDK; signed Testnet delegation and separately proven inference remain development targets.
+Zyronix enables a developer to prove a precisely defined machine-learning evaluation without publicly revealing the model parameters or benchmark rows. Native Soroban verifiers check Groth16 proofs and issue address-bound certificates. The original BN254 reference is restricted to demonstrations; the isolated Core V2 BLS12-381 implementation has completed a real synthetic Testnet certification and downstream policy exercise. Other Stellar smart contracts can enforce a policy against that certificate at the point of authorization. Experimental Agent Capability Passport V1 contracts, TypeScript/Python SDKs, an unsigned CLI, event discovery and storage maintenance are implemented and locally tested. The distinct-role signed Testnet lifecycle is recorded in the [passport receipt](docs/deployments/agent-passport-testnet.json); archival recovery remains outstanding. A [single-use review delegation consumer](docs/delegation-v1.md) now passes local native and release-WASM tests with a TypeScript SDK; signed Testnet delegation remains outstanding. The separate [Horizon2 inference](docs/horizon-inference.md) relation now has genuine local proofs and independent mathematical verification.
 
 This is infrastructure, not a token, wallet, payment application, AI chatbot, or general-purpose model host. The software includes a local ML toolkit, an actual proving engine, an independently implemented verifier, on-chain registries and certification, cross-contract policy interfaces, developer SDKs, operational tooling, a history API and a browser verification workspace.
 
@@ -60,11 +60,21 @@ The model and benchmark owners register salted commitments. The administrator an
 | Agent Capability Passport V1 | Soroban / TypeScript / Python | Native and release-WASM tests, SDK/CLI, event discovery and storage planning; signed Testnet issuance and revocation; recovery pending |
 | Post-quantum provenance | Node/OpenSSL ML-DSA-65 | Isolated research experiment; not a protocol trust path |
 | Scoped review delegation V1 | Soroban / TypeScript | Local genuine-proof integration and release-WASM resource tests; signed Testnet and recovery pending |
-| Larger neural models and bounded inference | Planned | Require new reviewed relations and integration evidence |
+| Horizon2 bounded inference | Rust / Python | Separate two-feature unsigned inference, genuine proofs and local replay-protected decisions; no on-chain admission |
+| Nexus application backend | Python / SQLite | Signed key-possession sessions, organizations/projects and versioned agent metadata; local deployment only |
+| Larger neural models | Planned | Require new reviewed relations and integration evidence |
 
 The independent verifier checks a supplied key and evaluation; it cannot decide whether the key is trustworthy. Local diagnostic metrics are not proof claims. The indexer is not a source of authorization.
 
 ## Quickstart: real private ML proof locally
+
+New experimental vertical slices: [Horizon bounded inference](docs/horizon-inference.md)
+proves one two-feature integer prediction with separate model/input commitments
+and request binding. [Nexus](docs/nexus.md) provides local signed key-possession
+login, sessions and tenant-isolated organizations/projects. The
+[Python delegation client](docs/delegation-python.md) reconstructs grant IDs,
+pins three executables and builds unsigned operations. These capabilities do
+not establish production approval; see the [evidence matrix](docs/development/CAPABILITY_MATRIX.md).
 
 Prerequisites: Rust via rustup (repository pin in [rust-toolchain.toml](rust-toolchain.toml)), Node.js 22.12+ (CI uses Node 24), Python 3.10+ and a POSIX shell. Stellar CLI is useful for Testnet and storage operations. No wallet, account or network access is required to generate a proof after dependencies are installed.
 

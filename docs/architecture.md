@@ -1,5 +1,10 @@
 # Architecture
 
+For the separate experimental runtime-inference relation and local decision
+consumer, see [Horizon2](horizon-inference.md). [Nexus](nexus.md) is the local
+application authentication/tenant layer, with its own SQLite database. Its
+sessions and memberships do not replace authoritative contract authorization.
+
 Zyronix certifies a public benchmark score for a Stellar address. Three participants control what earns a certificate. The model and benchmark owners register salted commitments. The contract administrator and both owners authorize a profile that references those commitments and installs a verification key. The subject authorizes the certification transaction and supplies a proof for the profile, their address and a nonce.
 
 ```mermaid

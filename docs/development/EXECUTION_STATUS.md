@@ -1,109 +1,132 @@
-# Engineering checkpoint — 2026-12-15
+# Engineering checkpoint — December 18, 2026
 
-## Repository and authorization
+## December 18 integration from upstream 2faf567
 
-- Initial upstream main: `5b26087adaa60737d3151dfa83bfdd8a0c262af1`.
-- Local clone: `/home/laughter/projects/Zyronix`; upstream remote `origin`.
-- Verified GitHub login `Oluwa-Laughter`, profile name Isaac Makinde; existing Git
-  identity matches. Upstream permission READ, authorized fork permission ADMIN.
-- Fork remote: `https://github.com/Oluwa-Laughter/Zyronix.git`. Upstream merges
-  require a maintainer; no branch protection or reviews were bypassed.
-- Integration branch `integration/readiness-milestone`; never force-pushed.
+- Prior CI 49799606194 passed all four jobs. Recovered Horizon from local
+  015ed9f and 4cdaa68 in a detached worktree. The existing checkout and four
+  unrelated edits were left intact. Checked the 28 transferred file hashes.
+- Circuit review covered request binding and arithmetic. Five Python fixture
+  tests passed including two simultaneous consumers and exactly one stored
+  decision. CI runs these checks against static vectors and fresh proofs.
+- Agent Studio uses the local Nexus service. Eleven Nexus tests passed.
+  Chromium 143 passed sign-in through revocation, two-version history and
+  logout at 390 and 1280 pixels with ephemeral SEP-53 keys.
+- Python SDK specialist added the unsigned delegation CLI. 33 SDK tests
+  passed with synthetic RPC responses and real Stellar SDK assembly.
+- No new deployment, on-chain inference, signed delegation receipt, archival
+  recovery or audit. Next verify distinct-role delegation on Testnet and
+  integrate pinned passport and delegation reads into Studio.
 
-## Initial audit and dependencies
+## Baseline and isolation
 
-At initial inspection main matched the supplied handover. PR #40 `3f4bd57`, #41 `7f82b3c`, #42 `8612eca`
-were open with passing Rust, TypeScript, Python and BLS jobs at those heads;
-all were mergeable at the initial check. New local changes require new CI evidence.
-This local session closed no backlog issue: partial SDK/UI work does not satisfy full issue
-#24, authentication #23, delegation #25, inference #26 or independent review gates.
+Current-session starting upstream revision:
+`c146f64d69f6b9b6217cbe7d7aa770f8d9ede227`.
+Fetched origin and fast-forwarded the existing checkout from `98e6d8e` to that
+revision. Four pre-existing modified files were preserved through a scoped stash
+and restored: website README/browser proof smoke, development status and Stellar
+guide. The original patch is retained locally outside the tracked release files.
+Existing worktrees were inventoried without inspecting their contents; no branch,
+worktree, PR or fork was created. This checkout remains on its pre-existing
+`integration/readiness-milestone` branch. Only the coordinator integrates.
 
-The native BN254 workspace and isolated BLS workspace use soroban-sdk 25.3.2 and
-Rust 1.94.0. Website is static HTML/esbuild with a WASM worker; replacing its runtime
-is unnecessary to add public pages. Python indexer uses SQLite with non-authoritative
-history. Passport contract is merged and native/WASM tested in recorded CI, but
-signed distinct-role Testnet authorization was absent at the baseline; current upstream now records it, while passport recovery evidence remains absent.
-Several overview docs still describe those merged components as future work.
+Upstream inspection found fourteen open issues and zero open PRs. The four jobs
+in [baseline CI run 49582253546](https://github.com/Zyronix-protocol/Zyronix/actions/runs/49582253546)
+passed at the starting revision. Local gh account `Oluwa-Laughter` has read-only
+upstream access. The connected GitHub integration is already authenticated as
+`phemysam1`, with administrator permission. No accounts or credentials were
+changed or exported. Any upstream changes must use that integration with an
+expected-head check and ordinary fast-forward semantics.
 
-## Worktrees and ownership (agents now stopped)
+## Active milestone and ownership
 
-| Branch / worktree | Agent | Scope |
-| --- | --- | --- |
-| `integration/readiness-milestone`, `Zyronix` | coordinator (inherited) | Integration, baseline tests, skill/config inventory, readiness/PQC and checkpoint |
-| `review/passport-cli`, `Zyronix-passport` | `gpt-6.2-sol`, high | PR41 review, strict RPC validation, unsigned passport CLI and tests |
-| `review/studio-pages`, `Zyronix-studio` | `gpt-6.2-sol`, high | PR40 review, `/protocol`, `/solutions`, responsive/browser validation |
-| `review/python-indexer`, `Zyronix-python` | `gpt-6.2-sol`, high | PR42 review/strict RPC validation, bounded indexer benchmark and query profiling |
+| Owner | Files / responsibility |
+| --- | --- |
+| Coordinator | Integration, CI, overview documentation, regression checks and evidence |
+| zk-inference specialist | New isolated BLS Horizon relation, Rust prover/CLI, Python verifier/decision consumer, schema and smoke |
+| backend specialist | `services/nexus`, `docs/nexus.md`: authenticated local application vertical slice |
+| SDK specialist | Python delegation module/tests/manual; additional read-only backend review |
 
-Four total agent slots, three child agents; one Rust compiler job to respect memory.
-Agents committed locally; only coordinator integrates/pushes. On resumption all remaining child agents reached their account usage limit. Their committed changes were recovered; the coordinator is continuing directly without paid-provider changes. These worktrees belong to
-this session and this repository, not unrelated projects or prior session context.
+The available four slots are used conservatively with one Cargo compiler job.
+The machine has about 15 GiB RAM and 8 GiB swap; swap is full and available RAM
+has been approximately 1.4–1.7 GiB. No unrelated processes were stopped.
+The principal model was not changed; specialist roles use their installed model
+configuration. No downloaded skills or new root dependency versions were used.
 
-## Completed local evidence so far
+## Fresh baseline results
 
-- Pinned browser prover WASM release built in 3m03s using Rust 1.94.0.
-- Baseline `npm ci --ignore-scripts`: 51 packages, zero reported vulnerabilities.
-- Baseline `npm test`: 27 passed. Explorer build passed; combined baseline explorer/
-  website/workspace source tests: 13 passed. `cargo fmt --all --check` passed.
-- Python ML: 11 passed; provenance: 10 passed; storage maintenance: 9 passed;
-  independent py_ecc verifier: 13 passed. Python 3.14.8 in agent-local venv.
-- Isolated ML-DSA provenance experiment: 5 tests passed. Commit `b3c020e` contains
-  implementation, inventory, roadmap, agility ADR, readiness matrix and CI step.
-- `docs/benchmarks/pqc-local-2026-12-14.json` records 20 iterations, 3,309-byte
-  signatures and measured latency. Same-provider checks only; no audit or production
-  signing integration. Dirty flag includes the output report created by redirection.
+- `npm ci --ignore-scripts`: completed, 54 packages installed. Audit reports two
+  moderate findings in the existing Freighter/semver chain; no forced downgrade.
+- TypeScript serial regression: **49/49 passed** with unchanged test deadlines.
+  The earlier parallel `npm test` run was 47/49: two existing passport CLI subprocess tests exceeded
+  their fixed 10-second deadline and were SIGTERM-terminated without output.
+  Isolated rerun under continued memory pressure also timed out. These are actual
+  failures; no timeout was raised and no tests removed.
+- Python SDK baseline: 23 passed; with delegation additions: 30 passed.
+- Indexer: 53 passed; ML: 11 passed; independent reference verifier: 13 passed;
+  provenance: 10 passed; storage/inventory: 14 passed.
+- Root Rust workspace: 23 passed, one ignored resource test; release contract WASM built. Explorer build passed.
+- Serial TypeScript regression rerun: 49/49 passed with unchanged test deadlines.
+- Fresh reference ML and Atlas smoke scripts passed genuine proofs and independent verification.
+- Nexus base: eight real HTTP tests passed; with agent registry/migration: eleven passed.
+- Root release-WASM resource test passed: protocol 25, 36,379 bytes; register_profile 24,585,254 instructions and certify 37,372,013. Local synthetic BN254 host measurements only.
+- Existing public website returned HTTP 200 on December 16. This is an HTTP
+  availability observation, not a browser usability check or deployment receipt.
 
-## Environment
+## Evidence boundaries and pending tasks
 
-Linux LAUGHTER 7.2.13-200.fc44.x86_64; Intel i5-8365U, 8 logical CPUs, ~15 GiB RAM,
-~217 GiB free disk initially. Available memory ~4.6 GiB, swap already heavily used.
-Git 2.56.0, gh 2.103.3, Node 26.8.1/npm 11.19.0, Python 3.14.8, rustup 1.29.3,
-default Cargo 1.98.1; repository Rust 1.94.0 installed and used. Stellar CLI 30.0.1;
-`docker --version` reports 5.8.9 (runtime availability not demonstrated).
-Codex CLI 0.175.0. See [skills](skills.md) for pinned guidance and agent definitions.
+[Capability matrix](CAPABILITY_MATRIX.md) separates local implementation, WASM,
+independent mathematical verification, signed Testnet evidence, audit and approval.
+Historical receipts in the repository were inspected; no new signed Testnet
+transactions, archival drill or public deployment have been performed this session.
+No independent audit, ceremony, production release, Mainnet deployment or real-fund
+transaction is claimed or authorized. All eighteen Mainnet gates remain subject
+to their existing acceptance requirements.
 
-## Concurrent upstream reconciliation
+Implementation and targeted testing are complete for Horizon, Nexus, the agent
+registry and Python delegation. Remaining integration work: await Nexus CI, integrate the tested Horizon and
+documentation changes with expected-head checks, then inspect CI at that exact head.
+Do not close #23/#25/#26 based on partial acceptance evidence. Studio management,
+fee-capped delegation CLI, signed delegation, archival recovery, larger Atlas/Veil,
+provenance/governance and PQ interoperability remain subsequent milestones.
 
-Fetch on 2026-12-15 found upstream main `d8c99dc`, including merged #40–#48,
-passport event discovery/storage selectors, the reviewed SDK/CLI/public-page/PQC/
-indexer work, and a genuine signed passport receipt plus two public proof vectors.
-Merge `f58c65f` preserves these changes; it does not replay their implementation.
-The signed receipt source is `5db5467`; see
-`docs/deployments/agent-passport-testnet.json`. This local execution did not submit
-those transactions and does not claim them as a new run.
+## Completed local commits and upstream integration
 
-Current follow-up is [PR #49](https://github.com/Zyronix-protocol/Zyronix/pull/49),
-from the authorized fork. Once reconciled, its remaining scope is canonical Python
-RPC XDR validation, reproducible browser/accessibility/proof CI, protocol explanations,
-reviewed skill/custom-agent configuration and this checkpoint. No direct upstream
-write permission exists for the verified local account; updated repository guidance
-still permits contributor PRs and the user explicitly requested scoped branches.
+- `062eeac`: Python delegation client/tests/manual, 30 SDK tests passed.
+  Integrated via the connected GitHub integration as upstream `cedab1c62e96d14310e450d19e3a35c6cda905de`,
+  whose tree exactly matches the tested local commit. No force push or PR.
+  [CI run 49797998870](https://github.com/Zyronix-protocol/Zyronix/actions/runs/49797998870)
+  completed successfully: all four jobs passed.
+- `886e0dc`: Nexus signed key-possession authentication and tenant API plus CI.
+- `972503e`: tenant-owned agent registry, schema v2 migration, append-only
+  versions, ownership transfer, declared runtime key rotation and terminal
+  revocation. Metadata confers no Stellar or proof authority. Eleven HTTP and
+  migration tests passed. Both backend commits were integrated as upstream `2faf567d985300e8c86e33695f075745c4a4254a` with the exact tested tree and expected-head checking. [CI run 49799606194](https://github.com/Zyronix-protocol/Zyronix/actions/runs/49799606194) completed successfully in all four jobs.
+- Horizon2: new separately versioned off-chain relation and genuine native proofs,
+  independent Python verification, wire schema, public cross-language fixtures,
+  trusted request/key pinning and a persistent one-use decision consumer. Local
+  measurement: 1,760 constraints, 1,757 witness variables, 521,856-byte compressed
+  proving key, 1,248 verifying-key point bytes, 384 proof point bytes. Two measured
+  proving samples: 13.367/13.485 s. Full method in `docs/horizon-inference.md`.
 
-## New local verification after resumption
+Security review found and fixed acceptance of ephemeral SQLite paths in the
+inference decision consumer; actual CLI and regression tests reject them.
+Rust also rejects contexts wider than the relying application's 248-bit encoding.
+Read-only specialist review found no remaining blocker within the documented
+local scope. This AI review is not an independent audit. Request/key trust and
+persistent database integrity remain operator responsibilities.
 
-- Native Rust workspace passed: 23 passed, 1 ignored resource test pending explicit run.
-- v1 contract release WASM built; fresh ML and Atlas smoke pipelines passed genuine
-  Arkworks and independent py_ecc verification, including cross-relation rejection.
-- Python canonical-XDR fix rejects normalized invalid booleans, extra bytes and
-  multiple simulation results. Before upstream reconciliation: SDK 23 passed,
-  indexer 48 passed. Full reconciled suites are being rerun.
-- Browser proof and nine-width/keyboard/error/reduced-motion checks passed on the
-  tracked harness. A pinned Playwright/axe CI run is being added and rechecked.
-- The 100k optimized query rerun recorded tail-page p95 3.91 ms and key p95 2.58 ms;
-  ingestion 18.49 s during other local build activity. See the dated benchmark section;
-  preserve upstream's separate December 14 measurements as separate observations.
+## Final local inference/regression milestone
 
-## Pending verification and next executable work
+Local Horizon commit `015ed9f` includes the CI smoke gate. Ten Rust prover tests,
+four public Horizon fixture tests, four fresh-proof tests, seven independent BLS
+reference verifier tests, fresh BLS Atlas and all three Veil metric smoke paths
+passed. Both malformed witness/context checks and the historical challenge/two
+passport proof vectors passed their intended accept/reject checks. No lockfile
+or root dependency changes. New Rust files and root workspace formatting pass.
+The isolated BLS whole-workspace format check reports pre-existing formatting
+in unrelated tests/metrics files; those files were not reformatted in this slice.
 
-1. Finish isolated BLS workspace tests, release artifacts and explicit WASM resource
-   suites, with one compiler job. Source contract/prover code is unchanged by PR49.
-2. Finish reconciled TypeScript/Python/indexer/browser suites and inspect screenshots.
-3. Push final fork commits, update PR49 scope/title, verify CI at exact head and mark
-   ready if checks pass. Only a maintainer can merge upstream with this local identity.
-4. Next missing passport milestone is archival restoration preserving authorization,
-   revocation and duplicate prevention; do not repeat the already recorded signed
-   Testnet lifecycle merely because the initial handover lacked it.
-5. Scoped delegation, bounded inference, authenticated Nexus, documentation portal
-   and full Studio passport flows remain separate implementation milestones.
-
-No Mainnet deployment, real funds, paid infrastructure, secret export, production
-crypto claim or independent audit completion is authorized or recorded.
+A second fresh Horizon run measured setup 13.454 s, prove 10.567/13.003 s,
+native verification 162.898/223.720 ms, Python verification 1.5383 s and child peak
+23,416 KiB. These are individual loaded-host observations; the manual preserves
+the separate earlier complete run rather than combining them into percentiles.

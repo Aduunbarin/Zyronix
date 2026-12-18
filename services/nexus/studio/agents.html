@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agents · Zyronix Studio</title>
+<link rel="stylesheet" href="/studio/agents.css">
+<script type="module" src="/studio/agents.js"></script>
+<header><strong>ZYRONIX <span>/ Studio</span></strong><small>Stellar Testnet</small></header>
+<main>
+<h1>Agent registry</h1>
+<p>Manage your organization’s records. A declared runtime key grants no Stellar permissions.</p>
+<p id="notice" role="status" aria-live="polite"></p>
+<section id="login" hidden>
+<h2>Sign in to Nexus</h2>
+<form id="challenge">
+<label>Stellar public key<input name="account" pattern="G[A-Z2-7]{55}" required maxlength="56" autocomplete="off"></label>
+<button>Request challenge</button>
+</form>
+<form id="exchange" hidden>
+<p>Check the origin and public key. Use a Stellar SEP-53 message signer to sign the exact UTF-8 message, without a trailing newline. Never enter a secret key here.</p>
+<pre id="message"></pre>
+<label>Signature in Base64<input name="signature" required maxlength="88" autocomplete="off"></label>
+<button>Verify signature</button>
+</form>
+</section>
+<div id="workspace" hidden>
+<div class="bar"><code id="account"></code><button id="logout" class="quiet">Sign out</button></div>
+<section>
+<h2>Organization</h2>
+<label>Current membership<select id="org"></select></label>
+<form id="newOrg"><label>New organization<input name="title" maxlength="100" required></label><button>Create organization</button></form>
+</section>
+<div id="registry" hidden>
+<div class="bar"><h2>Agents</h2><button id="reload" class="quiet">Refresh</button></div>
+<section id="editor" hidden>
+<form id="register">
+<label>Agent name<input name="title" maxlength="100" required></label>
+<label>Description (optional)<input name="description" maxlength="240"></label>
+<label>Declared runtime public key<input name="runtime" pattern="G[A-Z2-7]{55}" maxlength="56" required></label>
+<button>Register agent</button>
+</form>
+</section>
+<div id="records"></div>
+</div>
+</div>
+</main></html>

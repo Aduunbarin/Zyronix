@@ -1,4 +1,30 @@
-# Development status — 2026-12-14
+# Development status — December 18, 2026
+
+## December 18 integration
+
+[Agent Studio](nexus.md#agent-studio) adds signed application login, organization
+selection, agent registration, history and version-checked revocation. The
+[delegation CLI](delegation-cli.md) prepares fee-capped unsigned Testnet XDR.
+Horizon now checks concurrent consumption against a shared replay database.
+See the [checkpoint](development/EXECUTION_STATUS.md) for validation scope.
+
+## Current engineering milestone — December 16
+
+The current implementation includes [Horizon2 bounded inference](horizon-inference.md),
+[Nexus authentication and tenant-owned agent metadata](nexus.md), and the
+[Python delegation client](delegation-python.md). Genuine Horizon native proofs,
+independent pairing checks, replay/substitution tests, 11 real Nexus HTTP/migration
+tests and 30 Python SDK tests passed. The serial TypeScript suite passed 49/49.
+These local capabilities do not imply on-chain inference admission, signed
+Testnet delegation, archival recovery, an independent audit or production approval.
+
+Python delegation is integrated at upstream `cedab1c` with all four CI jobs green.
+Nexus/agent registry is integrated at `2faf567`; all four CI jobs passed. The full
+[execution checkpoint](development/EXECUTION_STATUS.md) records exact revisions,
+commands, results and integration state. The [capability matrix](development/CAPABILITY_MATRIX.md)
+separates implementation, local/WASM testing, independent mathematics, Testnet,
+audit and approval. Older descriptions below are historical checkpoints.
+
 
 ## Local contributor follow-up — 2026-12-15
 

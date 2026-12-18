@@ -2,6 +2,11 @@
 
 **Private Intelligence. Public Proof.** Zyronix is developer infrastructure for cryptographically verifiable AI evaluation and programmable trust on Stellar. This specification separates the implemented reference product from target capabilities.
 
+Experimental local extensions now include [bounded inference](docs/horizon-inference.md),
+[application authentication and tenant resources](docs/nexus.md), and
+[Python review delegation](docs/delegation-python.md). They have separate trust
+boundaries and do not establish production readiness or general model support.
+
 ## Product opportunity
 
 AI performance claims are often unauditable because model parameters and benchmark datasets are private. A signature on a reported score proves who signed it, not that the score was computed correctly. Conversely, publishing everything can compromise intellectual property and data privacy. A proof of a committed evaluation relation can reduce this gap while preserving the necessary distinction between mathematical correctness and data governance.
@@ -79,7 +84,7 @@ See [development status](docs/DEVELOPMENT_STATUS.md) for actual evidence rather 
 
 ## Product boundaries
 
-The current product supports a four-row binary reference circuit and an isolated BLS12-381 Core V2 Atlas16 threshold relation with actual Testnet certification, a separate policy consumer and local-host challenge lifecycle tests. Agent passports, scoped delegation, verified runtime inference and organization authentication remain targets. See [Core V2 evidence](docs/bls-testnet.md). It does not prove arbitrary neural networks, LLM responses, medical or financial validity, fairness, live agent execution, two-party privacy or truthful source data. No wallet, token, swap, escrow or payment product is planned. Generalized ML and agent capabilities must be earned through reviewed circuits and integrations.
+The current product supports a four-row binary reference circuit and an isolated BLS12-381 Core V2 Atlas16 threshold relation with actual Testnet certification, a separate policy consumer and local-host challenge lifecycle tests. Passport and scoped review delegation contracts have native and release-WASM tests, with signed passport Testnet evidence. Horizon2 proves a separately versioned bounded inference locally. Nexus implements local key-possession authentication, tenant isolation and versioned agent metadata. Broader runtime workloads and reviewed application deployment remain targets. See [Core V2 evidence](docs/bls-testnet.md). It does not prove arbitrary neural networks, LLM responses, medical or financial validity, fairness, live agent execution, two-party privacy or truthful source data. No wallet, token, swap, escrow or payment product is planned. Generalized ML and agent capabilities must be earned through reviewed circuits and integrations.
 
 ## Success metrics
 

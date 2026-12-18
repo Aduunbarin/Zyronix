@@ -19,8 +19,9 @@ use rand::{CryptoRng, RngCore};
 use serde::{Deserialize, Serialize};
 
 pub mod atlas;
-pub mod metrics;
+pub mod horizon;
 mod key_codec;
+pub mod metrics;
 pub use key_codec::decode_key_for_shape;
 
 #[derive(Clone, Copy, Serialize, Deserialize)]

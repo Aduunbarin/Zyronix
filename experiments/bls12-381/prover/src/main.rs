@@ -5,12 +5,14 @@ use std::{
     io::{BufReader, BufWriter, Read, Write},
     os::unix::fs::OpenOptionsExt,
 };
-use zyronix_bls_prover::{atlas, metrics, decode_key_for_shape, parse_field, verifying_key};
+mod horizon_cli;
+use zyronix_bls_prover::{atlas, decode_key_for_shape, metrics, parse_field, verifying_key};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match args.as_slice() {
+        [command, rest @ ..] if command.starts_with("horizon-") => horizon_cli::run(command, rest)?,
         ["metrics-describe", kind] => println!("{}", metrics::constraint_counts(metrics::Metric::parse(kind)?)?),
         ["metrics-setup", kind, path] => {
             let key=metrics::setup(metrics::Metric::parse(kind)?,&mut OsRng)?;

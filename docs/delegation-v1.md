@@ -130,3 +130,43 @@ historical inspection with cross-language grant-ID tests. Issue #24's
 passport storage recovery also remains open. The scope is not a general-purpose
 delegation protocol, digital identity, proof of live inference or an independently
 audited production authorization system. Mainnet guards are unchanged.
+
+## Reproduce the signed Testnet exercise
+
+Use Node 24, Python 3.12, the repository Rust pin and a clean checkout.
+The runner uses five in-memory Testnet keypairs and Friendbot. It needs
+outbound HTTPS to Friendbot and Stellar Testnet RPC. Run from the root.
+
+```sh
+set -eu
+npm ci --ignore-scripts
+npm run build
+python3 -m venv .venv-verify
+.venv-verify/bin/pip install -r experiments/bls12-381/requirements.txt
+export CARGO_BUILD_JOBS=1 RAYON_NUM_THREADS=1
+cd experiments/bls12-381
+cargo build --locked --release --target wasm32v1-none --lib -p zyronix-bls-experiment -p zyronix-agent-passport -p zyronix-review-delegation
+cargo build --locked -p zyronix-bls-prover
+wasm="$PWD/target/wasm32v1-none/release"
+export ZYRONIX_PASSPORT_WASM="$wasm/zyronix_agent_passport.wasm"
+export ZYRONIX_DELEGATION_WASM="$wasm/zyronix_review_delegation.wasm"
+out="$(mktemp -d)/exercise"
+node testnet-demo.mjs "$wasm/zyronix_bls_experiment.wasm" target/debug/zyronix-bls-prover "$out" "$(git rev-parse HEAD)" --delegation
+for role in first second third; do
+  ../../.venv-verify/bin/python verify.py "$out/vector-$role.json" atlas16-bls12-381-threshold-v1
+done
+echo "$out/receipt.json"
+```
+
+Keep the directory private. Only the completed receipt and three public
+vectors are candidates for publication after review. Discard setup and
+witness files securely. A failed run requires a fresh directory and identities.
+
+The controller grants one exact review digest. The subject submits it and
+the runner reads the consumed grant and immutable review back. A second
+deployment checks target isolation. Separate scopes cover withdrawal,
+exclusive ledger expiry and invalidation through the passport, certificate
+and profile. The runner waits for actual ledger advancement. Entries under
+`denials` are rejected simulations. Only `transactions` records submitted
+successes and charged fees. A historical review remains visible after
+invalidation. New actions always require a fresh live contract check.

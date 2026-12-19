@@ -15,7 +15,7 @@ const struct = o => scvSortedMap(Object.entries(o).map(([k,v]) => new xdr.ScMapE
 const proofValue = p => struct({a:bytes(p.a),b:bytes(p.b),c:bytes(p.c)});
 const valueHex = v => hex(scValToNative(v));
 
-export async function exercisePassport({ server, source, roles, receipt, commitments, issuer, send, sendMulti, simulate, read, prove, save, work, passportWasm }) {
+export async function exercisePassport({ server, source, roles, receipt, commitments, issuer, send, sendMulti, simulate, read, prove, save, work, passportWasm, delegationWasm }) {
   const subject=roles.subject.publicKey(), controller=roles.controller.publicKey(), owner=roles.modelOwner.publicKey();
   const benchmarkOwner=roles.benchmarkOwner.publicKey();
   assert.equal(new Set([source,subject,controller,owner,benchmarkOwner]).size,5);
@@ -102,12 +102,18 @@ export async function exercisePassport({ server, source, roles, receipt, commitm
     return {id:pid,certificate:cert.id,nonce:cert.nonce,record,authorized_before:true};
   }
 
+  const delegation = delegationWasm && await (await import("./delegation-testnet.mjs")).deployDelegation({
+    delegationWasm, trust, expected, server, source, receipt, send, sendMulti, read, deny, save, roles,
+  });
   const first=await issue("first",await certificate("first"),true);
   receipt.first=first;save();
+  if (delegation) await delegation.consume(first);
+  const passportGrant = delegation && await delegation.grant("passport", first);
   await deny("unrelated_revoker",client.revoke(first.id,source),/Error\(Contract, #2\)/);
   await sendMulti("passport_revoke",client.revoke(first.id,controller),[roles.controller]);
   assert.deepEqual(await client.get(first.id),{...first.record,revoked:true});
   assert.equal(await client.authorized(first.id,expected),false);
+  if (delegation) await delegation.denied("passport_revoked", passportGrant);
   receipt.first.revoked_record=await client.get(first.id);
   receipt.first.authorized_after_revocation=false;
   save();
@@ -115,11 +121,27 @@ export async function exercisePassport({ server, source, roles, receipt, commitm
   const second=await issue("second",await certificate("second"),false);
   assert.notEqual(second.id,first.id);
   receipt.second=second;save();
+  const certificateGrant = delegation && await delegation.grant("certificate", second);
   await send("issuer_revoke",issuer.call("revoke",bytes(second.certificate)));
   assert.deepEqual(await client.get(second.id),second.record); // local passport flag unchanged
   assert.equal(await client.authorized(second.id,expected),false);
   receipt.second.authorized_after_issuer_revocation=false;
   receipt.second.record_after_issuer_revocation=await client.get(second.id);
+  if (delegation) {
+    assert.equal((await read(issuer,"certificate",bytes(second.certificate))).revoked,true);
+    await delegation.denied("certificate_revoked", certificateGrant);
+    const third = await issue("third",await certificate("third"),false);
+    receipt.third = third;
+    const profileGrant = await delegation.grant("profile", third);
+    assert.equal(await read(issuer,"profile_active",bytes(receipt.profile)),true);
+    await send("disable_profile",issuer.call("disable",bytes(receipt.profile)));
+    assert.equal(await read(issuer,"profile_active",bytes(receipt.profile)),false);
+    assert.equal((await read(issuer,"certificate",bytes(third.certificate))).revoked,false);
+    assert.deepEqual(await client.get(third.id),third.record);
+    assert.equal(await client.authorized(third.id,expected),false);
+    third.authorized_after_disable = false;
+    await delegation.denied("profile_disabled", profileGrant);
+  }
   // Receipt selector for the registry's persistent first passport, not the issuer.
   receipt.contract=registry;
   receipt.wasm_sha256=hex(registryHash);receipt.wasm_bytes=passportWasm.length;

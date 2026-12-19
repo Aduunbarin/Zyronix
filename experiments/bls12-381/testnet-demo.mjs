@@ -7,11 +7,12 @@ import assert from "node:assert/strict";
 
 const [wasmPath,prover,workPath,sourceCommit,mode,...extra] = process.argv.slice(2);
 if (!wasmPath||!prover||!workPath||!/^[0-9a-f]{40}$/.test(sourceCommit??"")||
-    (mode!==undefined&&!["--challenge","--local-challenge","--passport"].includes(mode))||extra.length) {
-    throw Error("usage: node testnet-demo.mjs WASM PROVER NEW_WORK_DIR SOURCE_COMMIT [--challenge | --local-challenge | --passport]");
+    (mode!==undefined&&!["--challenge","--local-challenge","--passport","--delegation"].includes(mode))||extra.length) {
+    throw Error("usage: node testnet-demo.mjs WASM PROVER NEW_WORK_DIR SOURCE_COMMIT [--challenge | --local-challenge | --passport | --delegation]");
 }
 const local = mode === "--local-challenge";
-const passportMode = mode === "--passport";
+const delegationWasm = mode === "--delegation" ? readFileSync(process.env.ZYRONIX_DELEGATION_WASM) : null;
+const passportMode = mode === "--passport" || mode === "--delegation";
 const challenge = mode && !passportMode ? (await import("./challenge-testnet.mjs")).exerciseChallenge : null;
 const passport = passportMode ? (await import("./passport-testnet.mjs")).exercisePassport : null;
 const roleAuth = passportMode ? (await import("./passport-auth.mjs")).sendWithRoles : null;
@@ -42,7 +43,7 @@ const struct=o=>scvSortedMap(Object.entries(o).map(([k,v])=>new xdr.ScMapEntry({
 const keyValue=k=>struct({alpha:bytes(k.alpha,96),beta:bytes(k.beta,192),gamma:bytes(k.gamma,192),delta:bytes(k.delta,192),ic:xdr.ScVal.scvVec(k.ic.map(v=>bytes(v,96)))});
 const proofValue=p=>struct({a:bytes(p.a,96),b:bytes(p.b,192),c:bytes(p.c,96)});
 const randField=()=>{let n;do{n=BigInt("0x"+hex(randomBytes(32)));}while(n===0n||n>=fr);return n.toString(16).padStart(64,"0");};
-const receipt={...(passportMode ? {exercise:"agent_passport_v1"} : {}),scope:"synthetic_development_setup",network:local ? "local-testnet-emulation" : "testnet",rpc:endpoint.toString(),source,source_commit:sourceCommit,relation:"atlas16-bls12-381-threshold-v1",transactions:{},completed:false};
+const receipt={...(passportMode ? {exercise:delegationWasm ? "review_delegation_v1" : "agent_passport_v1"} : {}),scope:"synthetic_development_setup",network:local ? "local-testnet-emulation" : "testnet",rpc:endpoint.toString(),source,source_commit:sourceCommit,relation:"atlas16-bls12-381-threshold-v1",transactions:{},completed:false};
 const save=()=>writeFileSync(resolve(work,"receipt.json"),JSON.stringify(receipt,null,2)+"\n",{mode:0o600});
 const txDraft=async op=>new TransactionBuilder(await server.getAccount(source),{fee:BASE_FEE,networkPassphrase:Networks.TESTNET}).addOperation(op).setTimeout(180).build();
 async function simulate(op, mode){return server.simulateTransaction(await txDraft(op), undefined, mode);}
@@ -136,7 +137,7 @@ if (challenge) {
 } else if (passportMode) {
     receipt.protocol=network.protocolVersion;
     receipt.rustc=execFileSync("rustc",["-V"],{encoding:"utf8"}).trim();
-    await passport({server,source,roles,receipt,commitments,issuer:c,send,sendMulti,simulate,read,prove,save,work,passportWasm});
+    await passport({server,source,roles,receipt,commitments,issuer:c,send,sendMulti,simulate,read,prove,save,work,passportWasm,delegationWasm});
 } else {
     await exerciseGate();
 }

@@ -80,6 +80,19 @@ export async function sendWithRoles({ server, payer, draft, operation, roles, om
   }).build();
   feeCap(prepared);
 
+  if (name === "review_submit" && receipt.exercise === "review_delegation_v1") {
+    // Simulate a genuine signature by the fee payer where only the subject is authorized.
+    assert.equal(signed.length, 1);
+    assert.notEqual(signed[0].address, payer.publicKey());
+    const incorrect = await authorizeEntry(record.result.auth[0], payer, record.latestLedger + 100,
+      Networks.TESTNET, signed[0].address);
+    const rejected = await server.simulateTransaction(authTransaction(prepared, [incorrect]), undefined, "enforce");
+    assert(rpc.Api.isSimulationError(rejected), "Wrong signer accepted");
+    assert.match(rejected.error, /Error\(Auth,/);
+    receipt.denials.wrong_signer = { signer: payer.publicKey(), required: signed[0].address,
+      simulation_ledger: rejected.latestLedger, error: rejected.error.split("\n")[0] };
+    save();
+  }
   if (omitRoles) {
     // In this exercise the payer is not a required passport role, so omission
     // cannot be masked by source-account authorization.

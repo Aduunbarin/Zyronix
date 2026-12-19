@@ -2,6 +2,12 @@
 
 ## Unreleased — experimental development
 
+- Added account-wide Nexus application session revocation with CSRF and
+  tenant-isolation HTTP tests. Improved Agent Studio keyboard focus and browser
+  regression coverage for dynamic updates and error handling.
+- Reconciled the capability matrix, roadmap and engineering checkpoint with
+  integrated Horizon2/Nexus/Studio source and the exact upstream CI result.
+
 - Added version-checked Studio edits, declared runtime key rotation, record
   ownership transfer, local sign-in throttling and strict witness object parsing.
 

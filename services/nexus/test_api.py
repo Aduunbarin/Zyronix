@@ -282,6 +282,32 @@ class NexusTest(unittest.TestCase):
         self.now += auth.SESSION_TTL
         self.assertEqual(self.request("GET", path, cookie=cookie)[0], 401)
 
+    def test_logout_all_revokes_only_current_account(self):
+        key, other_key = self.keys(), self.keys()
+        first, second, other = self.login(key), self.login(key), self.login(other_key)
+        path = "/v1/session/logout-all"
+        self.assertEqual(self.request("POST", path, cookie=first[0])[0], 403)
+        self.assertEqual(self.request("POST", path, cookie=first[0], csrf=first[1],
+                                      headers={"Origin": "https://foreign.invalid"})[0], 403)
+        self.assertEqual(self.request("GET", "/v1/session", cookie=second[0])[0], 200)
+        status, payload, headers = self.request("POST", path, cookie=first[0], csrf=first[1])
+        self.assertEqual((status, payload), (200, {"logged_out": True}))
+        self.assertIn("Max-Age=0", self.cookie_header(headers, "__Host-nexus-session"))
+        self.assertEqual(self.request("GET", "/v1/session", cookie=first[0])[0], 401)
+        self.assertEqual(self.request("GET", "/v1/session", cookie=second[0])[0], 401)
+        self.assertEqual(self.request("GET", "/v1/session", cookie=other[0])[0], 200)
+        with closing(sqlite3.connect(self.db_path)) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM sessions").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT action FROM audit_events ORDER BY id DESC LIMIT 1").fetchone()[0],
+                             "session.revoked_all")
+        self.assertEqual(self.request("POST", path, cookie=second[0], csrf=second[1])[0], 401)
+
+        status, spec, _ = self.request("GET", "/v1/openapi.json")
+        self.assertEqual(status, 200)
+        operation = spec["paths"][path]["post"]
+        self.assertEqual(operation["operationId"], "logout_all")
+        self.assertEqual(operation["security"], [{"SessionCookie": []}])
+
     def test_bounds_openapi_and_health(self):
         self.assertEqual(self.request("GET", "/healthz")[1], {"alive": True})
         self.assertEqual(self.request("GET", "/readyz")[1]["network_id"], auth.NETWORK_ID)

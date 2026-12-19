@@ -2,11 +2,13 @@
 
 Status reflects observable repository evidence, not promises. See [development status](docs/DEVELOPMENT_STATUS.md).
 
-December 16 local milestones: [Horizon2](docs/horizon-inference.md) proves one
+December 18 local milestones: [Horizon2](docs/horizon-inference.md) proves one
 bounded unsigned inference with native and independent verification, while
 [Nexus](docs/nexus.md) implements key-possession authentication and tenant-scoped
-application resources. Inference admission on-chain, ledger-account authentication,
-Studio management, independent review and production approval remain open.
+application resources. Agent Studio supports local versioned metadata edits, declared
+key rotation, ownership transfer and revocation. Inference admission on-chain,
+ledger-account authentication, on-chain passport/delegation management in Studio,
+independent review and production approval remain open.
 
 | Milestone | Scope | Exit criteria |
 |---|---|---|
@@ -26,7 +28,7 @@ The Genesis hardening work is tracked in issues [#1](https://github.com/Zyronix-
 - Genesis reference: implemented and demonstrated on Testnet. Preserve the five-input relation and current wire encodings.
 - Genesis hardening: demonstrated live event ingestion and restart, protocol 30 archival recovery, independent gnark proof verification with measured WASM budgets, signed development setup provenance, and Testnet administrator handover and immutable policy versions. A production setup ceremony remains a separate milestone for the replacement proof curve.
 - Atlas: restricted private ML preparation and real proof smoke implemented. Larger circuits and metric relations require explicit new version semantics, collision-safe dataset commitments and measured budgets.
-- Nexus: SDKs, CLI and local history API are implemented. The published verification workspace includes the reference proof studio, Testnet certification, certificate checks and registry navigation. Three public pages and the browser proof workspace passed desktop/mobile checks. Indexed query optimization is measured in the [local synthetic benchmark](docs/benchmarks/indexer.md). The local Nexus backend now has signed key-possession authentication, tenant isolation and versioned agent metadata. Production indexing, reviewed backend deployment, browser registry authoring and broader evaluation relations remain open.
+- Nexus: SDKs, CLI and local history API are implemented. The published verification workspace includes the reference proof studio, Testnet certification, certificate checks and registry navigation. Three public pages and the browser proof workspace passed desktop/mobile checks. Indexed query optimization is measured in the [local synthetic benchmark](docs/benchmarks/indexer.md). The local Nexus backend now has signed key-possession authentication, tenant isolation and versioned agent metadata. Agent Studio exercises those local metadata workflows. Production indexing, reviewed backend deployment, browser passport/delegation workflows and broader evaluation relations remain open.
 - Veil: private metric relation experiments for precision, recall and F1 remain off-chain research.
 - Autonomous: passport contract, SDKs, unsigned CLI, event discovery and receipt-driven maintenance are merged; signed Testnet lifecycle recorded; archival recovery and independent review remain acceptance gates. The separate [scoped review delegation](docs/delegation-v1.md) consumer and TypeScript client pass native and release-WASM integration tests; signed Testnet and delegation recovery remain open.
 - Horizon: isolated ML-DSA-65 provenance research and a [Mainnet readiness matrix](docs/security/mainnet-readiness.md) are merged. Neither is a production trust path. See [scaling and research](docs/scaling.md).

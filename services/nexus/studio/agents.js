@@ -52,14 +52,24 @@ async function collection(path) {
 async function run(action) {
   const main = document.querySelector('main');
   if (main.inert) return;
+  const focused = document.activeElement;
+  let failed = false;
   main.inert = true;
   el('notice').textContent = 'Working…';
   try {
     el('notice').textContent = await action() || '';
   } catch (error) {
+    failed = true;
     el('notice').textContent = error.message;
   } finally {
     main.inert = false;
+    // A refresh often removes the button that started the action. Return
+    // keyboard focus to the announced result instead of leaving it on body.
+    if (failed || (focused && focused !== document.body &&
+        (!focused.isConnected || !focused.getClientRects().length ||
+         document.activeElement === document.body))) {
+      el('notice').focus();
+    }
   }
 }
 

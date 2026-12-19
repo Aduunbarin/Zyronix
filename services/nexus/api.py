@@ -46,6 +46,7 @@ ROUTES = (
     Route("GET", "/v1/session", "session"),
     Route("POST", "/v1/session/rotate", "rotate"),
     Route("POST", "/v1/session/logout", "logout"),
+    Route("POST", "/v1/session/logout-all", "logout_all"),
     Route("GET", "/v1/organizations", "list_orgs", paginated=True),
     Route("POST", "/v1/organizations", "new_org", 201, body=("name",)),
     Route("GET", "/v1/organizations/{org}", "org"),
@@ -338,6 +339,15 @@ class Context:
     def logout(self):
         self.db.execute("DELETE FROM sessions WHERE token_digest = ?", (auth.digest(self.session_token),))
         audit(self.db, self.now, self.actor, "session.revoked")
+        self.set_cookie(self.app.session_cookie, "", 0)
+        return {"logged_out": True}
+
+    def logout_all(self):
+        # The signed-in account may invalidate every browser session it owns.
+        # The request's session and CSRF token are checked in the same write
+        # transaction, so a concurrent rotation or revocation cannot race it.
+        self.db.execute("DELETE FROM sessions WHERE account = ?", (self.actor,))
+        audit(self.db, self.now, self.actor, "session.revoked_all")
         self.set_cookie(self.app.session_cookie, "", 0)
         return {"logged_out": True}
 

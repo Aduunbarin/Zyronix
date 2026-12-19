@@ -1,5 +1,6 @@
 """Opt-in browser exercise using a temporary local Nexus and ephemeral keys."""
 import base64
+import os
 import tempfile
 import threading
 from pathlib import Path
@@ -20,21 +21,24 @@ def exercise(browser, origin, width):
     page.goto(origin + "/studio/agents")
     key = Keypair.random()
     page.fill('[name=account]', key.public_key)
-    page.click('#challenge button')
+    page.locator('[name=account]').press('Enter')
     page.wait_for_selector('#message:visible')
     message = page.inner_text('#message')
     assert origin in message and key.public_key in message
     signature = base64.b64encode(key.sign_message(message)).decode()
     page.fill('[name=signature]', signature)
-    page.click('#exchange button')
+    page.locator('[name=signature]').press('Enter')
     page.wait_for_selector('#workspace:visible')
     page.wait_for_selector('main:not([inert])')
+    expect(page.locator('#notice')).to_be_focused()
     page.fill('#newOrg input', 'Quality lab')
     page.click('#newOrg button')
     page.fill('#register [name=title]', 'Atlas <b>reviewer</b>')
     page.fill('[name=runtime]', Keypair.random().public_key)
     page.click('#register button')
     expect(page.locator('article h3')).to_have_text('Atlas <b>reviewer</b>')
+    expect(page.locator('#notice')).to_be_focused()
+    expect(page.locator('#notice')).to_have_text('Agent registered.')
     page.reload()
     expect(page.locator('article small')).to_have_text('active · v1')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -62,6 +66,7 @@ def exercise(browser, origin, width):
     page.click('summary')
     stale.get_by_text('Save changes').click()
     expect(stale.locator('#notice')).to_contain_text('Refresh to load current records')
+    expect(stale.locator('#notice')).to_be_focused()
     expect(stale.locator('article')).to_have_count(0)
     stale.click('#reload')
     expect(stale.locator('article h3')).to_have_text('Atlas reviewer')
@@ -80,6 +85,12 @@ def exercise(browser, origin, width):
     expect(page.locator('article small')).to_have_text('revoked · v5')
     page.get_by_text('View history').click()
     expect(page.locator('article li')).to_have_count(5)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    screenshot_dir = os.environ.get('STUDIO_SCREENSHOT_DIR')
+    if screenshot_dir:
+        destination = Path(screenshot_dir)
+        destination.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(destination / f'agents-{width}.png'), full_page=True)
     first = page.input_value('#org')
     page.fill('#newOrg input', 'Separate lab')
     page.click('#newOrg button')
@@ -89,6 +100,7 @@ def exercise(browser, origin, width):
     expect(page.locator('article small')).to_have_text('revoked · v5')
     page.click('#logout')
     expect(page.locator('#login')).to_be_visible()
+    expect(page.locator('#notice')).to_be_focused()
     expect(page.locator('article')).to_have_count(0)
     assert not errors, errors
     context.close()
@@ -102,7 +114,9 @@ def main():
             worker = threading.Thread(target=server.serve_forever, daemon=True)
             worker.start()
             try:
-                browser = pw.chromium.launch()
+                browser = pw.chromium.launch(
+                    executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE') or None
+                )
                 for width in (390, 1280):
                     exercise(browser, origin, width)
                     print(f'Agent lifecycle passed at {width}px')

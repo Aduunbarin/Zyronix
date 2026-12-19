@@ -73,6 +73,11 @@ weights, thresholds or contract account authorization.
    `POST /v1/session/logout` to delete the active session immediately. An
    application login proves key possession at exchange time only.
 
+`POST /v1/session/logout-all` revokes every current application session for
+the signed-in G account. It requires the current session, the configured origin
+and a CSRF token, clears the current browser cookie and leaves other accounts'
+sessions intact. Use an empty JSON object as its body.
+
 Session and challenge binding cookies use `HttpOnly`, `SameSite=Strict` and
 `Path=/`. HTTPS origins also set `Secure` and use the `__Host-` prefix. The
 explicit loopback HTTP mode uses unprefixed cookies without `Secure`. The
@@ -207,3 +212,10 @@ For an optional regression run, use an isolated test environment with the
 service requirements, Python Playwright and its Chromium browser installed.
 Run `python -m services.nexus.studio_smoke` at the repository root. The test
 creates temporary SQLite data and ephemeral keys and submits no transactions.
+It checks keyboard sign-in, focus after dynamic updates and failures, stale
+version recovery, organization isolation, and mobile and desktop layout. To
+use a system Chromium build instead of Playwright's downloaded browser, set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its absolute executable path.
+Set `STUDIO_SCREENSHOT_DIR` to an output directory to save screenshots of
+the temporary registry at both viewport widths. These contain generated
+public keys but no signing secrets.

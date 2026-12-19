@@ -73,6 +73,7 @@ RESULTS = {
     "session": ref("Session"),
     "rotate": ref("Session"),
     "logout": fields(logged_out=BOOLEAN),
+    "logout_all": fields(logged_out=BOOLEAN),
     "list_orgs": page("Organization"),
     "org": ref("Organization"),
     "new_org": ref("Organization"),

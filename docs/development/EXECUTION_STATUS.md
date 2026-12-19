@@ -1,5 +1,41 @@
 # Engineering checkpoint — December 18, 2026
 
+## Current local follow-up (unreleased)
+
+Starting upstream head: `61924e57d1a80f3a3ed686a3c01b32f673135384`.
+The connected desktop checkout at `/home/laughter/Projects/Zyronix` is a clean,
+older fork checkout; this work uses an isolated Cloud workspace. No account or
+remote configuration was changed. The local Nexus API now has an authenticated
+account-wide logout that revokes all sessions for that G address in one
+transaction, clears the calling browser cookie and audits the action. Real HTTP
+tests cover CSRF, Origin, a second browser, unrelated accounts and stale tokens.
+The local Agent Studio now restores keyboard focus to a status message after
+failed actions or DOM updates that remove the focused control. Its browser
+smoke includes keyboard sign-in and mobile/desktop focus assertions.
+
+Local verification: Nexus discovery 14/14 passed in an isolated Python
+environment; the Chromium Studio smoke passed at 390 and 1280 pixels; `npm test`
+passed 49/49; website/explorer source tests passed 17/17; `compileall` and
+`git diff --check` passed. The WASM-dependent website Studio test could not run
+here because the Rust toolchain and built `dist/site/prover.wasm` are absent.
+The prior upstream CI result applies only to the starting revision; these
+unreleased changes have no GitHub CI result yet.
+
+This follow-up also reconciles the capability matrix and roadmap with the
+current upstream state. Its feature tests are local; no Testnet transaction,
+release WASM build, independent review or production deployment was performed.
+
+## Current upstream state
+
+Upstream `main` advanced to `61924e57d1a80f3a3ed686a3c01b32f673135384`.
+Its [CI run 50372258488](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50372258488)
+completed successfully in all four jobs: BLS experiment, TypeScript, Rust and
+Python. Fourteen issues and no pull requests remain open. The Horizon2, Nexus
+and Agent Studio work described below is integrated; the older pending
+integration statements are historical checkpoints. No signed delegation,
+passport archival recovery, independent audit or production approval follows
+from these CI results.
+
 ## Follow-up to 5e61e84
 
 [All four CI jobs](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50370158634)
@@ -102,8 +138,8 @@ transaction is claimed or authorized. All eighteen Mainnet gates remain subject
 to their existing acceptance requirements.
 
 Implementation and targeted testing are complete for Horizon, Nexus, the agent
-registry and Python delegation. Remaining integration work: await Nexus CI, integrate the tested Horizon and
-documentation changes with expected-head checks, then inspect CI at that exact head.
+registry and Python delegation. The former Nexus/Horizon integration work was
+completed by `5e61e84` and `61924e5`; see the current upstream state above.
 Do not close #23/#25/#26 based on partial acceptance evidence. Studio management,
 fee-capped delegation CLI, signed delegation, archival recovery, larger Atlas/Veil,
 provenance/governance and PQ interoperability remain subsequent milestones.

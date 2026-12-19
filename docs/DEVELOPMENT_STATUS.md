@@ -1,5 +1,15 @@
 # Development status — December 18, 2026
 
+## Current local follow-up
+
+An unreleased Nexus change adds account-wide application logout, including
+CSRF, Origin and cross-account HTTP tests. Agent Studio now moves keyboard focus
+to its status message after errors or dynamic updates remove the active control.
+The local browser smoke passed at 390 and 1280 pixels. See the
+[execution checkpoint](development/EXECUTION_STATUS.md) for exact tests and
+limitations. No Stellar authorization, signed Testnet delegation, archival
+recovery, audit or production approval is claimed for this follow-up.
+
 ## December 18 follow-up
 
 [CI for 5e61e84](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50370158634)

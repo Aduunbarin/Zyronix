@@ -1,4 +1,9 @@
-# Development status — December 18, 2026
+# Development status — December 20, 2026
+
+The current upstream checkpoint is `0b8f756` with all four jobs passing in
+[CI run 50602415507](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50602415507).
+The signed delegation receipt and Studio integration described below are
+merged. Later sections are dated historical observations.
 
 ## Signed Testnet review delegation
 
@@ -17,7 +22,7 @@ flows and live historical reads via a local RPC relay. Freighter signing with
 a real extension, archival recovery and independent review remain open.
 
 
-## Current local follow-up
+## Historical local follow-up to 61924e5
 
 An unreleased Nexus change adds account-wide application logout, including
 CSRF, Origin and cross-account HTTP tests. Agent Studio now moves keyboard focus

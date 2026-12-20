@@ -1,4 +1,4 @@
-# Capability evidence — December 18, 2026
+# Capability evidence — December 20, 2026
 
 These stages are separate claims. A separately implemented mathematical verifier
 does not establish trusted setup integrity or constitute an independent audit.
@@ -18,11 +18,12 @@ Historical receipts do not establish current live authorization.
 | Horizon2 inference | Experimental off-chain | Fresh genuine proofs and adversarial tests | Not tested | Python supplied-key verifier | None | None | None |
 | Nexus authentication / tenancy | Local API and Agent Studio | 13 real HTTP/migration tests; recorded browser flow | Not applicable | Ed25519 message signatures | Not applicable | None | None |
 | Python delegation | Yes | 33 SDK tests total | Cross-language existing fixture | Upstream certificate proofs only | None for delegation | None | None |
+| Delegation event discovery | Single-contract SQLite profile and read-only API | 57 indexer tests; eight-event live backfill | Not applicable | Not applicable | Indexes historical signed Testnet events | None | None |
 
-The current reviewed source checkpoint is upstream
-`61924e57d1a80f3a3ed686a3c01b32f673135384`. Its four CI jobs passed in
-[run 50372258488](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50372258488).
-The earlier `c146f64` baseline and its CI are historical. “Recorded” refers to
+The latest verified upstream checkpoint is
+`0b8f7567338d090de917adfe17fd2094875fdc28`. Its four CI jobs passed in
+[run 50602415507](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50602415507).
+Earlier checkpoints and CI results are historical. “Recorded” refers to
 repository evidence, not a fresh execution for this matrix. See
 [EXECUTION_STATUS.md](EXECUTION_STATUS.md) for the test scope and remaining work.
 

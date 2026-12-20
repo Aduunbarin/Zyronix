@@ -1,5 +1,12 @@
 # Changelog
 
+## Delegation event discovery
+
+- Added strict parsing for grant issuance, grant withdrawal and review
+  submission events, with schema 3 migration, bounded history filters and
+  read-only grant timelines. Replayed eight retained Testnet events and
+  preserved the historical versus current authorization boundary.
+
 ## Signed Testnet review delegation
 
 At [d3ddde7](https://github.com/Zyronix-protocol/Zyronix/commit/d3ddde7783ac43a50a5ae822207ddb5e249b992c)

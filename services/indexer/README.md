@@ -25,6 +25,7 @@ Each database is pinned to one event profile with `--events` (before the subcomm
 | `core-v2` | `certified_v2`, `model_committed`, `challenge_certified` | topic 1 | topic 2 (address) |
 | `gate-v1` | `review_accepted` | action (topic 2) | subject (topic 1) |
 | `passport-v1` | `passport_issued`, `passport_revoked` | passport (topic 1) | subject (topic 2) |
+| `delegation-v1` | `grant_issued`, `grant_revoked`, `review_submitted` | grant (topic 1) | subject (topic 2) |
 
 Topic names are the default `#[contractevent]` snake_case struct names from `experiments/bls12-381`. Topic counts are checked exactly; an unknown event, wrong topic count, non-address subject or non-32-byte key aborts the window without advancing the checkpoint. RPC filters are split into groups of at most five topic patterns. Subjects are stored as G/C StrKeys; `history --subject G...` and `--kind` filter local history.
 
@@ -40,6 +41,20 @@ deployment is asserted here.
 
 Schema-1 databases are migrated in place to schema 2 (a nullable `subject` column) and pinned to `v1`; existing rows are preserved.
 
+The `delegation-v1` profile pins one trusted review contract per database. It
+strictly decodes the SDK 25 event value map. `grant_issued` carries the
+controller address and passport ID. `review_submitted` carries the action
+digest. `grant_revoked` has an empty value map. Unsupported fields, malformed
+XDR, incorrect topics and a mismatched contract abort the whole window. Schema
+3 adds nullable `passport`, `controller` and `action` columns. Existing schema
+1 and 2 databases migrate without deleting their historical events.
+
+The [public Testnet fixture](fixtures/delegation-testnet-events.json) contains
+eight events observed through Stellar RPC for the signed review exercise.
+Replaying the retained ledger window indexed eight events through ledger
+6,335,948 with no continuity gap. RPC retention may later prevent repeating
+that live backfill. The fixture remains available for deterministic tests.
+
 Tests: python -m unittest discover -s services/indexer -v
 
 API reference: https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getEvents and https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getLedgers
@@ -52,6 +67,13 @@ After initializing and syncing a database, run `python services/indexer/api.py -
 - `GET /v1/events?key=HEX&subject=STRKEY&kind=KIND&after=EVENT_ID&limit=100`: optional filters (`certificate` is accepted as an alias of `key`, not both), event-ID pagination and raw XDR metadata. `kind` must belong to the database's profile; `limit` is 1–500. `next_cursor: null` means no next page in the current snapshot.
 - `GET /v1/health`: 200 with no recorded gap, 503 otherwise. Indexer health only, never authorization.
 - `GET /v1/openapi.json`: OpenAPI 3.1 description of these endpoints.
+- `GET /v1/delegations?key=GRANT&subject=G...&passport=HEX`: bounded historical event discovery.
+- `GET /v1/delegations/GRANT`: historical grant timeline and observed state (`issued`, `consumed` or `revoked`).
+- `GET /v1/reviews?key=GRANT`: historical review submission events and action digest.
+
+These routes query one pinned delegation index. The observed state only covers
+successfully indexed history up to `indexed_through`. Current grant, passport,
+certificate and policy validity require live contract reads.
 
 The API opens SQLite in read-only mode and binds to loopback only. Both API and optional static workspace require exactly one HTTP Host header matching the listener (`127.0.0.1:PORT` or `localhost:PORT`; the port may be omitted only for port 80). This is a browser DNS-rebinding defense, not authentication. Use the displayed local URL; other hostnames are intentionally refused. It does not expose a signing or transaction endpoint. A deployment that exposes it publicly needs appropriate reverse-proxy rate limits, TLS and operational controls. A stale or incomplete index is never authorization evidence; query Soroban for policy validity.
 

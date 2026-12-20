@@ -230,7 +230,7 @@ class Migration(unittest.TestCase):
                     Indexer(db, CONTRACT, events="core-v2")  # schema-1 data is v1 history
             with closing(sqlite3.connect(path)) as db:
                 idx = Indexer(db, CONTRACT)
-                self.assertEqual(idx.get("schema"), "2")
+                self.assertEqual(idx.get("schema"), "3")
                 self.assertEqual(idx.get("events"), "v1")
                 self.assertEqual(idx.history(certificate=CERT)[0]["id"], old["id"])
                 rpc = RPC()
@@ -250,7 +250,7 @@ class Migration(unittest.TestCase):
                 """)
             with closing(sqlite3.connect(path)) as db:
                 idx = Indexer(db, CONTRACT)
-                self.assertEqual(idx.get("schema"), "2")
+                self.assertEqual(idx.get("schema"), "3")
                 self.assertEqual(idx.status(), checkpoint)
                 self.assertEqual(idx.get("hash"), anchor)
                 self.assertEqual(idx.history(), events)
@@ -290,7 +290,7 @@ class V2API(unittest.TestCase):
 
     def test_status_reports_profile_and_is_not_authoritative(self):
         code, body = self.request("/v1/status")
-        self.assertEqual((code, body["events"], body["schema"], body["authoritative"]), (200, "core-v2", 2, False))
+        self.assertEqual((code, body["events"], body["schema"], body["authoritative"]), (200, "core-v2", 3, False))
 
     def test_filters_and_pagination(self):
         code, body = self.request(f"/v1/events?subject={REAL_SUBJECT}&limit=1")

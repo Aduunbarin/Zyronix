@@ -1,4 +1,26 @@
-# Engineering checkpoint — December 18, 2026
+# Engineering checkpoint — December 20, 2026
+
+## Delegation event discovery follow-up
+
+Starting head `0b8f7567338d090de917adfe17fd2094875fdc28` passed all four jobs
+in [run 50602415507](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50602415507).
+The indexer now validates and decodes the actual SDK 25 delegation event
+topics and values, including grant, subject, controller, passport and action.
+Schema 3 migrates existing databases without discarding event history. The
+read-only API exposes grant timelines and review discovery. The indexer suite
+passed 57 tests. A disposable live backfill from the public Testnet delegation
+contract indexed six grants, one withdrawal and one review submission across
+ledgers 6,335,914–6,335,948. This remains historical discovery, with current
+authorization determined by pinned contract reads.
+
+## Current starting point
+
+Upstream `main` was `0b8f7567338d090de917adfe17fd2094875fdc28` at the
+start of this work. [CI run 50602415507](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50602415507)
+passed Rust, TypeScript, Python and BLS jobs. Fourteen issues and no pull
+requests were open. The signed delegation and Studio changes below are
+integrated. Sections labeled as earlier follow-ups preserve historical
+observations and should not be read as current pending integration work.
 
 ## Signed Testnet review delegation
 
@@ -17,7 +39,7 @@ flows and live historical reads via a local RPC relay. Freighter signing with
 a real extension, archival recovery and independent review remain open.
 
 
-## Current local follow-up (unreleased)
+## Historical local follow-up to 61924e5
 
 Starting upstream head: `61924e57d1a80f3a3ed686a3c01b32f673135384`.
 The connected desktop checkout at `/home/laughter/Projects/Zyronix` is a clean,
@@ -42,7 +64,7 @@ This follow-up also reconciles the capability matrix and roadmap with the
 current upstream state. Its feature tests are local; no Testnet transaction,
 release WASM build, independent review or production deployment was performed.
 
-## Current upstream state
+## Historical 61924e5 upstream checkpoint
 
 Upstream `main` advanced to `61924e57d1a80f3a3ed686a3c01b32f673135384`.
 Its [CI run 50372258488](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50372258488)

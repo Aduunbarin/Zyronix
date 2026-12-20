@@ -51,8 +51,13 @@ EVENT_PROFILES = {
         "passport_issued": (3, 1, 2),
         "passport_revoked": (3, 1, 2),
     },
+    "delegation-v1": {
+        "grant_issued": (3, 1, 2),
+        "grant_revoked": (3, 1, 2),
+        "review_submitted": (3, 1, 2),
+    },
 }
-SCHEMA = "2"
+SCHEMA = "3"
 # Stellar RPC getEvents accepts at most 5 filters of at most 5 topic patterns.
 MAX_TOPIC_PATTERNS = 5
 
@@ -114,6 +119,66 @@ def decode_address(topic):
     raise RuntimeError("Unsupported address ScVal")
 
 
+def delegation_data(kind, value):
+    """Decode the exact Soroban SDK 25 struct-map event value, including XDR padding."""
+    raw = base64.b64decode(value, validate=True)
+    offset = 0
+
+    def take(size):
+        nonlocal offset
+        if offset + size > len(raw):
+            raise RuntimeError("Truncated delegation event value")
+        part = raw[offset:offset + size]
+        offset += size
+        return part
+
+    def number():
+        return struct.unpack(">I", take(4))[0]
+
+    def xdr_string():
+        size = number()
+        if size > 64:
+            raise RuntimeError("Oversized delegation event field")
+        data = take(size)
+        if take(-size % 4) != b"\0" * (-size % 4):
+            raise RuntimeError("Noncanonical XDR padding")
+        return data.decode("ascii")
+
+    if number() != 17 or number() != 1:
+        raise RuntimeError("Expected delegation event ScMap")
+    count = number()
+    expected = {"grant_issued": ("controller", "passport"),
+                "grant_revoked": (), "review_submitted": ("action",)}[kind]
+    if count != len(expected):
+        raise RuntimeError("Unexpected delegation event fields")
+    fields = {}
+    for name in expected:
+        if number() != 15 or xdr_string() != name:
+            raise RuntimeError("Unexpected delegation event field name")
+        tag = number()
+        if name == "controller":
+            if tag != 18:
+                raise RuntimeError("Expected controller address")
+            # Reuse the exact account/contract address parser.
+            at = offset - 4
+            address_kind = number()
+            if address_kind == 0:
+                take(4)  # ED25519 public-key union discriminant
+                take(32)
+            elif address_kind == 1:
+                take(32)
+            else:
+                raise RuntimeError("Unsupported controller address")
+            fields[name] = decode_address(base64.b64encode(raw[at:offset]).decode())
+        else:
+            if tag != 13 or number() != 32:
+                raise RuntimeError("Expected 32-byte delegation field")
+            fields[name] = take(32).hex()
+    if offset != len(raw):
+        raise RuntimeError("Trailing delegation event value")
+    return fields
+
+
 def topic_filters(profile):
     """RPC filters matching every event of the profile, split to respect RPC limits."""
     patterns = [[symbol(kind)] + ["*"] * (count - 1) for kind, (count, _, _) in EVENT_PROFILES[profile].items()]
@@ -159,7 +224,7 @@ class Indexer:
             CREATE TABLE IF NOT EXISTS events (
                 id TEXT PRIMARY KEY, ledger INTEGER NOT NULL, kind TEXT NOT NULL,
                 certificate TEXT NOT NULL, tx_hash TEXT NOT NULL, payload TEXT NOT NULL,
-                subject TEXT
+                subject TEXT, passport TEXT, controller TEXT, action TEXT
             );
         """)
         with db:
@@ -172,19 +237,25 @@ class Indexer:
                 self.put(key, value)
             db.execute("CREATE INDEX IF NOT EXISTS events_subject ON events(subject,id)")
             db.execute("CREATE INDEX IF NOT EXISTS events_cert_id ON events(certificate,id)")
+            db.execute("CREATE INDEX IF NOT EXISTS events_passport_id ON events(passport,id)")
+            db.execute("CREATE INDEX IF NOT EXISTS events_action_id ON events(action,id)")
             db.execute("DROP INDEX IF EXISTS events_cert")
 
     def _migrate(self):
         schema = self.get("schema")
         if schema is None or schema == SCHEMA:
             return
-        if schema != "1":
+        if schema not in ("1", "2"):
             raise ValueError(f"Unsupported index schema {schema}")
-        # 1 -> 2: add the subject column; existing v1 rows have no subject.
+        # Existing profile and event rows retain their exact historical XDR.
         columns = {row[1] for row in self.db.execute("PRAGMA table_info(events)")}
         if "subject" not in columns:
             self.db.execute("ALTER TABLE events ADD COLUMN subject TEXT")
-        self.put("events", "v1")
+        if schema == "1":
+            self.put("events", "v1")
+        for field in ("passport", "controller", "action"):
+            if field not in columns:
+                self.db.execute(f"ALTER TABLE events ADD COLUMN {field} TEXT")
         self.put("schema", SCHEMA)
 
     def get(self, key):
@@ -202,7 +273,7 @@ class Indexer:
                 "gap": self.get("gap"), "event_count": self.db.execute("SELECT COUNT(*) FROM events").fetchone()[0],
                 "authoritative": False}
 
-    def history(self, certificate=None, after=None, limit=100, kind=None, subject=None):
+    def history(self, certificate=None, after=None, limit=100, kind=None, subject=None, passport=None):
         if not 1 <= limit <= 1000:
             raise ValueError("limit must be 1..1000")
         if certificate is not None and not re.fullmatch(r"[0-9a-f]{64}", certificate):
@@ -211,7 +282,12 @@ class Indexer:
             raise ValueError(f"kind must be one of {', '.join(self.kinds)}")
         if subject is not None and not re.fullmatch(r"[GC][A-Z2-7]{55}", subject):
             raise ValueError("Expected a G or C StrKey subject")
+        if passport is not None and not re.fullmatch(r"[0-9a-f]{64}", passport):
+            raise ValueError("Expected lowercase passport hex")
         where, values = history_filter(certificate, after, kind, subject)
+        if passport is not None:
+            where += (" AND " if where else " WHERE ") + "passport=?"
+            values += (passport,)
         rows = self.db.execute(
             f"SELECT payload FROM events{where} ORDER BY id LIMIT ?", (*values, limit))
         return [json.loads(row[0]) for row in rows]
@@ -331,6 +407,7 @@ class Indexer:
         _, key_at, subject_at = self.kinds[kind]
         certificate = decode_id(topics[key_at])
         subject = decode_address(topics[subject_at]) if subject_at is not None else None
+        detail = delegation_data(kind, event["value"]) if self.events == "delegation-v1" else {}
         eid, tx = event["id"], event["txHash"]
         if not re.fullmatch(r"[a-f0-9]{64}", tx):
             raise RuntimeError("Malformed event identity")
@@ -341,8 +418,9 @@ class Indexer:
             if old[0] != payload:
                 raise Gap(f"Conflicting event identity {eid}")
             return
-        self.db.execute("INSERT INTO events (id,ledger,kind,certificate,tx_hash,payload,subject) "
-                        "VALUES (?,?,?,?,?,?,?)", (eid, event["ledger"], kind, certificate, tx, payload, subject))
+        self.db.execute("INSERT INTO events (id,ledger,kind,certificate,tx_hash,payload,subject,passport,controller,action) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?)", (eid, event["ledger"], kind, certificate, tx, payload, subject,
+                                                  detail.get("passport"), detail.get("controller"), detail.get("action")))
 
     def _kind(self, topic):
         for kind in self.kinds:
@@ -357,7 +435,7 @@ def main():
     parser.add_argument("--contract", required=True)
     parser.add_argument("--network", default=TESTNET)
     parser.add_argument("--events", default="v1", choices=sorted(EVENT_PROFILES),
-                        help="event profile of the contract: v1 reference, core-v2 registry/challenges, gate-v1, or passport-v1")
+                        help="event profile of the contract: v1, core-v2, gate-v1, passport-v1, or delegation-v1")
     commands = parser.add_subparsers(dest="command", required=True)
     sync = commands.add_parser("sync")
     sync.add_argument("--rpc", default="https://soroban-testnet.stellar.org")
@@ -371,6 +449,7 @@ def main():
     history.add_argument("--limit", type=int, default=100)
     history.add_argument("--kind")
     history.add_argument("--subject")
+    history.add_argument("--passport")
     args = parser.parse_args()
     try:
         with closing(sqlite3.connect(args.db)) as db:
@@ -381,7 +460,7 @@ def main():
                 result = idx.status()
             else:
                 result = {"status": idx.status(),
-                          "events": idx.history(args.certificate, args.after, args.limit, args.kind, args.subject)}
+                          "events": idx.history(args.certificate, args.after, args.limit, args.kind, args.subject, args.passport)}
             print(json.dumps(result, indent=2))
         return 0
     except (Gap, ValueError, RuntimeError, OSError, sqlite3.Error, KeyError) as exc:

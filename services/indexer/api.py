@@ -14,7 +14,7 @@ from indexer import EVENT_PROFILES, history_filter
 
 EVENT_ID = r"[0-9]{19}-[0-9]{10}"
 STRKEY = r"[GC][A-Z2-7]{55}"
-EVENT_PARAMS = {"certificate", "key", "subject", "after", "limit", "kind"}
+EVENT_PARAMS = {"certificate", "key", "subject", "after", "limit", "kind", "passport"}
 
 OPENAPI = {
     "openapi": "3.1.0",
@@ -34,6 +34,8 @@ OPENAPI = {
                 {"name": "certificate", "in": "query", "schema": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
                  "description": "v1 name for key; do not combine with key"},
                 {"name": "subject", "in": "query", "schema": {"type": "string", "pattern": "^[GC][A-Z2-7]{55}$"}},
+                {"name": "passport", "in": "query", "schema": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                 "description": "Passport ID carried by a delegation grant_issued event"},
                 {"name": "kind", "in": "query", "schema": {"type": "string"},
                  "description": "An event kind of the database's event profile (see status.events)"},
                 {"name": "after", "in": "query", "schema": {"type": "string", "pattern": "^[0-9]{19}-[0-9]{10}$"}},
@@ -41,6 +43,13 @@ OPENAPI = {
             ],
             "responses": {"200": {"description": "A page of events; next_cursor null means no next page in this snapshot"},
                           "400": {"description": "Invalid or unknown query parameter"}}}},
+        "/v1/delegations": {"get": {"summary": "Historical grant lifecycle, never live authorization",
+                                      "responses": {"200": {"description": "Grant events with decoded fields and cursor"}}}},
+        "/v1/delegations/{grant}": {"get": {"summary": "Historical state reconstructed from indexed grant events",
+                                             "responses": {"200": {"description": "Observed grant timeline and state"},
+                                                           "404": {"description": "No indexed grant issuance"}}}},
+        "/v1/reviews": {"get": {"summary": "Historical review submissions, never live authorization",
+                                  "responses": {"200": {"description": "Submitted reviews with decoded action and cursor"}}}},
         "/v1/openapi.json": {"get": {"summary": "This document", "responses": {"200": {"description": "OpenAPI 3.1"}}}},
     },
 }
@@ -54,7 +63,7 @@ def connect_readonly(path):
 
 def snapshot(db):
     meta = dict(db.execute("SELECT key,value FROM meta"))
-    if meta.get("schema") not in ("1", "2"):
+    if meta.get("schema") not in ("1", "2", "3"):
         raise RuntimeError("Unsupported index schema")
     # Schema 1 predates event profiles (v1 only); the indexer migrates it on its next run.
     events = meta.get("events", "v1")
@@ -72,10 +81,33 @@ def snapshot(db):
 
 def dispatch(db, target):
     parsed = urlsplit(target)
-    if parsed.path not in ("/v1/status", "/v1/events", "/v1/health", "/v1/openapi.json"):
+    grant_path = re.fullmatch(r"/v1/delegations/([0-9a-f]{64})", parsed.path)
+    if grant_path:
+        if parsed.query:
+            raise ValueError("grant lookup accepts no query parameters")
+        status = snapshot(db)
+        if status["events"] != "delegation-v1" or status["schema"] < 3:
+            raise ValueError("grant lookup requires a delegation-v1 index")
+        grant = grant_path[1]
+        rows = db.execute(
+            "SELECT id,ledger,kind,subject,passport,controller,action,tx_hash FROM events"
+            " WHERE certificate=? ORDER BY id", (grant,)).fetchall()
+        issued = next((row for row in rows if row[2] == "grant_issued"), None)
+        if issued is None:
+            return 404, {"error": "grant_not_indexed", "status": status}
+        kinds = {row[2] for row in rows}
+        return 200, {"status": status, "grant": grant, "subject": issued[3],
+                     "passport": issued[4], "controller": issued[5],
+                     "observed_state": ("consumed" if "review_submitted" in kinds else
+                                        "revoked" if "grant_revoked" in kinds else "issued"),
+                     "timeline": [{"id": eid, "ledger": ledger, "kind": kind, "subject": subject,
+                                   "action": action, "tx_hash": tx}
+                                  for eid, ledger, kind, subject, _, _, action, tx in rows],
+                     "authoritative": False}
+    if parsed.path not in ("/v1/status", "/v1/events", "/v1/delegations", "/v1/reviews", "/v1/health", "/v1/openapi.json"):
         return 404, {"error": "not_found"}
     query = parse_qs(parsed.query, keep_blank_values=True, max_num_fields=len(EVENT_PARAMS))
-    if parsed.path != "/v1/events":
+    if parsed.path not in ("/v1/events", "/v1/delegations", "/v1/reviews"):
         if query:
             raise ValueError(f"{parsed.path} accepts no query parameters")
         if parsed.path == "/v1/openapi.json":
@@ -92,12 +124,14 @@ def dispatch(db, target):
         return query.get(name, [default])[0]
     if "certificate" in query and "key" in query:
         raise ValueError("use key or certificate, not both")
-    key, subject = param("key", param("certificate")), param("subject")
+    key, subject, passport = param("key", param("certificate")), param("subject"), param("passport")
     after, kind = param("after"), param("kind")
     if key is not None and not re.fullmatch(r"[0-9a-f]{64}", key):
         raise ValueError("key must be 64 lowercase hex characters")
     if subject is not None and not re.fullmatch(STRKEY, subject):
         raise ValueError("subject must be a G or C StrKey")
+    if passport is not None and not re.fullmatch(r"[0-9a-f]{64}", passport):
+        raise ValueError("passport must be 64 lowercase hex characters")
     if after is not None and not re.fullmatch(EVENT_ID, after):
         raise ValueError("invalid event cursor")
     limit_text = param("limit", "100")
@@ -107,18 +141,33 @@ def dispatch(db, target):
     # Read status and rows from the same snapshot. Limit+1 distinguishes a full final page.
     status = snapshot(db)
     kinds = EVENT_PROFILES[status["events"]]
+    if parsed.path in ("/v1/delegations", "/v1/reviews") and status["events"] != "delegation-v1":
+        raise ValueError("delegation routes require a delegation-v1 database")
+    if passport is not None and status["events"] != "delegation-v1":
+        raise ValueError("passport filter requires delegation-v1")
     if kind is not None and kind not in kinds:
         raise ValueError(f"kind must be one of {', '.join(kinds)}")
     has_subject = status["schema"] >= 2
     subject_column = "subject" if has_subject else "NULL"
     where, values = history_filter(key, after, kind, subject, has_subject=has_subject)
+    if passport is not None:
+        where += (" AND " if where else " WHERE ") + "passport=?"
+        values += (passport,)
+    if parsed.path == "/v1/reviews":
+        if kind is not None and kind != "review_submitted":
+            raise ValueError("reviews require review_submitted kind")
+        where += (" AND " if where else " WHERE ") + "kind=?"
+        values += ("review_submitted",)
     rows = db.execute(
-        f"SELECT id,kind,certificate,{subject_column},payload FROM events{where} ORDER BY id LIMIT ?",
+        f"SELECT id,kind,certificate,{subject_column},payload"
+        + (",passport,controller,action" if status["schema"] >= 3 else ",NULL,NULL,NULL")
+        + f" FROM events{where} ORDER BY id LIMIT ?",
         (*values, limit + 1)).fetchall()
     # `certificate` is kept for v1 clients; `key` names the same identifier for every profile.
     events = [{"id": eid, "kind": event_kind, "key": ident, "certificate": ident, "subject": subj,
+               "passport": passport_id, "controller": controller, "action": action,
                "event": json.loads(payload)}
-              for eid, event_kind, ident, subj, payload in rows[:limit]]
+              for eid, event_kind, ident, subj, payload, passport_id, controller, action in rows[:limit]]
     next_cursor = rows[limit - 1][0] if len(rows) > limit else None
     return 200, {"status": status, "events": events, "next_cursor": next_cursor}
 

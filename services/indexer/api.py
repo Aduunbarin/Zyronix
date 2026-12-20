@@ -73,6 +73,9 @@ def snapshot(db):
         "contract": meta["contract"], "network": meta["network"], "events": events, "schema": int(meta["schema"]),
         "first_ledger": int(meta["first"]) if "first" in meta else None,
         "indexed_through": int(meta["last"]) if "last" in meta else None,
+        "observed_latest": int(meta["observed_latest"]) if "observed_latest" in meta else None,
+        "lag_ledgers": max(0, int(meta["observed_latest"]) - int(meta["last"]))
+                       if "observed_latest" in meta and "last" in meta else None,
         "gap": meta.get("gap"),
         "event_count": db.execute("SELECT COUNT(*) FROM events").fetchone()[0],
         "authoritative": False,

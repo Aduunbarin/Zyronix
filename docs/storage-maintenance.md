@@ -2,6 +2,17 @@
 
 Soroban persistent entries and contract code/instance have limited ledger lifetimes. Expiry is not certificate revocation and must not be interpreted as a negative trust verdict. The authoritative policy read must fail closed if ledger restoration is required.
 
+The `archival_passport_delegation` test exercises passport revocation, consumed
+review receipts and revoked grants across a local SDK snapshot whose persistent
+TTLs are shortened. The SDK restores those entries automatically when the
+snapshot is loaded. This checks the preserved values and denial rules; it is
+not a signed `restoreFootprint` transaction, a fee measurement, or Testnet
+recovery evidence. Any live restoration still needs a separate pinned-footprint
+simulation and a fresh authorization check afterward.
+Because a fresh SDK environment does not carry native Rust function
+registrations, the test harness reattaches the same native contract code at
+the saved addresses before checking those preserved records.
+
 ## Inspect and plan
 
 From the repository root:

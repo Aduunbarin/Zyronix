@@ -11,18 +11,20 @@ Historical receipts do not establish current live authorization.
 | Core V2 challenges | Yes | Recorded | Recorded | Python supplied-key verifier | Historical receipt | None | None |
 | Passport V1 | Yes | Recorded | Recorded | Upstream certificate proofs only | Five-account historical receipt; three issuance authorizers | None | None |
 | Review delegation V1 | Yes | Recorded | Recorded; 21,048 bytes on Testnet | Three Atlas16 proofs | [Signed lifecycle](../deployments/delegation-testnet.json) | None | None |
-| Passport/delegation archival recovery | Inventory/planning only | Selector tests | No recovery evidence | Not applicable | Pending | None | None |
+| Passport/delegation archival recovery | Inventory/planning and local snapshot drill | Snapshot replay preserves consumed/revoked denials | No release restore transaction | Not applicable | Pending | None | None |
 | Veil16 metrics | Research implementation | Recorded | No admitted certification | Python supplied-key verifier | None | None | None |
 | Browser reference proving | Yes | Tracked browser regressions | Browser WASM | Reference proof verifier | Historical certification | None | None |
 | ML-DSA-65 provenance | Isolated research | Recorded | Not applicable | Same-provider signatures only | Not applicable | None | None |
-| Horizon2 inference | Experimental off-chain | Fresh genuine proofs and adversarial tests | Not tested | Python supplied-key verifier | None | None | None |
+| Horizon2 inference | Experimental off-chain and separate Soroban receipt ABI | Genuine request-bound proof, replay/expiry/disable tests | Dedicated 28,506-byte WASM, local host simulation | Same proof accepted by Python supplied-key verifier | None | None | None |
 | Nexus authentication / tenancy | Local API and Agent Studio | 13 real HTTP/migration tests; recorded browser flow | Not applicable | Ed25519 message signatures | Not applicable | None | None |
 | Python delegation | Yes | 33 SDK tests total | Cross-language existing fixture | Upstream certificate proofs only | None for delegation | None | None |
 | Delegation event discovery | Single-contract SQLite profile and read-only API | 57 indexer tests; eight-event live backfill | Not applicable | Not applicable | Indexes historical signed Testnet events | None | None |
+| Multi-contract event discovery | Isolated database coordinator and read-only unified events/status API | 63 indexer tests, including restart and partial failure | Not applicable | Not applicable | No new live ingestion | None | None |
+| Passport Studio | Pinned inspection, unsigned multi-authorizer issue preparation, revocation review | 53 TypeScript tests; synthetic browser regression | Browser bundle built | No new proof verification | No new wallet extension signature | None | None |
 
-The latest verified upstream checkpoint is
-`0b8f7567338d090de917adfe17fd2094875fdc28`. Its four CI jobs passed in
-[run 50602415507](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50602415507).
+The starting verified upstream checkpoint for this milestone is
+`687d0a2f05c2f809ad1a4a365f952eddbfe321da`. Its four CI jobs passed in
+[run 50642171220](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50642171220).
 Earlier checkpoints and CI results are historical. “Recorded” refers to
 repository evidence, not a fresh execution for this matrix. See
 [EXECUTION_STATUS.md](EXECUTION_STATUS.md) for the test scope and remaining work.

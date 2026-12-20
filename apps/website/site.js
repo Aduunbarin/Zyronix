@@ -1,4 +1,5 @@
 import { mountDelegation } from "./delegation.js";
+import { mountPassports } from "./passports.js";
 import { getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { Networks, rpc } from "@stellar/stellar-sdk";
 import { ZyronixClient, hex } from "../../sdk/typescript/src/index.js";
@@ -15,7 +16,7 @@ import { inspectPublicProof } from "../../sdk/typescript/src/artifacts.js";
 import { inspectChallengeReceipt } from "./challenge-evidence.mjs";
 
 const el = (id) => document.getElementById(id);
-const views = ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2", "delegation"];
+const views = ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2", "delegation", "passports"];
 const verifyForm = el("verify-form");
 const registryForm = el("registry-form");
 const generateForm = el("studio-generate");
@@ -716,3 +717,4 @@ readPublic("./bls-challenge-testnet.json").then(raw => {
 });
 
 mountDelegation({ wallet, renderFacts, clearFacts, status, transactionURL });
+mountPassports({ wallet, renderFacts, clearFacts, status, transactionURL });

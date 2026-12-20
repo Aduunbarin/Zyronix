@@ -12,8 +12,12 @@ resolver = "2"
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+# Build a dedicated Horizon executable; the default artifact remains Core V2.
+horizon-wasm = []
+
 [dependencies]
-soroban-sdk = "=25.3.2"
+soroban-sdk = { version = "=25.3.2", features = ["hazmat-address"] }
 
 [dev-dependencies]
 zyronix-agent-passport = { path = "passport" }

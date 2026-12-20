@@ -1,5 +1,20 @@
 # Changelog
 
+## Experimental inference receipts and passport workspace
+
+- Added a separately built Horizon2 Soroban verifier interface with pinned
+  relation admission, request-bound proof verification, one-use receipts and
+  profile-age checks. Native, release WASM and independent Python verification
+  passed locally; signed Testnet verification remains open.
+- Added a multi-contract index coordinator over isolated existing databases,
+  with trusted configuration, independent checkpoints, lag and gap status,
+  merged bounded event queries and a read-only loopback API.
+- Added local snapshot coverage for passport and review-delegation denial state
+  after archival, without claiming a network restoration transaction.
+- Added pinned Testnet passport inspection, unsigned three-authorizer issuance
+  preparation and reviewed single-signer revocation in Studio. Browser checks
+  use synthetic RPC responses; no new wallet extension signature is claimed.
+
 ## Delegation event discovery
 
 - Added strict parsing for grant issuance, grant withdrawal and review

@@ -2,6 +2,13 @@
 
 Status reflects observable repository evidence, not promises. See [development status](docs/DEVELOPMENT_STATUS.md).
 
+December 20 local milestone: experimental Horizon2 inference receipts passed
+native and release-WASM host tests with independent supplied-key Python proof
+verification. Multi-contract event discovery now coordinates isolated pinned
+databases; passport Studio prepares issuance and reviews revocation. Signed
+Testnet inference, real wallet extension approval, complete restoration and
+independent security review remain next gates.
+
 December 18 local milestones: [Horizon2](docs/horizon-inference.md) proves one
 bounded unsigned inference with native and independent verification, while
 [Nexus](docs/nexus.md) implements key-possession authentication and tenant-scoped

@@ -39,14 +39,27 @@ fn canonical<const N: usize>(p: &BytesN<N>) -> bool {
         && bytes.iter().any(|&x| x != 0)
 }
 
+#[cfg(not(feature = "horizon-wasm"))]
 mod registry;
+#[cfg(not(feature = "horizon-wasm"))]
 mod challenge;
+#[cfg(any(not(target_family = "wasm"), feature = "horizon-wasm"))]
+mod horizon_contract;
+#[cfg(any(not(target_family = "wasm"), feature = "horizon-wasm"))]
+pub use horizon_contract::{HorizonAdmission, HorizonError, HorizonReceipt, HorizonVerifier, HorizonVerifierClient};
+#[cfg(not(feature = "horizon-wasm"))]
 pub use challenge::{Challenge, ChallengeConfig, ChallengeError, ChallengePhase, ChallengeSubmission};
+#[cfg(not(feature = "horizon-wasm"))]
 pub use registry::{Admission, Certificate, Policy, RegistryError, Relation};
 
+#[cfg(not(feature = "horizon-wasm"))]
 #[contract]
 pub struct BlsVerifier;
 
+#[cfg(feature = "horizon-wasm")]
+pub struct BlsVerifier;
+
+#[cfg(not(feature = "horizon-wasm"))]
 #[contractimpl]
 impl BlsVerifier {
     pub fn __constructor(env: Env, admin: Address) { registry::initialize(&env, admin); }
@@ -88,7 +101,7 @@ impl BlsVerifier {
 }
 
 impl BlsVerifier {
-    fn check(env: Env, key: Key, proof: Proof, inputs: Vec<U256>, minimum: u32, maximum: u32) -> bool {
+    pub(crate) fn check(env: Env, key: Key, proof: Proof, inputs: Vec<U256>, minimum: u32, maximum: u32) -> bool {
         let public = Bytes::from_slice(&env, b"Public Global Stellar Network ; September 2015");
         if env.ledger().network_id() == env.crypto().sha256(&public).to_bytes() {
             return false;

@@ -18,7 +18,7 @@ class BenchmarkTests(unittest.TestCase):
         })
 
     def test_event_count_is_bounded(self):
-        for rows in (990, 1001, 100_010):
+        for rows in (990, 1001, 1_000_010):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 benchmark(rows)
 

@@ -6,7 +6,7 @@ const origin = process.env.ZYRONIX_REVIEW_URL ?? 'http://127.0.0.1:3014';
 const endpoint = new URL(origin);
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname), 'Browser tests require a loopback server');
 await mkdir('dist/browser-review/downloads', { recursive: true });
-const browser = await chromium.launch({ downloadsPath: 'dist/browser-review/downloads' });
+const browser = await chromium.launch({ downloadsPath: 'dist/browser-review/downloads', executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
 try {
   const page = await browser.newPage();
   const requests = new Set();

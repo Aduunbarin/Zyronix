@@ -1,7 +1,14 @@
 # Development status — December 20, 2026
 
-The current upstream checkpoint is `0b8f756` with all four jobs passing in
-[CI run 50602415507](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50602415507).
+An experimental local Horizon receipt contract, multi-contract history
+coordinator and pinned passport Studio view have now passed their targeted
+native, release WASM, Python, indexer, TypeScript and synthetic browser checks.
+See the [engineering checkpoint](development/EXECUTION_STATUS.md) for exact
+measurements and limitations. No new signed Testnet write, actual Freighter
+extension signature, independent audit or Mainnet approval is claimed.
+
+The starting upstream checkpoint for this milestone is `687d0a2` with all four jobs passing in
+[CI run 50642171220](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50642171220).
 The signed delegation receipt and Studio integration described below are
 merged. Later sections are dated historical observations.
 

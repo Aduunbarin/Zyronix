@@ -27,7 +27,7 @@
   <nav class="shell workspace-nav" aria-label="Workspace tools">
     <a href="#studio">Proof Studio</a><a href="#verify">Verify</a><a href="#registry">Registry</a>
     <a href="#dashboard">Dashboard</a><a href="#core-v2">Core V2</a><a href="#artifacts">Artifacts</a>
-    <a href="#delegation">Delegation</a><a href="#history">History</a><a href="#account">Account</a><a href="#privacy">Privacy</a>
+    <a href="#passports">Passports</a><a href="#delegation">Delegation</a><a href="#history">History</a><a href="#account">Account</a><a href="#privacy">Privacy</a>
   </nav>
   <main id="main" class="shell" tabindex="-1">
     <section id="overview" class="view" aria-labelledby="overview-title">
@@ -168,6 +168,38 @@
         <ol class="challenge-timeline" id="challenge-timeline" role="list" aria-label="Recorded challenge transactions" hidden></ol>
       </section>
       <div class="workflow"><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/challenges-v2.md"><h2>Atlas</h2><p>Commit-before-reveal challenge with recorded synthetic Testnet evidence.</p><span>Challenge documentation</span></a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/veil-metrics.md"><h2>Veil</h2><p>Offline experimental precision, recall and F1 threshold proofs.</p><span>Metric relations</span></a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/capability-gate.md"><h2>Sentinel</h2><p>Pinned policy consumer demonstrated on Testnet. Experimental agent passport contract merged.</p><span>Integration guide</span></a></div>
+    </section>
+    <section id="passports" class="view" aria-labelledby="passports-title" hidden>
+      <div class="pagehead"><h1 id="passports-title">Agent passports</h1><p>Inspect a pinned Testnet registry, check current validity, or prepare a scoped passport operation.</p></div>
+      <div class="studio-grid">
+        <form id="passport-form" class="panel form-stack" autocomplete="off" spellcheck="false">
+          <label>Task<select name="task"><option value="inspect">Inspect passport</option><option value="revoke">Revoke passport</option><option value="issue">Prepare issuance for three authorizers</option></select></label>
+          <label>Simulation source account<input name="source" required maxlength="56" placeholder="G…"></label>
+          <label data-passport-tasks="inspect revoke">Passport ID<input name="passport" required maxlength="64"></label>
+          <label data-passport-tasks="issue">Certificate ID<input name="certificate" required maxlength="64"></label>
+          <label data-passport-tasks="issue">Subject<input name="subject" required maxlength="56" placeholder="G…"></label>
+          <label data-passport-tasks="issue">Controller<input name="controller" required maxlength="56" placeholder="G…"></label>
+          <label data-passport-tasks="issue">Model commitment<input name="model" required maxlength="64"></label>
+          <label data-passport-tasks="issue">Benchmark commitment<input name="benchmark" required maxlength="64"></label>
+          <label data-passport-tasks="issue">Exclusive expiry ledger<input name="expiry" required type="number" min="1" max="4294967295"></label>
+          <label data-passport-tasks="revoke">Revoking account<input name="actor" required maxlength="56" placeholder="G… subject or controller"></label>
+          <label data-passport-tasks="revoke issue">Maximum fee in stroops<input name="cap" required type="number" min="1" max="10000000" value="1000000"></label>
+          <h2>Pin the deployment</h2><p>Supply independently reviewed contract addresses, executable hashes and policy.</p>
+          <label>Passport registry<input name="registry" required maxlength="56" placeholder="C…"></label>
+          <label>Registry WASM hash<input name="registryWasm" required maxlength="64"></label>
+          <label>Core V2 issuer<input name="issuer" required maxlength="56" placeholder="C…"></label>
+          <label>Issuer WASM hash<input name="issuerWasm" required maxlength="64"></label>
+          <label>Immutable policy ID<input name="policy" required maxlength="64"></label>
+          <button id="passport-prepare" class="button primary" type="submit">Inspect on Testnet</button>
+        </form>
+        <div class="panel output form-stack"><h2>Passport details</h2>
+          <p id="passport-status" role="status" tabindex="-1" class="status"></p>
+          <dl id="passport-facts" class="facts" hidden></dl>
+          <div id="passport-review" class="form-stack" hidden><label>Unsigned envelope (XDR)<input id="passport-xdr" readonly></label><button id="passport-confirm" type="button" class="button primary">Sign revocation with Freighter</button></div>
+          <a id="passport-link" target="_blank" rel="noopener noreferrer" hidden>Inspect transaction on Stellar Expert</a>
+          <a href="#delegation">Inspect a delegation</a>
+        </div>
+      </div>
     </section>
     <section id="delegation" class="view" aria-labelledby="delegation-title" hidden>
       <div class="pagehead">

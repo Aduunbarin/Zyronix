@@ -60,7 +60,7 @@ The model and benchmark owners register salted commitments. The administrator an
 | Agent Capability Passport V1 | Soroban / TypeScript / Python | Native and release-WASM tests, SDK/CLI, event discovery and storage planning; signed Testnet issuance and revocation; recovery pending |
 | Post-quantum provenance | Node/OpenSSL ML-DSA-65 | Isolated research experiment; not a protocol trust path |
 | Scoped review delegation V1 | Soroban / TypeScript | Local genuine-proof integration and release-WASM resource tests; signed Testnet demonstrated, recovery pending |
-| Horizon2 bounded inference | Rust / Python | Separate two-feature unsigned inference, genuine proofs and local replay-protected decisions; no on-chain admission |
+| Horizon2 bounded inference | Rust / Python / experimental Soroban | Separate two-feature unsigned inference, genuine proofs, local replay-protected decisions and a locally tested request-bound receipt contract; no signed Testnet inference receipt |
 | Nexus application backend | Python / SQLite | Signed key-possession sessions, organizations/projects and versioned agent metadata; local deployment only |
 | Larger neural models | Planned | Require new reviewed relations and integration evidence |
 

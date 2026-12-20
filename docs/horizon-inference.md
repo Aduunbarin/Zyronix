@@ -6,8 +6,43 @@
 committed model and input, under an externally constructed request. It uses
 BLS12-381 Groth16 with its own development setup. It provides no evidence of
 benchmark quality, subject consent, execution time, live agent identity or
-ongoing deployment. No on-chain admission, Testnet transaction or security
-review is implied.
+ongoing deployment. An experimental local Soroban receipt contract is described
+below; no signed Testnet inference transaction or security review is implied.
+
+## Experimental Soroban receipt architecture
+
+`experiments/bls12-381/src/horizon_contract.rs` defines a dedicated
+`HorizonVerifier` contract interface alongside Core V2. Build it with
+`--features horizon-wasm`; the default WASM remains the Core V2 executable.
+It retains the
+`horizon2-bls12-381-inference-v1` relation and its five public inputs below.
+This separates runtime inference receipts from evaluation certificates and
+agent passports. An administrator admits a six-point-input verification key,
+the pinned model commitment, circuit and setup digests, and a maximum receipt
+age. The contract validates canonical subgroup points and computes the
+relation-specific key fingerprint from the uncompressed points.
+
+`record` requires the subject's Soroban authorization. It constructs C from
+the live network ID, this contract's address, profile ID, subject account key,
+nonce, action digest, admitted key fingerprint and trusted model/input
+commitments. The caller supplies the input commitment, output bit, evidence
+scalar and proof separately; the contract verifies the full Groth16 equation
+and stores a receipt keyed by profile, subject and nonce. A repeated receipt
+key is rejected. For this contract, the nonce's first four bytes encode an
+exclusive expiry ledger in big-endian order; its remaining 28 bytes must
+contain fresh entropy. `record` rejects expired or too-distant requests and
+extends receipt storage through expiry. This preserves the existing Horizon2
+context byte order while making a proof unusable after its ledger deadline,
+even if the receipt record later expires. `consume` requires the subject again, the exact action,
+output 1, an active profile, an unconsumed receipt and the admitted age bound.
+Disabling the profile denies later consumption.
+
+The administrator is a trusted admission authority. Circuit and setup digests
+are recorded provenance claims; the contract cannot derive them from a trusted
+setup ceremony. The caller must independently pin the expected contract,
+profile, model, input, subject, network and action. This implementation is
+experimental. It does not establish general model correctness, arbitrary model
+support, or production approval.
 
 ## Reproduce from the repository root
 

@@ -144,6 +144,9 @@ jobs:
       - run: cargo test --locked --profile dev --test interop
       - run: cargo test --locked --test policy_gate
       - run: cargo test --locked --test agent_passport
+      - run: cargo test --locked --test archival_passport_delegation
+      - run: ZYRONIX_HORIZON_VECTOR_OUTPUT="$RUNNER_TEMP/horizon-contract-vector.json" cargo test --locked --test horizon_contract native_genuine_horizon_receipt
+      - run: python horizon.py verify "$RUNNER_TEMP/horizon-contract-vector.json"
       - run: cargo build --locked --release --target wasm32v1-none --lib
       - run: cargo build --locked --release --target wasm32v1-none -p zyronix-capability-gate
       - run: cargo build --locked --release --target wasm32v1-none -p zyronix-agent-passport
@@ -158,3 +161,5 @@ jobs:
           cat "$RUNNER_TEMP/release-manifest.json"
       - run: ZYRONIX_BLS_WASM="$PWD/target/wasm32v1-none/release/zyronix_bls_experiment.wasm" ZYRONIX_GATE_WASM="$PWD/target/wasm32v1-none/release/zyronix_capability_gate.wasm" cargo test --locked --test policy_gate release_wasm_certification_and_gate -- --ignored --nocapture
       - run: ZYRONIX_BLS_WASM="$PWD/target/wasm32v1-none/release/zyronix_bls_experiment.wasm" ZYRONIX_BLS_VECTOR="$PWD/fixtures/vector.json" cargo test --locked --profile dev --test interop release_wasm -- --ignored --nocapture
+      - run: cargo build --locked --release --target wasm32v1-none -p zyronix-bls-experiment --features horizon-wasm
+      - run: ZYRONIX_HORIZON_WASM="$PWD/target/wasm32v1-none/release/zyronix_bls_experiment.wasm" cargo test --locked --test horizon_contract release_wasm_horizon_receipt -- --ignored --nocapture

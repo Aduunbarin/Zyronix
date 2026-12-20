@@ -12,7 +12,7 @@ const address = a => Address.fromString(a).toScVal();
 const map = obj => scvSortedMap(Object.entries(obj).map(([k, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val })));
 const trust = { registry: contract(1), issuer: contract(2), target: contract(3),
   registryWasm: hash(1), issuerWasm: hash(2), targetWasm: hash(3), policy: hash(4) };
-const subject = account(5), controller = account(6), certificate = hash(7);
+const subject = account(5), controller = account(6), owner = account(7), certificate = hash(7);
 
 function entry(key) {
   const v = key.value;
@@ -30,7 +30,7 @@ function entry(key) {
 export async function exerciseDelegation(context, origin) {
   const page = await context.newPage();
   const passport = await passportId(trust.registry, subject, certificate);
-  let badAuth = false, consumed = true, grant, scope;
+  let badAuth = false, consumed = true, passportIssue = false, grant, scope;
   await page.route("https://soroban-testnet.stellar.org/**", async route => {
     const { id, method, params } = route.request().postDataJSON();
     let result;
@@ -52,13 +52,36 @@ export async function exerciseDelegation(context, origin) {
           val = map({ issuer: address(trust.issuer), policy: bytes(trust.policy), ...(registry ? {} : { registry: address(trust.registry) }) });
           break;
         case "get":
-          val = registry ? map({ subject: address(subject), controller: address(controller), certificate: bytes(certificate),
+          val = registry && passportIssue ? xdr.ScVal.scvVoid() : registry ? map({ subject: address(subject), controller: address(controller), certificate: bytes(certificate),
             profile: bytes(hash(8)), model: nativeToScVal(1n, { type: "u256" }), benchmark: nativeToScVal(2n, { type: "u256" }),
             issued_at: xdr.ScVal.scvU32(100), expires_at: xdr.ScVal.scvU32(150), revoked: xdr.ScVal.scvBool(false) })
             : map({ scope, issued_at: xdr.ScVal.scvU32(111), revoked: xdr.ScVal.scvBool(false), consumed: xdr.ScVal.scvBool(consumed) });
           break;
+        case "certificate":
+          val = map({ profile: bytes(hash(8)), subject: address(subject), relation: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AtlasThreshold")]),
+            metric: xdr.ScVal.scvU32(12), evidence: nativeToScVal(1n, { type: "u256" }), nonce: bytes(hash(9)),
+            issued_at: xdr.ScVal.scvU32(100), revoked: xdr.ScVal.scvBool(false) });
+          break;
+        case "profile":
+          val = map({ relation: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AtlasThreshold")]), model_owner: address(owner),
+            benchmark_owner: address(controller), model_commitment: nativeToScVal(1n, { type: "u256" }),
+            benchmark_commitment: nativeToScVal(2n, { type: "u256" }), circuit_digest: bytes(hash(11)), setup_digest: bytes(hash(12)),
+            key: map({ alpha: xdr.ScVal.scvBytes(Buffer.alloc(96, 1)), beta: xdr.ScVal.scvBytes(Buffer.alloc(192, 2)),
+              gamma: xdr.ScVal.scvBytes(Buffer.alloc(192, 3)), delta: xdr.ScVal.scvBytes(Buffer.alloc(192, 4)),
+              ic: xdr.ScVal.scvVec(Array.from({length: 6}, () => xdr.ScVal.scvBytes(Buffer.alloc(96, 5)))) }) });
+          break;
+        case "policy":
+          val = map({ profile: bytes(hash(8)), minimum: xdr.ScVal.scvU32(12), max_age_ledgers: xdr.ScVal.scvU32(50) });
+          break;
+        case "profile_active":
+        case "satisfies":
+          val = xdr.ScVal.scvBool(true);
+          break;
         case "receipt":
           val = map({ grant: bytes(grant), accepted_at: xdr.ScVal.scvU32(112) });
+          break;
+        case "authorized":
+          val = xdr.ScVal.scvBool(false);
           break;
         case "grant": {
           scope = call.args[0];
@@ -66,6 +89,23 @@ export async function exerciseDelegation(context, origin) {
           grant = await grantId(trust, { passport, controller, subject, model: "1".padStart(64, "0"),
             benchmark: "2".padStart(64, "0"), nonce: Buffer.from(nonce.value).toString("hex"), action: hash(10), expires_at: 130 });
           val = bytes(grant);
+          break;
+        }
+        case "issue": {
+          val = bytes(passport);
+          const rootInvocation = new xdr.SorobanAuthorizedInvocation({
+            function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+              badAuth ? new xdr.InvokeContractArgs({ ...call, functionName: "unrelated" }) : call),
+            subInvocations: [],
+          });
+          for (const [nonce, authorizer] of [subject, controller, owner].entries()) {
+            const credentials = authorizer === subject ? xdr.SorobanCredentials.sorobanCredentialsSourceAccount()
+              : xdr.SorobanCredentials.sorobanCredentialsAddressV2(new xdr.SorobanAddressCredentials({
+                address: Address.fromString(authorizer).toScAddress(), nonce: BigInt(nonce),
+                signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid(),
+              }));
+            auth.push(new xdr.SorobanAuthorizationEntry({ credentials, rootInvocation }).toXDR("base64"));
+          }
           break;
         }
         case "submit":
@@ -128,5 +168,39 @@ export async function exerciseDelegation(context, origin) {
   badAuth = true;
   await prepare(/Unexpected authorization/);
   assert.equal(await page.isVisible("#delegate-confirm"), false);
+  badAuth = false;
+  await page.goto(origin + "/#passports");
+  const passportInput = name => page.locator(`#passport-form [name="${name}"]`);
+  for (const [name, value] of Object.entries({ source: subject, passport,
+    registry: trust.registry, registryWasm: trust.registryWasm,
+    issuer: trust.issuer, issuerWasm: trust.issuerWasm, policy: trust.policy })) {
+    await passportInput(name).fill(value);
+  }
+  await page.click("#passport-prepare");
+  await page.waitForSelector("#passport-prepare:enabled");
+  assert.match(await page.innerText("#passport-status"), /Historical passport/);
+  assert.match(await page.innerText("#passport-facts"), /Current pinned authorization.*Denied/s);
+  assert.equal(await page.isVisible("#passport-confirm"), false);
+  await page.screenshot({ path: 'dist/browser-review/passports-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.screenshot({ path: 'dist/browser-review/passports-mobile.png', fullPage: true });
+  passportIssue = true;
+  await passportInput("task").selectOption("issue");
+  for (const [name, value] of Object.entries({ certificate, subject, controller,
+    model: "1".padStart(64, "0"), benchmark: "2".padStart(64, "0"), expiry: "130" })) {
+    await passportInput(name).fill(value);
+  }
+  await page.click("#passport-prepare");
+  await page.waitForSelector("#passport-prepare:enabled");
+  assert.match(await page.innerText("#passport-status"), /Unsigned issuance prepared/);
+  assert.equal(await page.isVisible("#passport-confirm"), false);
+  const issueEnvelope = TransactionBuilder.fromXDR(await page.inputValue("#passport-xdr"), Networks.TESTNET);
+  assert.equal(issueEnvelope.source, subject);
+  assert.equal(issueEnvelope.signatures.length, 0);
+  badAuth = true;
+  await page.click("#passport-prepare");
+  await page.waitForSelector("#passport-prepare:enabled");
+  assert.match(await page.innerText("#passport-status"), /Unexpected authorization invocation/);
   await page.close();
 }

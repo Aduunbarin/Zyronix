@@ -74,6 +74,13 @@ class Encoding(unittest.TestCase):
         self.assertEqual(symbol("certified_v2"), base64.b64encode(
             struct.pack(">II", 15, 12) + b"certified_v2").decode())
 
+    def test_experimental_horizon_receipt_topic_shapes(self):
+        self.assertEqual(EVENT_PROFILES["horizon-v1"], {
+            "horizon_admitted": (2, 1, None),
+            "horizon_recorded": (3, 1, 2),
+            "horizon_consumed": (2, 1, None),
+        })
+
     def test_filters_respect_rpc_limits_and_cover_every_kind(self):
         for profile, kinds in EVENT_PROFILES.items():
             chunks = topic_filters(profile)

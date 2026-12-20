@@ -1,6 +1,50 @@
 # Zyronix event indexer
 
-Optional single-contract SQLite indexer for versioned Soroban event profiles. Python 3.10+; standard library only. No wallet, signing key or third-party dependency needed.
+Optional SQLite indexer for versioned Soroban event profiles, with single-contract databases and a multi-contract discovery coordinator. Python 3.10+; standard library only. No wallet, signing key or third-party dependency needed.
+
+## Multi-contract discovery coordinator
+
+`multi.py` coordinates up to 16 trusted contracts over isolated existing SQLite
+databases. This choice preserves schema-1/2/3 migrations and each contract's
+checkpoint without rewriting its event history. An operator-owned JSON file
+pins the network, contract address, event profile, database path and first
+ledger for each contract. Use real independently verified addresses and a
+retained starting ledger; keep the file and databases outside version control.
+
+```json
+{
+  "network": "Test SDF Network ; September 2015",
+  "contracts": [
+    {"contract": "REPLACE_WITH_CORE_V2_CONTRACT", "events": "core-v2", "db": "core.db", "start_ledger": 100},
+    {"contract": "REPLACE_WITH_DELEGATION_CONTRACT", "events": "delegation-v1", "db": "delegation.db", "start_ledger": 100}
+  ]
+}
+```
+
+```sh
+python services/indexer/multi.py --config /path/to/contracts.json sync
+python services/indexer/multi.py --config /path/to/contracts.json status
+python services/indexer/multi.py --config /path/to/contracts.json serve --port 8788
+```
+
+`sync` processes one bounded window per contract and reports failures without
+advancing other contract checkpoints. The read-only loopback API provides
+`GET /v1/events` (filters for contract, profile, key, subject, passport, kind,
+transaction hash and ledger range with a bounded opaque cursor),
+`GET /v1/contracts`, `GET /v1/network/status` and `GET /v1/openapi.json`.
+Synchronization lag compares each indexed ledger to the last RPC tip observed
+during sync. A retention gap stays visible until an operator investigates it.
+Separate databases mean there is no cross-contract atomic snapshot; each page
+includes its contract checkpoints so consumers can judge freshness. Neither
+indexed events nor coordinator health establish live authorization.
+
+The existing [synthetic ingestion benchmark](benchmark_indexer.py) accepts
+10,000, 100,000 and 1,000,000 events via `--events`. It measures one Core V2
+database's strict event decoding, restart, duplicate-page replay and read
+queries; it does not benchmark a live RPC or the multi-contract HTTP layer.
+Run `python services/indexer/benchmark_indexer.py --events 1000000` to repeat
+the largest workload. Current measured results and hardware are recorded in
+the [engineering checkpoint](../../docs/development/EXECUTION_STATUS.md).
 
 From repository root:
 
@@ -26,6 +70,8 @@ Each database is pinned to one event profile with `--events` (before the subcomm
 | `gate-v1` | `review_accepted` | action (topic 2) | subject (topic 1) |
 | `passport-v1` | `passport_issued`, `passport_revoked` | passport (topic 1) | subject (topic 2) |
 | `delegation-v1` | `grant_issued`, `grant_revoked`, `review_submitted` | grant (topic 1) | subject (topic 2) |
+| `horizon-v1` | `horizon_admitted`, `horizon_consumed` | inference profile or receipt (topic 1) | — |
+| `horizon-v1` | `horizon_recorded` | inference receipt (topic 1) | subject (topic 2) |
 
 Topic names are the default `#[contractevent]` snake_case struct names from `experiments/bls12-381`. Topic counts are checked exactly; an unknown event, wrong topic count, non-address subject or non-32-byte key aborts the window without advancing the checkpoint. RPC filters are split into groups of at most five topic patterns. Subjects are stored as G/C StrKeys; `history --subject G...` and `--kind` filter local history.
 

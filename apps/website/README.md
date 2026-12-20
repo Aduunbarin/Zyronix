@@ -100,3 +100,27 @@ on execution. See [delegation semantics](../../docs/delegation-v1.md).
 Browser smoke tests use synthetic RPC responses and real SDK assembly for grant,
 submit and revoke, including signer, fee and invocation denials. They do not
 use a wallet extension or submit transactions.
+
+## Passport management in Studio
+
+Open `/#passports` and provide independently selected Testnet registry and
+issuer addresses, their release WASM hashes, an immutable policy ID and a
+public source account. Inspection checks both executable pins, the registry
+binding, the canonical passport ID and the current pinned policy simulation.
+Historical records remain visible after revocation. A denied current policy
+cannot authorize another action.
+
+A subject or controller can simulate passport revocation with a fee cap, review
+the exact unsigned transaction and confirm with Freighter. The returned
+signature and source account are checked against the reviewed envelope before
+submission. The page links to the resulting Testnet transaction.
+
+Issuance preparation reconstructs the passport ID and checks the simulation's
+three distinct Soroban authorization roles. The transaction source may satisfy
+one role through a source-account entry. The browser exposes the unsigned
+envelope for a compatible multi-party signing workflow. A single Freighter
+signature cannot satisfy the subject, controller and admitted model owner
+requirements, so the page does not submit an issuance transaction. Inspect the
+certificate, profile and model-owner role independently before authorizing it.
+The [signed passport runner](../../docs/agent-passports-v1.md) demonstrates the
+full role set on Testnet.

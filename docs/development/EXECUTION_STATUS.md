@@ -1,5 +1,49 @@
 # Engineering checkpoint — December 20, 2026
 
+## Experimental Horizon, multi-contract discovery and passport workspace
+
+Starting upstream revision: `687d0a2f05c2f809ad1a4a365f952eddbfe321da`.
+The separate Horizon Soroban interface preserves the five public inputs of
+`horizon2-bls12-381-inference-v1`, admits a relation-specific key and pinned
+model, reconstructs the network/verifier/subject/action request, records a
+one-use receipt, and denies expired nonce deadlines or disabled profiles.
+The same newly generated genuine proof passed the native contract test and
+independent Python supplied-key verification. A dedicated release WASM passed
+the local host test. It measured 28,506 bytes (SHA-256
+`1876bc7e15babae7eb4a016ff53420f66f3bc5da7c8404da6ea14f7109f9a01b`),
+64,643,084 host instructions, 1,725,203 memory bytes, one disk read entry,
+five memory read entries, two writes and 664 write bytes for the recorded
+invocation. The separate default Core V2 WASM built at 50,623 bytes.
+Measurements used protocol 25 host simulation, Rust 1.94.0, three exposed
+Xeon Platinum 8573C CPUs, 9.7 GiB RAM, no swap and one Cargo build job. The
+proof generation samples printed 0.37–0.78 seconds on this host; these are
+not Testnet fee or production latency measurements.
+
+The multi-contract coordinator preserves isolated database migrations and
+checkpoints, pins a trusted allowlist, synchronizes contracts independently,
+and serves bounded merged event queries with per-contract lag/status. The
+indexer suite passed 63 tests. Historical delegation backfill remains the
+only new live chain observation from this session. Passport Studio built and
+its 53 TypeScript tests and browser checks passed. The browser inspection
+and issuance preparation use synthetic RPC responses and no extension
+signature. A local SDK snapshot drill preserved denied states for consumed
+and revoked review grants and a revoked passport; it is not a signed network
+restore transaction. New signed Testnet inference, passport issuance and
+archival recovery were not attempted with the disabled historical profile.
+
+The synthetic **single-contract Core V2** indexer benchmark used Python
+3.12.14, SQLite 3.53.1, the hardware above, 10 events per ledger, 100-ledger
+windows, 250 events per RPC page, 25 read samples per query, SQLite DELETE
+journal mode and synchronous level 2. It replayed duplicate pages and checked
+a restart. Results: 10,000 events in 0.580 s (10.35 MB database; 100-row head
+page p50 0.329 ms), 100,000 in 5.762 s (103.57 MB; p50 1.324 ms), and
+1,000,000 in 62.789 s (1.035 GB; p50 8.540 ms). These are synthetic local
+measurements, not multi-contract API latency or live network throughput.
+
+Remaining gates: independent security review, fresh signed Testnet proof and
+wallet flows, full multi-party issuance UX, operational storage restoration,
+and production approval. Mainnet remains disabled.
+
 ## Delegation event discovery follow-up
 
 Starting head `0b8f7567338d090de917adfe17fd2094875fdc28` passed all four jobs
@@ -12,6 +56,8 @@ passed 57 tests. A disposable live backfill from the public Testnet delegation
 contract indexed six grants, one withdrawal and one review submission across
 ledgers 6,335,914–6,335,948. This remains historical discovery, with current
 authorization determined by pinned contract reads.
+This work was integrated at `687d0a2f05c2f809ad1a4a365f952eddbfe321da`;
+all four jobs passed in [run 50642171220](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50642171220).
 
 ## Current starting point
 

@@ -56,6 +56,11 @@ EVENT_PROFILES = {
         "grant_revoked": (3, 1, 2),
         "review_submitted": (3, 1, 2),
     },
+    "horizon-v1": {
+        "horizon_admitted": (2, 1, None),
+        "horizon_recorded": (3, 1, 2),
+        "horizon_consumed": (2, 1, None),
+    },
 }
 SCHEMA = "3"
 # Stellar RPC getEvents accepts at most 5 filters of at most 5 topic patterns.
@@ -267,9 +272,13 @@ class Indexer:
                         (key, str(value)))
 
     def status(self):
+        observed = self.get("observed_latest")
+        indexed = self.get("last")
         return {"contract": self.contract, "network": self.network, "events": self.events,
                 "first_ledger": int(self.get("first")) if self.get("first") else None,
-                "indexed_through": int(self.get("last")) if self.get("last") else None,
+                "indexed_through": int(indexed) if indexed else None,
+                "observed_latest": int(observed) if observed else None,
+                "lag_ledgers": max(0, int(observed) - int(indexed)) if observed and indexed else None,
                 "gap": self.get("gap"), "event_count": self.db.execute("SELECT COUNT(*) FROM events").fetchone()[0],
                 "authoritative": False}
 
@@ -319,6 +328,9 @@ class Indexer:
         if health["status"] != "healthy":
             raise RuntimeError("RPC is not healthy")
         oldest, latest = health["oldestLedger"], health["latestLedger"]
+        if not isinstance(latest, int) or not isinstance(oldest, int) or oldest > latest:
+            raise RuntimeError("Invalid RPC ledger range")
+        self.put("observed_latest", latest)
         last = self.get("last")
         if last is not None:
             last = int(last)

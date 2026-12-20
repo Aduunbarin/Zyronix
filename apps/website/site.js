@@ -1,3 +1,4 @@
+import { mountDelegation } from "./delegation.js";
 import { getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { Networks, rpc } from "@stellar/stellar-sdk";
 import { ZyronixClient, hex } from "../../sdk/typescript/src/index.js";
@@ -14,7 +15,7 @@ import { inspectPublicProof } from "../../sdk/typescript/src/artifacts.js";
 import { inspectChallengeReceipt } from "./challenge-evidence.mjs";
 
 const el = (id) => document.getElementById(id);
-const views = ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2"];
+const views = ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2", "delegation"];
 const verifyForm = el("verify-form");
 const registryForm = el("registry-form");
 const generateForm = el("studio-generate");
@@ -713,3 +714,5 @@ readPublic("./bls-challenge-testnet.json").then(raw => {
   const list = el("challenge-timeline"); list.replaceChildren(); list.hidden = true;
   status("challenge-evidence-status", "Historical challenge evidence unavailable or inconsistent.", "bad");
 });
+
+mountDelegation({ wallet, renderFacts, clearFacts, status, transactionURL });

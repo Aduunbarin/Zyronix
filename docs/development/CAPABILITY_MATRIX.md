@@ -10,7 +10,7 @@ Historical receipts do not establish current live authorization.
 | Core V2 / Atlas16 | Yes | Recorded | Recorded | Python supplied-key verifier | Historical receipt | None | None |
 | Core V2 challenges | Yes | Recorded | Recorded | Python supplied-key verifier | Historical receipt | None | None |
 | Passport V1 | Yes | Recorded | Recorded | Upstream certificate proofs only | Five-account historical receipt; three issuance authorizers | None | None |
-| Review delegation V1 | Yes | Recorded | Recorded; 21,040 bytes | Upstream certificate proofs only | Pending | None | None |
+| Review delegation V1 | Yes | Recorded | Recorded; 21,048 bytes on Testnet | Three Atlas16 proofs | [Signed lifecycle](../deployments/delegation-testnet.json) | None | None |
 | Passport/delegation archival recovery | Inventory/planning only | Selector tests | No recovery evidence | Not applicable | Pending | None | None |
 | Veil16 metrics | Research implementation | Recorded | No admitted certification | Python supplied-key verifier | None | None | None |
 | Browser reference proving | Yes | Tracked browser regressions | Browser WASM | Reference proof verifier | Historical certification | None | None |

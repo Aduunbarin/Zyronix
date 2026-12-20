@@ -122,8 +122,14 @@ jobs:
           node --check testnet-demo.mjs
           node --check passport-auth.mjs
           node --check passport-testnet.mjs
+          node --check delegation-testnet.mjs
           node --check ../../scripts/test-core-v2-archival.mjs
           bash -n ../../scripts/test-archival-local.sh
+      - name: Verify the three delegation certificate proofs
+        run: |
+          for vector in first second third; do
+            python verify.py "../../tools/verify/fixtures/bls-delegation-testnet/$vector.json" atlas16-bls12-381-threshold-v1
+          done
       - run: python verify.py ../../tools/verify/fixtures/bls-challenge-testnet/vector.json atlas16-bls12-381-threshold-v1
       - run: python verify.py ../../tools/verify/fixtures/bls-passport-testnet/first.json atlas16-bls12-381-threshold-v1
       - run: python verify.py ../../tools/verify/fixtures/bls-passport-testnet/second.json atlas16-bls12-381-threshold-v1

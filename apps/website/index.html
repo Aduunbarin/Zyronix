@@ -27,7 +27,7 @@
   <nav class="shell workspace-nav" aria-label="Workspace tools">
     <a href="#studio">Proof Studio</a><a href="#verify">Verify</a><a href="#registry">Registry</a>
     <a href="#dashboard">Dashboard</a><a href="#core-v2">Core V2</a><a href="#artifacts">Artifacts</a>
-    <a href="#history">History</a><a href="#account">Account</a><a href="#privacy">Privacy</a>
+    <a href="#delegation">Delegation</a><a href="#history">History</a><a href="#account">Account</a><a href="#privacy">Privacy</a>
   </nav>
   <main id="main" class="shell" tabindex="-1">
     <section id="overview" class="view" aria-labelledby="overview-title">
@@ -168,6 +168,59 @@
         <ol class="challenge-timeline" id="challenge-timeline" role="list" aria-label="Recorded challenge transactions" hidden></ol>
       </section>
       <div class="workflow"><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/challenges-v2.md"><h2>Atlas</h2><p>Commit-before-reveal challenge with recorded synthetic Testnet evidence.</p><span>Challenge documentation</span></a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/veil-metrics.md"><h2>Veil</h2><p>Offline experimental precision, recall and F1 threshold proofs.</p><span>Metric relations</span></a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/capability-gate.md"><h2>Sentinel</h2><p>Pinned policy consumer demonstrated on Testnet. Experimental agent passport contract merged.</p><span>Integration guide</span></a></div>
+    </section>
+    <section id="delegation" class="view" aria-labelledby="delegation-title" hidden>
+      <div class="pagehead">
+        <h1 id="delegation-title">Review delegation</h1>
+        <p>A controller can let one passport subject submit a specific review digest once on Stellar Testnet. Use public test data only.</p>
+      </div>
+      <div class="studio-grid">
+        <form class="panel form-stack" id="delegate-form" autocomplete="off" spellcheck="false">
+          <div class="form-stack" id="delegate-example" hidden>
+            <h2>Explore an accepted review</h2>
+            <p>Read the recorded grant from Testnet using the published demo deployment. No wallet required.</p>
+            <button type="button" id="delegate-sample" class="button">Inspect example grant</button>
+            <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/deployments/delegation-testnet.json">View historical receipt</a>
+          </div>
+          <h2>Choose an operation</h2>
+          <label>Task<select name="task">
+            <option value="passport">Inspect a passport</option>
+            <option value="inspect">Inspect grant and receipt</option>
+            <option value="grant">Grant one review</option>
+            <option value="submit">Submit a review</option>
+            <option value="revoke">Revoke a grant</option>
+          </select></label>
+          <label>Source account<input name="source" required maxlength="56" placeholder="G… signing or simulation account"></label>
+          <label data-tasks="passport grant">Passport ID<input name="passport" required maxlength="64" placeholder="64 lowercase hex digits"></label>
+          <label data-tasks="inspect submit revoke">Grant ID<input name="grant" required maxlength="64"></label>
+          <label data-tasks="grant submit">Expected review digest<input name="digest" required maxlength="64" placeholder="64 lowercase hex digits"></label>
+          <label data-tasks="grant">Exclusive expiry ledger<input name="expiry" required type="number" min="1" max="4294967295"></label>
+          <label data-tasks="grant submit revoke">Maximum total fee in stroops<input name="cap" required type="number" min="1" max="10000000" value="1000000"></label>
+          <h2>Pin the deployment</h2>
+          <p>Use addresses and SHA-256 hashes from a deployment you trust independently. Check the policy before signing.</p>
+          <label>Review contract<input name="target" required maxlength="56" placeholder="C…"></label>
+          <label>Review WASM hash<input name="targetWasm" required maxlength="64"></label>
+          <label>Passport registry<input name="registry" required maxlength="56" placeholder="C…"></label>
+          <label>Registry WASM hash<input name="registryWasm" required maxlength="64"></label>
+          <label>Core V2 issuer<input name="issuer" required maxlength="56" placeholder="C…"></label>
+          <label>Issuer WASM hash<input name="issuerWasm" required maxlength="64"></label>
+          <label>Immutable policy ID<input name="policy" required maxlength="64"></label>
+          <button id="delegate-prepare" class="button primary" type="submit">Inspect on Testnet</button>
+        </form>
+        <div class="panel output form-stack">
+          <h2>Review details</h2>
+          <p>Records show historical state. The contract checks permissions when the action executes. An unavailable read gives no permission.</p>
+          <p id="delegate-status" role="status" tabindex="-1" class="status"></p>
+          <dl id="delegate-facts" class="facts" hidden></dl>
+          <div id="delegate-review" class="form-stack" hidden>
+            <label>Unsigned envelope (XDR)<input id="delegate-xdr" readonly></label>
+            <p>Verify the subject, controller, model, action and fee before confirming. A submitted review is public and cannot be undone.</p>
+            <button id="delegate-confirm" type="button" class="button primary">Sign and submit with Freighter</button>
+          </div>
+          <a id="delegate-link" target="_blank" rel="noopener noreferrer" hidden>Inspect transaction on Stellar Expert</a>
+          <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/delegation-v1.md">Review delegation guide</a>
+        </div>
+      </div>
     </section>
     <section id="artifacts" class="view" aria-labelledby="artifacts-title" hidden>
       <div class="pagehead"><h1 id="artifacts-title">Proof artifact inspector</h1><p>Inspect public key and evaluation JSON locally. Structural checks are not cryptographic verification or authorization.</p></div>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { readFile } from 'node:fs/promises';
+import { exerciseDelegation } from './delegation-smoke.mjs';
 import { chromium } from 'playwright';
 
 const origin = process.env.ZYRONIX_REVIEW_URL ?? 'http://127.0.0.1:3014';
@@ -8,7 +9,7 @@ const screenshots = 'dist/browser-review';
 const endpoint = new URL(origin);
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname), 'Browser tests require a loopback server');
 await mkdir('dist/browser-review/downloads', { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
 const receipt = JSON.parse(await readFile('docs/deployments/bls-challenge-testnet.json', 'utf8'));
 const transactionKeys = ['challenge_create', 'challenge_commit', 'challenge_reveal', 'challenge_submit', 'challenge_finalize'];
 
@@ -85,12 +86,13 @@ try {
   assert.equal(await page.getByRole('button', { name: 'Generate sample proof' }).isVisible(), true);
   assert.equal(await page.getByRole('link', { name: 'Home', exact: true }).getAttribute('aria-current'), null);
 
+  await exerciseDelegation(desktop, origin);
   const reflow = await desktop.newPage();
   for (const width of [320, 390, 680, 681, 760, 761, 920, 921, 1440]) {
     await reflow.setViewportSize({ width, height: 880 });
-    for (const path of ['/', '/protocol/', '/solutions/', '/#core-v2']) {
+    for (const path of ['/', '/protocol/', '/solutions/', '/#core-v2', '/#delegation']) {
       await reflow.goto(origin + path);
-      if (path.includes('#')) await reflow.locator('#challenge-timeline').waitFor();
+      if (path === '/#core-v2') await reflow.locator('#challenge-timeline').waitFor();
       await noOverflow(reflow);
     }
   }
@@ -140,7 +142,7 @@ try {
   const auditPage = await accessibility.newPage();
   for (const width of [390, 1440]) {
     await auditPage.setViewportSize({ width, height: 1000 });
-    for (const path of ['/', '/protocol/', '/solutions/', '/#core-v2', '/#studio']) {
+    for (const path of ['/', '/protocol/', '/solutions/', '/#core-v2', '/#studio', '/#delegation']) {
       await auditPage.goto(origin + path);
       if (path === '/#core-v2') await auditPage.locator('#challenge-timeline').waitFor();
       await auditPage.evaluate(axeSource);
@@ -152,7 +154,7 @@ try {
     }
   }
   await accessibility.close();
-  console.log('PASS axe: no automated WCAG A/AA violations on five routes at desktop/mobile widths; manual review still required.');
+  console.log('PASS axe: no automated WCAG A/AA violations on six routes at desktop/mobile widths; manual review still required.');
   console.log('PASS Chromium: public routes with and without JavaScript, keyboard skip and disclosure, workspace and challenge deep links, history navigation, five receipt links and tab order, nine viewport widths, reduced motion, missing and malformed receipt UI.');
 } finally {
   await browser.close();

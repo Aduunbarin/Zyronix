@@ -7,7 +7,7 @@ bounded unsigned inference with native and independent verification, while
 [Nexus](docs/nexus.md) implements key-possession authentication and tenant-scoped
 application resources. Agent Studio supports local versioned metadata edits, declared
 key rotation, ownership transfer and revocation. Inference admission on-chain,
-ledger-account authentication, on-chain passport/delegation management in Studio,
+ledger-account authentication, passport issuance in Studio,
 independent review and production approval remain open.
 
 | Milestone | Scope | Exit criteria |
@@ -28,9 +28,9 @@ The Genesis hardening work is tracked in issues [#1](https://github.com/Zyronix-
 - Genesis reference: implemented and demonstrated on Testnet. Preserve the five-input relation and current wire encodings.
 - Genesis hardening: demonstrated live event ingestion and restart, protocol 30 archival recovery, independent gnark proof verification with measured WASM budgets, signed development setup provenance, and Testnet administrator handover and immutable policy versions. A production setup ceremony remains a separate milestone for the replacement proof curve.
 - Atlas: restricted private ML preparation and real proof smoke implemented. Larger circuits and metric relations require explicit new version semantics, collision-safe dataset commitments and measured budgets.
-- Nexus: SDKs, CLI and local history API are implemented. The published verification workspace includes the reference proof studio, Testnet certification, certificate checks and registry navigation. Three public pages and the browser proof workspace passed desktop/mobile checks. Indexed query optimization is measured in the [local synthetic benchmark](docs/benchmarks/indexer.md). The local Nexus backend now has signed key-possession authentication, tenant isolation and versioned agent metadata. Agent Studio exercises those local metadata workflows. Production indexing, reviewed backend deployment, browser passport/delegation workflows and broader evaluation relations remain open.
+- Nexus: SDKs, CLI and local history API are implemented. The published verification workspace includes the reference proof studio, Testnet certification, certificate checks and registry navigation. Three public pages and the browser proof workspace passed desktop/mobile checks. Indexed query optimization is measured in the [local synthetic benchmark](docs/benchmarks/indexer.md). The local Nexus backend now has signed key-possession authentication, tenant isolation and versioned agent metadata. Agent Studio exercises those local metadata workflows. Production indexing, reviewed backend deployment, browser passport issuance and broader evaluation relations remain open.
 - Veil: private metric relation experiments for precision, recall and F1 remain off-chain research.
-- Autonomous: passport contract, SDKs, unsigned CLI, event discovery and receipt-driven maintenance are merged; signed Testnet lifecycle recorded; archival recovery and independent review remain acceptance gates. The separate [scoped review delegation](docs/delegation-v1.md) consumer and TypeScript client pass native and release-WASM integration tests; signed Testnet and delegation recovery remain open.
+- Autonomous: passport contract, SDKs, unsigned CLI, event discovery and receipt-driven maintenance are merged; signed Testnet lifecycle recorded; archival recovery and independent review remain acceptance gates. The separate [scoped review delegation](docs/delegation-v1.md) consumer and TypeScript client pass native and release-WASM integration tests; [signed Testnet evidence](docs/deployments/delegation-testnet.json) is recorded and recovery remains open.
 - Horizon: isolated ML-DSA-65 provenance research and a [Mainnet readiness matrix](docs/security/mainnet-readiness.md) are merged. Neither is a production trust path. See [scaling and research](docs/scaling.md).
 
 For each release, record exact test results and observed deployment state in [development status](docs/DEVELOPMENT_STATUS.md).
@@ -45,7 +45,7 @@ The 6 December 2026 BN254 advisory makes a reviewed alternative curve and new pr
 
 Shared BLS12-381 verification, admitted-key certification, the pinned capability gate, and benchmark challenges are merged. The [earlier BLS exercise](docs/bls-testnet.md) confirms Testnet certification, a consumer write and revocation denial. A separate [Testnet challenge exercise](docs/challenges-v2.md#observed-testnet-run) issued a certificate and finalized two rounds using the pinned build.
 
-The [Agent Capability Passport V1](docs/agent-passports-v1.md) contract passes native and release-WASM proof integration tests. Issue #24 tracks storage recovery, independent review and developer tooling; the signed Testnet validation is recorded in [the passport exercise](docs/agent-passports-v1.md#observed-testnet-run). Scoped review delegation has a locally tested vertical slice; live deployment and storage recovery remain gated by those checks. Core V2 challenge recovery was demonstrated on a disposable protocol 30 ledger. Passport TypeScript/Python clients and unsigned CLI are merged. Independent setup and circuit review, recovery and stable public interfaces remain open.
+The [Agent Capability Passport V1](docs/agent-passports-v1.md) contract passes native and release-WASM proof integration tests. Issue #24 tracks storage recovery, independent review and developer tooling; the signed Testnet validation is recorded in [the passport exercise](docs/agent-passports-v1.md#observed-testnet-run). Scoped review delegation has signed Testnet evidence and Studio controls. Storage recovery remains open. Core V2 challenge recovery was demonstrated on a disposable protocol 30 ledger. Passport TypeScript/Python clients and unsigned CLI are merged. Independent setup and circuit review, recovery and stable public interfaces remain open.
 
 ## Contributor execution backlog
 

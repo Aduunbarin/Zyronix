@@ -1,5 +1,22 @@
 # Development status — December 18, 2026
 
+## Signed Testnet review delegation
+
+At [d3ddde7](https://github.com/Zyronix-protocol/Zyronix/commit/d3ddde7783ac43a50a5ae822207ddb5e249b992c)
+five disposable accounts completed 26 transactions and 17 negative simulations
+on protocol 30. The [review submission](https://stellar.expert/explorer/testnet/tx/28d001c5b3b65c072a02abf4044d4b3d162f227d663a061367bc79344fb8007e)
+consumed one grant at ledger 6,335,915 and cost 194,683 stroops.
+The delegation WASM measured 21,048 bytes. All three public Atlas16 proofs
+passed independent Python verification against the supplied key.
+The run ended with a disabled profile. Use the historical example in Studio
+at `/#delegation` for inspection only. Use fresh active credentials for writes.
+See the [public receipt](deployments/delegation-testnet.json) and
+[reproduction instructions](delegation-v1.md#reproduce-the-signed-testnet-exercise).
+The runner signed the live transactions. Browser checks used synthetic wallet
+flows and live historical reads via a local RPC relay. Freighter signing with
+a real extension, archival recovery and independent review remain open.
+
+
 ## Current local follow-up
 
 An unreleased Nexus change adds account-wide application logout, including

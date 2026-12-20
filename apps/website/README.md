@@ -53,6 +53,7 @@ installation or system package changes are required.
 
 ```sh
 npm ci --ignore-scripts
+npm run build
 PLAYWRIGHT_BROWSERS_PATH=dist/browser-tools/browsers npx playwright install chromium --only-shell
 npm run site:build
 python3 -m http.server 3014 --bind 127.0.0.1 --directory dist/site
@@ -71,3 +72,31 @@ a genuine synthetic browser proof, verifies locally, exports only the public
 package, re-imports it and checks that page requests stay local. Both require a
 loopback server; neither connects a wallet, signs or submits transactions. These
 checks do not establish complete WCAG conformance or an independent privacy audit.
+
+## Single-use review delegation
+
+Open [Delegation](http://127.0.0.1:3001/#delegation) after starting the site.
+The example button, available in builds with a completed synthetic deployment
+receipt, reads the accepted grant and receipt from Testnet. It cannot populate
+signing pins. A reset or archived record may make that read unavailable.
+
+1. Enter the three independently trusted contract addresses and their lowercase
+   SHA-256 WASM hashes, plus the immutable policy ID. Use a public G account as
+   the source. Inspect a passport by its ID and verify its subject, controller,
+   commitments and expiry against the intended review.
+2. Choose **Grant one review** as its controller. Enter the exact nonzero public
+   32-byte review digest as lowercase hex, exclusive expiry ledger and fee cap.
+   Each preparation generates a fresh nonce. For **Submit a review**, use the
+   subject as source, the grant ID and the independently expected digest.
+   Either subject or controller can choose **Revoke a grant**.
+3. Simulate and review the exact action, records, policy, signer, fees and
+   unsigned XDR. Freighter must be on Testnet with the selected source.
+   Studio accepts one source-account authorization and one wallet signature
+   over the exact envelope. Use the transaction link to resolve uncertain
+   outcomes before retrying. Inspect the grant and receipt again after submission.
+
+A record read does not authorize an operation. Contract checks run atomically
+on execution. See [delegation semantics](../../docs/delegation-v1.md).
+Browser smoke tests use synthetic RPC responses and real SDK assembly for grant,
+submit and revoke, including signer, fee and invocation denials. They do not
+use a wallet extension or submit transactions.

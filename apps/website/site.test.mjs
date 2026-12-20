@@ -6,11 +6,11 @@ import { inspectChallengeReceipt } from "./challenge-evidence.mjs";
 const html = await readFile(new URL("index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("styles.css", import.meta.url), "utf8");
 
-test("workspace navigation has ten unique, directly linked views", () => {
+test("workspace navigation has eleven unique, directly linked views", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length);
   for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
-  for (const route of ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2"]) assert.ok(ids.includes(route));
+  for (const route of ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2", "delegation"]) assert.ok(ids.includes(route));
   assert.match(html, /data-run-sample/);
   assert.match(html, /href="\.\/explorer\/"/);
 });

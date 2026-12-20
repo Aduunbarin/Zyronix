@@ -1,0 +1,590 @@
+{
+  "exercise": "review_delegation_v1",
+  "scope": "synthetic_development_setup",
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org/",
+  "source": "GD4ZOQNW7AR6U2YBBMJEEZNJOZR3V6F3QYACSUYC5HUY54OMUILEUK72",
+  "source_commit": "d3ddde7783ac43a50a5ae822207ddb5e249b992c",
+  "relation": "atlas16-bls12-381-threshold-v1",
+  "transactions": {
+    "upload": {
+      "hash": "2989b06cf073c7d92d18360abfb62d61012394df8f7f67d18be23f03e030fb3f",
+      "ledger": 6335900,
+      "simulated_instructions": 45462835,
+      "max_fee_stroops": "140504",
+      "charged_fee_stroops": "125317"
+    },
+    "deploy": {
+      "hash": "7ba7f5613dc1520d09a576bab2ca837c9fccbe759c9673e19cfca3779bebedb5",
+      "ledger": 6335901,
+      "simulated_instructions": 1190308,
+      "max_fee_stroops": "151741",
+      "charged_fee_stroops": "128291"
+    },
+    "admit": {
+      "hash": "1aa9e6aecb5cc8996c2b6795c474b47e04eed03772cef39d5d07b441f82f0f80",
+      "ledger": 6335902,
+      "authorizers": [
+        "GD4ZOQNW7AR6U2YBBMJEEZNJOZR3V6F3QYACSUYC5HUY54OMUILEUK72",
+        "GAZNR2THSABGWZ4N4TVS6CAEIQEJVVWZHG2T76NGBLQ7UF5S2MKP6UHN",
+        "GAP5BX25K53EE3K7BHQYXNCCUUCPAXTGFZEQLUCYL6VHCD43PVCZWWSJ"
+      ],
+      "simulated_instructions": 12413690,
+      "max_fee_stroops": "1659333",
+      "charged_fee_stroops": "1441585"
+    },
+    "publish_policy": {
+      "hash": "ce1168877e4523e7910f010b1fcbaca6775855709f9200e50091acf2b6c1b624",
+      "ledger": 6335903,
+      "simulated_instructions": 1062367,
+      "max_fee_stroops": "206005",
+      "charged_fee_stroops": "175522"
+    },
+    "passport_upload": {
+      "hash": "3e917a77b7cc4d8c193e02cdab87ea0ae52694185263f921c6fb8db67e1c0e44",
+      "ledger": 6335904,
+      "simulated_instructions": 17311752,
+      "max_fee_stroops": "119598632",
+      "charged_fee_stroops": "103999120"
+    },
+    "passport_deploy": {
+      "hash": "12af6a54e684e03c25fcfc79bad12354da4627740d565544dbc4d14a521cc8c0",
+      "ledger": 6335905,
+      "simulated_instructions": 920164,
+      "max_fee_stroops": "214441",
+      "charged_fee_stroops": "182796"
+    },
+    "delegation_upload": {
+      "hash": "fd3b27dc36c4a2d78dd314c1cce01f1a0e76bf7d2f31de0be1d6032be5cc996e",
+      "ledger": 6335906,
+      "simulated_instructions": 18801406,
+      "max_fee_stroops": "133554704",
+      "charged_fee_stroops": "116135158"
+    },
+    "delegation_deploy": {
+      "hash": "b606f6f9231d59203f59e9bae2d7334226bfff2addca626eed8566dd92dd00a8",
+      "ledger": 6335907,
+      "simulated_instructions": 1409423,
+      "max_fee_stroops": "258953",
+      "charged_fee_stroops": "221571"
+    },
+    "alternate_deploy": {
+      "hash": "3c613a8f623ba2bcfa3ba069e61799087428aa600391cf1568e9aa6faa282c23",
+      "ledger": 6335908,
+      "simulated_instructions": 1409943,
+      "max_fee_stroops": "258953",
+      "charged_fee_stroops": "221571"
+    },
+    "certify_first": {
+      "hash": "7d091a00638e464ebf34d8b1410a65f1f60d60d9447a255aef3f5df9a4e39129",
+      "ledger": 6335912,
+      "authorizers": [
+        "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2"
+      ],
+      "simulated_instructions": 68896349,
+      "max_fee_stroops": "425036",
+      "charged_fee_stroops": "369299"
+    },
+    "passport_issue_first": {
+      "hash": "b83b24b224415def7da312a6f15850aa1be4dc8e71f47f2484d33f3e719d05eb",
+      "ledger": 6335913,
+      "authorizers": [
+        "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+        "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+        "GAZNR2THSABGWZ4N4TVS6CAEIQEJVVWZHG2T76NGBLQ7UF5S2MKP6UHN"
+      ],
+      "simulated_instructions": 6575439,
+      "max_fee_stroops": "471851",
+      "charged_fee_stroops": "408312"
+    },
+    "grant_accepted": {
+      "hash": "1d33b91121e2197ca02cb0fb2877226c68befcab5a5199f803912104feac0344",
+      "ledger": 6335914,
+      "authorizers": [
+        "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B"
+      ],
+      "simulated_instructions": 4535989,
+      "max_fee_stroops": "544641",
+      "charged_fee_stroops": "470877"
+    },
+    "review_submit": {
+      "hash": "28d001c5b3b65c072a02abf4044d4b3d162f227d663a061367bc79344fb8007e",
+      "ledger": 6335915,
+      "authorizers": [
+        "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2"
+      ],
+      "simulated_instructions": 4468713,
+      "max_fee_stroops": "227022",
+      "charged_fee_stroops": "194683"
+    },
+    "grant_withdrawn": {
+      "hash": "563262115c6c8a3ca11613566f27955c26bf79eb587d174e5c2d3872dcb35d59",
+      "ledger": 6335917,
+      "authorizers": [
+        "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B"
+      ],
+      "simulated_instructions": 4535989,
+      "max_fee_stroops": "544641",
+      "charged_fee_stroops": "470877"
+    },
+    "grant_revoke": {
+      "hash": "36af11e6512ebc59c2d3882e8cd29df9050358c3121f4916ecd313f11e8839ed",
+      "ledger": 6335918,
+      "authorizers": [
+        "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B"
+      ],
+      "simulated_instructions": 1598397,
+      "max_fee_stroops": "13959",
+      "charged_fee_stroops": "8877"
+    },
+    "grant_short": {
+      "hash": "812f5f1810f8e0908a2aaf287b4e8e2c9dd822499b9e1b0382e16639751da88f",
+      "ledger": 6335920,
+      "authorizers": [
+        "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B"
+      ],
+      "simulated_instructions": 4535989,
+      "max_fee_stroops": "544641",
+      "charged_fee_stroops": "470877"
+    },
+    "grant_passport": {
+      "hash": "72b4aa8def5248898ee21a99ab47a94ac598b3f9f62f383ff7a2e2dbefddf74a",
+      "ledger": 6335932,
+      "authorizers": [
+        "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B"
+      ],
+      "simulated_instructions": 4535989,
+      "max_fee_stroops": "544641",
+      "charged_fee_stroops": "470877"
+    },
+    "passport_revoke": {
+      "hash": "433d239d76fa89e75785a48cf4c556ce2f98c28fb01380525134370d11a7b8af",
+      "ledger": 6335933,
+      "authorizers": [
+        "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B"
+      ],
+      "simulated_instructions": 1566620,
+      "max_fee_stroops": "13905",
+      "charged_fee_stroops": "8823"
+    },
+    "certify_second": {
+      "hash": "14111c8bb97a736b8dcd55ac53c16a4a26ecc405c3ebeef33c87a2181dd5bc71",
+      "ledger": 6335937,
+      "authorizers": [
+        "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2"
+      ],
+      "simulated_instructions": 68896349,
+      "max_fee_stroops": "425256",
+      "charged_fee_stroops": "369490"
+    },
+    "passport_issue_second": {
+      "hash": "31d3fbc3a052390579251d9846489b311612f44073fdbb5a9250a4cbb13ebcad",
+      "ledger": 6335938,
+      "authorizers": [
+        "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+        "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+        "GAZNR2THSABGWZ4N4TVS6CAEIQEJVVWZHG2T76NGBLQ7UF5S2MKP6UHN"
+      ],
+      "simulated_instructions": 6575439,
+      "max_fee_stroops": "472103",
+      "charged_fee_stroops": "408531"
+    },
+    "grant_certificate": {
+      "hash": "642c3a096ba11ee16389015d7af919a5e5a3d79a778eb7f514c050f47bc11329",
+      "ledger": 6335939,
+      "authorizers": [
+        "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B"
+      ],
+      "simulated_instructions": 4535989,
+      "max_fee_stroops": "544940",
+      "charged_fee_stroops": "471137"
+    },
+    "issuer_revoke": {
+      "hash": "3b4510585d67a5b5161b0c76924ac872478dd7c2db0237cbfb9fd201bbd6c1f8",
+      "ledger": 6335940,
+      "simulated_instructions": 874979,
+      "max_fee_stroops": "8898",
+      "charged_fee_stroops": "4048"
+    },
+    "certify_third": {
+      "hash": "4467dab61ea7c06d9f2dce630a5910d5bf2f699a18457fcc3e877b97341e0fea",
+      "ledger": 6335945,
+      "authorizers": [
+        "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2"
+      ],
+      "simulated_instructions": 68896349,
+      "max_fee_stroops": "425256",
+      "charged_fee_stroops": "369490"
+    },
+    "passport_issue_third": {
+      "hash": "45efd6ba984060e6c113f7eb6b815773869e1a01497151787cbe8affb3cd85ec",
+      "ledger": 6335946,
+      "authorizers": [
+        "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+        "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+        "GAZNR2THSABGWZ4N4TVS6CAEIQEJVVWZHG2T76NGBLQ7UF5S2MKP6UHN"
+      ],
+      "simulated_instructions": 6575439,
+      "max_fee_stroops": "472103",
+      "charged_fee_stroops": "408531"
+    },
+    "grant_profile": {
+      "hash": "83f59a285c1d65132585692fd2d068777b13c55ce3c8c3f8c8c604e24248948c",
+      "ledger": 6335947,
+      "authorizers": [
+        "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B"
+      ],
+      "simulated_instructions": 4535989,
+      "max_fee_stroops": "544940",
+      "charged_fee_stroops": "471137"
+    },
+    "disable_profile": {
+      "hash": "bee86e76f09726191418f8dbc0725b8519c5aa4e8b800d8f8384ca7ee0b49229",
+      "ledger": 6335948,
+      "simulated_instructions": 1039648,
+      "max_fee_stroops": "9620",
+      "charged_fee_stroops": "4768"
+    }
+  },
+  "completed": true,
+  "wasm_sha256": "17f8982a0790fbdb2e71c1f1dde35f039b9ec496e006015a6ae0ffe9d8b1b858",
+  "wasm_bytes": 19276,
+  "circuit_digest": "0981832aa3f1d3bb4cf6b315b3a91d0f302085fb4fbb7116bdfce239108550ed",
+  "setup_digest": "a21f0de01a526314a4542ecbdcd9f6b478e61c67c670faab7120ec4030cbe16d",
+  "setup_digest_definition": "SHA-256 of public verification-key JSON, not a ceremony attestation",
+  "contract": "CCUE6MZBL6N2C6TJASQQ7TOFO7ZJFCUBBQMD5HIYX22R5P46XW4XDWFD",
+  "profile": "2f40efdfa576dd09a6b499c930a807424eac73cee083aee3aedcf9d61088e039",
+  "protocol": 30,
+  "rustc": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "roles": {
+    "payer": "GD4ZOQNW7AR6U2YBBMJEEZNJOZR3V6F3QYACSUYC5HUY54OMUILEUK72",
+    "benchmark_owner": "GAP5BX25K53EE3K7BHQYXNCCUUCPAXTGFZEQLUCYL6VHCD43PVCZWWSJ",
+    "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+    "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+    "model_owner": "GAZNR2THSABGWZ4N4TVS6CAEIQEJVVWZHG2T76NGBLQ7UF5S2MKP6UHN"
+  },
+  "denials": {
+    "invalid_expiry": {
+      "simulation_ledger": 6335912,
+      "error": "HostError: Error(Contract, #4)"
+    },
+    "wrong_model": {
+      "simulation_ledger": 6335912,
+      "error": "HostError: Error(Contract, #2)"
+    },
+    "missing_GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2": {
+      "role_address": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+      "simulation_ledger": 6335912,
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    "missing_GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B": {
+      "role_address": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+      "simulation_ledger": 6335912,
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    "missing_GAZNR2THSABGWZ4N4TVS6CAEIQEJVVWZHG2T76NGBLQ7UF5S2MKP6UHN": {
+      "role_address": "GAZNR2THSABGWZ4N4TVS6CAEIQEJVVWZHG2T76NGBLQ7UF5S2MKP6UHN",
+      "simulation_ledger": 6335912,
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    "duplicate_passport": {
+      "simulation_ledger": 6335913,
+      "error": "HostError: Error(Contract, #3)"
+    },
+    "wrong_action": {
+      "simulation_ledger": 6335914,
+      "error": "HostError: Error(Contract, #2)"
+    },
+    "wrong_subject": {
+      "simulation_ledger": 6335914,
+      "error": "HostError: Error(Contract, #2)"
+    },
+    "wrong_target": {
+      "simulation_ledger": 6335914,
+      "error": "HostError: Error(Contract, #5)"
+    },
+    "wrong_signer": {
+      "signer": "GD4ZOQNW7AR6U2YBBMJEEZNJOZR3V6F3QYACSUYC5HUY54OMUILEUK72",
+      "required": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+      "simulation_ledger": 6335914,
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    "replay": {
+      "simulation_ledger": 6335915,
+      "error": "HostError: Error(Contract, #2)"
+    },
+    "grant_revoked": {
+      "simulation_ledger": 6335918,
+      "error": "HostError: Error(Contract, #2)"
+    },
+    "expired": {
+      "simulation_ledger": 6335930,
+      "error": "HostError: Error(Contract, #2)"
+    },
+    "unrelated_revoker": {
+      "simulation_ledger": 6335932,
+      "error": "HostError: Error(Contract, #2)"
+    },
+    "passport_revoked": {
+      "simulation_ledger": 6335933,
+      "error": "HostError: Error(Contract, #2)"
+    },
+    "certificate_revoked": {
+      "simulation_ledger": 6335940,
+      "error": "HostError: Error(Contract, #2)"
+    },
+    "profile_disabled": {
+      "simulation_ledger": 6335948,
+      "error": "HostError: Error(Contract, #2)"
+    }
+  },
+  "issuer": "CBBYRB5RL7GQIF2YWFXBA5S2CRMNOQ5SG2YAP6KW6E3Y6TV6CR6RCOEB",
+  "issuer_wasm_sha256": "8760154a3a72b24a8b6bb19955fb6806b57cf2eb98b8a129b117ce4402ed8ca5",
+  "issuer_wasm_bytes": 50623,
+  "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+  "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+  "policy": "c097842671df194fb0be7167c99e712eb18578254eea03b889f091b0a1da4495",
+  "registry": "CCUE6MZBL6N2C6TJASQQ7TOFO7ZJFCUBBQMD5HIYX22R5P46XW4XDWFD",
+  "registry_wasm_sha256": "17f8982a0790fbdb2e71c1f1dde35f039b9ec496e006015a6ae0ffe9d8b1b858",
+  "registry_wasm_bytes": 19276,
+  "delegation": {
+    "trust": {
+      "registry": "CCUE6MZBL6N2C6TJASQQ7TOFO7ZJFCUBBQMD5HIYX22R5P46XW4XDWFD",
+      "registryWasm": "17f8982a0790fbdb2e71c1f1dde35f039b9ec496e006015a6ae0ffe9d8b1b858",
+      "issuer": "CBBYRB5RL7GQIF2YWFXBA5S2CRMNOQ5SG2YAP6KW6E3Y6TV6CR6RCOEB",
+      "issuerWasm": "8760154a3a72b24a8b6bb19955fb6806b57cf2eb98b8a129b117ce4402ed8ca5",
+      "policy": "c097842671df194fb0be7167c99e712eb18578254eea03b889f091b0a1da4495",
+      "target": "CCWMDLAFFD6ATSPRZ3KZ7XSVOIRVCT3Z7ADIVEYXY6PA26IAENICLENS",
+      "targetWasm": "072e5e9c651295ead3e0bbe5c2326989545e460c2db5a1f3022088a34920965c"
+    },
+    "alternate_target": "CB6RU3R5STW5JXVIPYBBQVTL2PWEXYSUIBXRKT3WFDEIGGTWILYPEAA3",
+    "wasm_bytes": 21048,
+    "grants": {
+      "accepted": {
+        "id": "ae6b446e7840e745ed8ce5aae1d948c0ee9f9a870eb04f6c145e430b2abdd50b",
+        "record": {
+          "scope": {
+            "passport": "9fdf3a9aba6da94489edb54dcefa2469556dd24940c7dae20732ca28e23b8f08",
+            "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+            "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+            "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+            "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+            "action": "973e05d606de36f71e2a389521bd41ecad480d54592f8f29b84234689d43d2dd",
+            "nonce": "4086192a62743f41d53a40ba9d3b18a28d70b499c72368419131c0ca21c1362a",
+            "expires_at": 6336912
+          },
+          "issued_at": 6335914,
+          "consumed": false,
+          "revoked": false
+        },
+        "after": {
+          "scope": {
+            "passport": "9fdf3a9aba6da94489edb54dcefa2469556dd24940c7dae20732ca28e23b8f08",
+            "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+            "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+            "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+            "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+            "action": "973e05d606de36f71e2a389521bd41ecad480d54592f8f29b84234689d43d2dd",
+            "nonce": "4086192a62743f41d53a40ba9d3b18a28d70b499c72368419131c0ca21c1362a",
+            "expires_at": 6336912
+          },
+          "issued_at": 6335914,
+          "consumed": true,
+          "revoked": false
+        }
+      },
+      "withdrawn": {
+        "id": "317e579a1547adcefbc57db50a9954a09f3accefcd7c5cff70d59cdda0ec5f06",
+        "record": {
+          "scope": {
+            "passport": "9fdf3a9aba6da94489edb54dcefa2469556dd24940c7dae20732ca28e23b8f08",
+            "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+            "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+            "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+            "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+            "action": "1b9714756f00519004ebdf686316f379c061cdb53d47b2fa93d58f57b10b5fe0",
+            "nonce": "9ba88ebe6bff9c8ef08f40b528017cf2001f122ede5d27872bf8834c7c1bd6c7",
+            "expires_at": 6336912
+          },
+          "issued_at": 6335917,
+          "consumed": false,
+          "revoked": false
+        },
+        "after": {
+          "scope": {
+            "passport": "9fdf3a9aba6da94489edb54dcefa2469556dd24940c7dae20732ca28e23b8f08",
+            "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+            "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+            "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+            "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+            "action": "1b9714756f00519004ebdf686316f379c061cdb53d47b2fa93d58f57b10b5fe0",
+            "nonce": "9ba88ebe6bff9c8ef08f40b528017cf2001f122ede5d27872bf8834c7c1bd6c7",
+            "expires_at": 6336912
+          },
+          "issued_at": 6335917,
+          "consumed": false,
+          "revoked": true
+        },
+        "denial": "grant_revoked"
+      },
+      "short": {
+        "id": "fe11ae13e844052394034d70db0f02288ce9ca71e8f69778873fe2c37689d852",
+        "record": {
+          "scope": {
+            "passport": "9fdf3a9aba6da94489edb54dcefa2469556dd24940c7dae20732ca28e23b8f08",
+            "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+            "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+            "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+            "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+            "action": "bdc754abde44f3a727dda3f58e936af5d40593b8954c939f8cfe6464a122ccd3",
+            "nonce": "3dfcdc9d124813e9e82fb537fb0f72522625e5f87b38328b77ef9b321930c03c",
+            "expires_at": 6335930
+          },
+          "issued_at": 6335920,
+          "consumed": false,
+          "revoked": false
+        },
+        "denial": "expired"
+      },
+      "passport": {
+        "id": "e4c6410aefdac70ab9ce05747040ed142945005ac1ec81482017d34ac5ba24c1",
+        "record": {
+          "scope": {
+            "passport": "9fdf3a9aba6da94489edb54dcefa2469556dd24940c7dae20732ca28e23b8f08",
+            "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+            "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+            "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+            "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+            "action": "943cfdaa0fbd623b9bb9a59e0ef4aca1907bf8ca9345e472628d34a90242d4c5",
+            "nonce": "460adeae9e59218499d7ad0442c176a2151fa4cd351626fcfd357112869d7543",
+            "expires_at": 6336912
+          },
+          "issued_at": 6335932,
+          "consumed": false,
+          "revoked": false
+        },
+        "denial": "passport_revoked"
+      },
+      "certificate": {
+        "id": "9a028bde9fc406d2dbea3232202cfb59afbf8e79bd52716a30756365ddcab910",
+        "record": {
+          "scope": {
+            "passport": "fd876e00de1bc9bc7ca8721fee75e1b3bce4642028d42bc21431bfc424853229",
+            "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+            "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+            "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+            "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+            "action": "d9213ae129b0f05604bf1f68090a7d51efa507fc4cb894df581717bcdee01fa5",
+            "nonce": "59241bb87c7a420c20a6be8ef2a09304e6afae41f047f8c1620c0639c7ea885e",
+            "expires_at": 6336937
+          },
+          "issued_at": 6335939,
+          "consumed": false,
+          "revoked": false
+        },
+        "denial": "certificate_revoked"
+      },
+      "profile": {
+        "id": "6a9c00b9d6c5970c0ae42af2656b0c56c38f4f5f0d61dc669d6c69fbc4305375",
+        "record": {
+          "scope": {
+            "passport": "9cba77219e93a535168ade04fe5ff7602956962369cef6ada63a6b4f6e86e82a",
+            "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+            "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+            "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+            "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+            "action": "db41753e593e71391f6585b9256bc2bc8ec1755d48b5562e589cc3db0fd5b063",
+            "nonce": "76509198333f14d6eb05d1155c8277d3078cd51cfcdfc62e7e8b2128970fcd2e",
+            "expires_at": 6336945
+          },
+          "issued_at": 6335947,
+          "consumed": false,
+          "revoked": false
+        },
+        "denial": "profile_disabled"
+      }
+    },
+    "review": {
+      "grant": "ae6b446e7840e745ed8ce5aae1d948c0ee9f9a870eb04f6c145e430b2abdd50b",
+      "accepted_at": 6335915
+    }
+  },
+  "first": {
+    "id": "9fdf3a9aba6da94489edb54dcefa2469556dd24940c7dae20732ca28e23b8f08",
+    "certificate": "f7e22556196eed1e1afb94c7070e2a9b5f47c02bd67cddb22051c712d8e7d9c6",
+    "nonce": "7784241dfdfa67e9b0fafc858237f2e8390d8c1d60805e5685f0e97364c1fbe4",
+    "record": {
+      "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+      "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+      "certificate": "f7e22556196eed1e1afb94c7070e2a9b5f47c02bd67cddb22051c712d8e7d9c6",
+      "profile": "2f40efdfa576dd09a6b499c930a807424eac73cee083aee3aedcf9d61088e039",
+      "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+      "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+      "issued_at": 6335913,
+      "expires_at": 6336912,
+      "revoked": false
+    },
+    "authorized_before": true,
+    "revoked_record": {
+      "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+      "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+      "certificate": "f7e22556196eed1e1afb94c7070e2a9b5f47c02bd67cddb22051c712d8e7d9c6",
+      "profile": "2f40efdfa576dd09a6b499c930a807424eac73cee083aee3aedcf9d61088e039",
+      "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+      "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+      "issued_at": 6335913,
+      "expires_at": 6336912,
+      "revoked": true
+    },
+    "authorized_after_revocation": false
+  },
+  "second": {
+    "id": "fd876e00de1bc9bc7ca8721fee75e1b3bce4642028d42bc21431bfc424853229",
+    "certificate": "1eb4530b7dc431a1aa30c717c3cafb89b81ff4a9909d7b0ca4c20439fe733d27",
+    "nonce": "7f5a6b2712f2e620851b9556dad388f2b4dcd9eddbe18fe8e5754e5ea92bc0ac",
+    "record": {
+      "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+      "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+      "certificate": "1eb4530b7dc431a1aa30c717c3cafb89b81ff4a9909d7b0ca4c20439fe733d27",
+      "profile": "2f40efdfa576dd09a6b499c930a807424eac73cee083aee3aedcf9d61088e039",
+      "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+      "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+      "issued_at": 6335938,
+      "expires_at": 6336937,
+      "revoked": false
+    },
+    "authorized_before": true,
+    "authorized_after_issuer_revocation": false,
+    "record_after_issuer_revocation": {
+      "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+      "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+      "certificate": "1eb4530b7dc431a1aa30c717c3cafb89b81ff4a9909d7b0ca4c20439fe733d27",
+      "profile": "2f40efdfa576dd09a6b499c930a807424eac73cee083aee3aedcf9d61088e039",
+      "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+      "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+      "issued_at": 6335938,
+      "expires_at": 6336937,
+      "revoked": false
+    }
+  },
+  "third": {
+    "id": "9cba77219e93a535168ade04fe5ff7602956962369cef6ada63a6b4f6e86e82a",
+    "certificate": "d4dba0c417881d068acf829006e00ee5e1196bd242fc5043681a8266fc824d17",
+    "nonce": "263915b2bcc81ea40621a9457b5a5701328daac7d6ca5615645ff1463f39a43a",
+    "record": {
+      "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+      "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+      "certificate": "d4dba0c417881d068acf829006e00ee5e1196bd242fc5043681a8266fc824d17",
+      "profile": "2f40efdfa576dd09a6b499c930a807424eac73cee083aee3aedcf9d61088e039",
+      "model": "539cb49003a3b12c765dbe370fbe11d735d8739ed3b5b1fc61ea7089dd4f4ea4",
+      "benchmark": "1c126f02c812df7a122c08267c4eb10abd9cfb366fd23e42ba4cf74a018da775",
+      "issued_at": 6335946,
+      "expires_at": 6336945,
+      "revoked": false
+    },
+    "authorized_before": true,
+    "authorized_after_disable": false
+  },
+  "passport": "9fdf3a9aba6da94489edb54dcefa2469556dd24940c7dae20732ca28e23b8f08",
+  "certificate": "f7e22556196eed1e1afb94c7070e2a9b5f47c02bd67cddb22051c712d8e7d9c6"
+}

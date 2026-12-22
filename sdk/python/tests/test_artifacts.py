@@ -67,4 +67,22 @@ class Tests(unittest.TestCase):
             result=inspect_public_proof(p,c["relation"])
             self.assertEqual(result["publicInputs"][3],f'{evaluation[c["metric"]]:064x}')
 
+    def test_shared_negative_mutations_of_genuine_bls_vector(self):
+        import copy
+        mutations = json.loads((ROOT / "circuits/fixtures/public-artifact-rejections.json").read_text())
+        original = json.loads((ROOT / "tools/verify/fixtures/bls-atlas16/vector.json").read_text())
+        for c in mutations:
+            with self.subTest(case=c["name"]):
+                p = copy.deepcopy(original)
+                parent = p
+                for key in c["path"][:-1]:
+                    parent = parent[key]
+                key = c["path"][-1]
+                if c.get("remove"):
+                    del parent[key]
+                else:
+                    parent[key] = c["value"]
+                with self.assertRaises(ValueError):
+                    inspect_public_proof(p, "atlas16-bls12-381-threshold-v1")
+
 if __name__=="__main__": unittest.main()

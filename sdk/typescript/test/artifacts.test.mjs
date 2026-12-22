@@ -43,3 +43,15 @@ test("genuine BLS Testnet vector", () => {
   assert.equal(result.scope,"encoding_only");
   assert.equal(result.publicInputs[3],h(12));
 });
+
+test("shared negative mutations of genuine public BLS vector", () => {
+  const mutations = JSON.parse(readFileSync(new URL("../../../circuits/fixtures/public-artifact-rejections.json", import.meta.url)));
+  const original = JSON.parse(readFileSync(new URL("../../../tools/verify/fixtures/bls-atlas16/vector.json", import.meta.url)));
+  for (const c of mutations) {
+    const p = structuredClone(original);
+    const parent = c.path.slice(0, -1).reduce((v, key) => v[key], p);
+    const key = c.path.at(-1);
+    if (c.remove) delete parent[key]; else parent[key] = c.value;
+    assert.throws(() => inspectPublicProof(p, "atlas16-bls12-381-threshold-v1"), undefined, c.name);
+  }
+});

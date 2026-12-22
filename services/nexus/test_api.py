@@ -285,6 +285,8 @@ class NexusTest(unittest.TestCase):
     def test_logout_all_revokes_only_current_account(self):
         key, other_key = self.keys(), self.keys()
         first, second, other = self.login(key), self.login(key), self.login(other_key)
+        pending_browser, pending = self.challenge(key)
+        unrelated_browser, unrelated = self.challenge(other_key)
         path = "/v1/session/logout-all"
         self.assertEqual(self.request("POST", path, cookie=first[0])[0], 403)
         self.assertEqual(self.request("POST", path, cookie=first[0], csrf=first[1],
@@ -301,6 +303,12 @@ class NexusTest(unittest.TestCase):
             self.assertEqual(db.execute("SELECT action FROM audit_events ORDER BY id DESC LIMIT 1").fetchone()[0],
                              "session.revoked_all")
         self.assertEqual(self.request("POST", path, cookie=second[0], csrf=second[1])[0], 401)
+        self.assertIn("Max-Age=0", self.cookie_header(headers, "__Host-nexus-challenge"))
+        self.assertEqual(self.request("POST", "/v1/auth/exchange", cookie=pending_browser,
+                                      body=self.signed(key, pending))[0], 401)
+        self.assertEqual(self.request("POST", "/v1/auth/exchange", cookie=unrelated_browser,
+                                      body=self.signed(other_key, unrelated))[0], 200)
+        self.login(key)  # A newly issued challenge remains usable.
 
         status, spec, _ = self.request("GET", "/v1/openapi.json")
         self.assertEqual(status, 200)

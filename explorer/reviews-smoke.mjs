@@ -60,6 +60,12 @@ try {
   assert.equal(await page.locator("#events li").count(), 1);
   await search(app, action);
   await page.getByText(/^Linked application acceptance/).waitFor();
+  await page.press("#inference", "Enter");
+  await page.getByText(/^Historical inference/).waitFor();
+  await page.reload();
+  await page.getByText(/^Historical inference/).waitFor();
+  assert.equal(await page.locator("#events li").count(), 2);
+  await page.getByText("Horizon consumed", {exact:true}).waitFor();
   await page.press("#sample", "Enter");
   await page.getByText(/^Historical delegation/).waitFor();
   await page.press("#events li:first-child summary", "Enter");

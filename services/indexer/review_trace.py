@@ -34,11 +34,18 @@ def trace(config, query, *, network, contract, key=None, tx_hash=None):
         result = []
         for row in page["events"]:
             event = row["event"]
-            if event.get("inSuccessfulContractCall") is not True:
-                issues.add("Unconfirmed event success")
+            if event.get("inSuccessfulContractCall") is False:
+                issues.add("Failed event excluded")
                 continue
+            # Protocol 30 RPC captures can omit the success flag. Preserve
+            # discovery without silently promoting history to acceptance.
+            confirmed = event.get("inSuccessfulContractCall") is True
+            if not confirmed:
+                issues.add("RPC omitted call success. Check the transaction result separately")
             item = {k: row[k] for k in ("contract", "profile", "kind", "key", "id",
                                          "ledger", "tx_hash", "subject")}
+            if not confirmed:
+                item["call_status"] = "unconfirmed"
             if row["kind"] in EVENT_FIELDS:
                 try:
                     item["fields"] = event_fields(row["kind"], event.get("value"))

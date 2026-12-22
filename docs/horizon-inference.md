@@ -6,8 +6,8 @@
 committed model and input, under an externally constructed request. It uses
 BLS12-381 Groth16 with its own development setup. It provides no evidence of
 benchmark quality, subject consent, execution time, live agent identity or
-ongoing deployment. An experimental local Soroban receipt contract is described
-below; no signed Testnet inference transaction or security review is implied.
+ongoing deployment. The experimental Soroban receipt contract has a [signed Testnet exercise](horizon-testnet.md)
+and a [TypeScript client and CLI](horizon-sdk.md). Independent security review remains open.
 
 ## Experimental Soroban receipt architecture
 

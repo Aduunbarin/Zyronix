@@ -10,20 +10,20 @@ Historical receipts do not establish current live authorization.
 | Core V2 / Atlas16 | Yes | Recorded | Recorded | Python supplied-key verifier | Historical receipt | None | None |
 | Core V2 challenges | Yes | Recorded | Recorded | Python supplied-key verifier | Historical receipt | None | None |
 | [Studio issuance](../passport-handoff.md) | Testnet single-key roles | Signed SDK responses, simulated RPC and browser review | Not applicable | Extension consent pending | None | None |
-| [Review trace](../review-history.md) | Read-only timeline | Signed capture and synthetic joins | Not applicable | No proof verification | Historical delegation only | None | None |
+| [Review trace](../review-history.md) | Read-only timeline | Signed capture and synthetic joins | Not applicable | No proof verification | Separate historical delegation and inference | None | None |
 | Passport V1 | Yes | Recorded | Recorded | Upstream certificate proofs only | Five-account historical receipt; three issuance authorizers | None | None |
 | Review delegation V1 | Yes | Recorded | Recorded; 21,048 bytes on Testnet | Three Atlas16 proofs | [Signed lifecycle](../deployments/delegation-testnet.json) | None | None |
-| Passport/delegation archival recovery | Inventory/planning and local snapshot drill | Snapshot replay preserves consumed/revoked denials | No release restore transaction | Not applicable | Pending | None | None |
+| Passport/delegation archival recovery | [Operational recovery](../archival-recovery.md) | 16 records, 5 denials, active control | Signed restore on isolated protocol 30 | Not applicable | Local only | None | None |
 | Veil16 metrics | Research implementation | Recorded | No admitted certification | Python supplied-key verifier | None | None | None |
 | Browser reference proving | Yes | Tracked browser regressions | Browser WASM | Reference proof verifier | Historical certification | None | None |
 | ML-DSA-65 provenance | Isolated research | Recorded | Not applicable | Same-provider signatures only | Not applicable | None | None |
-| [Horizon SDK](../horizon-sdk.md) | Pinned Testnet client | 59 TypeScript tests overall | Native vectors | Both decisions checked in Python | See signed exercise | None | None |
+| [Horizon SDK](../horizon-sdk.md) | Pinned Testnet client | CLI and cross-language fixtures | Native vectors | Both decisions checked in Python | See signed exercise | None | None |
 | [Atomic review](../verified-review.md) | Separate consumer | Native proof and rollback | 21,887 bytes, composite host test | Upstream proofs | No signed composite transaction | None | None |
-| Horizon2 inference | Experimental off-chain and separate Soroban receipt ABI | Genuine request-bound proof, replay/expiry/disable tests | Dedicated 28,506-byte WASM, local host simulation | Same proof accepted by Python supplied-key verifier | None | None | None |
-| Nexus authentication / tenancy | Local API and Agent Studio | 13 real HTTP/migration tests; recorded browser flow | Not applicable | Ed25519 message signatures | Not applicable | None | None |
+| Horizon2 inference | Experimental off-chain and separate Soroban receipt ABI | Genuine request-bound proof, replay/expiry/disable tests | Dedicated 28,506-byte WASM, local host simulation | Python verified eight supplied-key proofs | [11 confirmed transactions](../horizon-testnet.md) | None | None |
+| Nexus authentication / tenancy | Local API and Agent Studio | 14 real HTTP/migration tests; recorded browser flow | Not applicable | Ed25519 message signatures | Not applicable | None | None |
 | Python delegation | Yes | 33 SDK tests total | Cross-language existing fixture | Upstream certificate proofs only | None for delegation | None | None |
 | Delegation event discovery | Single-contract SQLite profile and read-only API | 57 indexer tests; eight-event live backfill | Not applicable | Not applicable | Indexes historical signed Testnet events | None | None |
-| Multi-contract event discovery | Isolated database coordinator and read-only unified events/status API | 71 indexer tests, including restart and partial failure | Not applicable | Not applicable | No new live ingestion | None | None |
+| Multi-contract event discovery | Isolated database coordinator and read-only unified events/status API | 75 indexer tests, including restart and partial failure | Not applicable | Not applicable | Eight Horizon events | None | None |
 | Passport Studio | Pinned inspection, issuance handoff and revocation review | Role signatures and synthetic browser regression | Browser bundle built | No new proof verification | No new wallet extension signature | None | None |
 
 An earlier verified upstream checkpoint was

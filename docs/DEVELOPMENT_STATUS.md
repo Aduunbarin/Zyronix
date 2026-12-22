@@ -1,5 +1,14 @@
 # Development status — December 22, 2026
 
+## December 22 — Testnet and recovery evidence
+
+The [signed Horizon run](horizon-testnet.md) confirmed eleven transactions,
+including consumption and profile disablement. Eight rejected simulations
+left state unchanged. The [operational archival drill](archival-recovery.md)
+restored sixteen persistent entries on a separate local validator. The
+[CLI](horizon-sdk.md#command-line) now prepares requests and unsigned writes.
+The public timeline has independent delegation and inference examples.
+
 The [Horizon client](horizon-sdk.md) and [verified review consumer](verified-review.md)
 passed the local proof and rollback checks. Run [the signed exercise](horizon-testnet.md)
 only on Testnet with fresh disposable identities. The existing signed delegation

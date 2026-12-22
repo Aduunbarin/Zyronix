@@ -28,7 +28,7 @@ function card(row) {
   const info = node("dl", "", "metadata");
   details.append(node("summary", "Identifiers and transaction"), info);
   const values = { Contract: row.contract, Reference: row.key, Transaction: row.tx_hash,
-    Event: row.id, Subject: row.subject, ...row.fields };
+    Event: row.id, Subject: row.subject, "Call status": row.call_status, ...row.fields };
   for (const [name, value] of Object.entries(values)) {
     if (value == null) continue;
     const group = document.createElement("div");
@@ -82,7 +82,8 @@ async function search(example = false) {
   const params = new URLSearchParams({ network, contract, [kind]: ref });
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const response = await fetch(example ? "./review-example.json" : "/v1/trace?" + params,
+    const capture = example === "inference" ? "./inference-example.json" : "./review-example.json";
+    const response = await fetch(example ? capture : "/v1/trace?" + params,
       { signal: controller.signal, credentials: "omit", redirect: "error" });
     if (response.status === 400) throw new RangeError();
     if (!response.ok) throw new Error();
@@ -97,8 +98,9 @@ async function search(example = false) {
       byId("kind").value = "key";
       byId("ref").value = result.key;
     }
-    history.replaceState(null, "", example ? "?example=signed" : "?" + params);
-    byId("status").textContent = example ? "Historical delegation · No application execution"
+    history.replaceState(null, "", example ? "?example=" + example : "?" + params);
+    byId("status").textContent = example === "inference" ? "Historical inference · No application execution"
+      : example ? "Historical delegation · No application execution"
       : report.application_action ? "Linked application acceptance · Indexed history"
       : report.issues.length ? "Incomplete evidence · Execution unconfirmed" : "Indexed history only";
     byId("issues").replaceChildren(...report.issues.map(issue => node("li", issue)));
@@ -130,7 +132,8 @@ form.onsubmit = event => {
 };
 filter.onchange = () => render(true);
 byId("more").onclick = () => render(false);
-byId("sample").onclick = () => search(true);
+byId("sample").onclick = () => search("signed");
+byId("inference").onclick = () => search("inference");
 byId("share").onclick = () => copy(location.href);
 byId("export").onclick = () => {
   const link = document.createElement("a");
@@ -151,4 +154,4 @@ if (params.has("contract")) {
     reset();
     byId("status").textContent = "Invalid Testnet link. Check the public reference.";
   }
-} else search(true);
+} else search(params.get("example") === "inference" ? "inference" : "signed");

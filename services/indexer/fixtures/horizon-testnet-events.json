@@ -1,0 +1,108 @@
+{
+  "source": "Stellar Testnet RPC getEvents",
+  "contract": "CCUKFGFJG374X2RNWGZE5ARDHUME5JXLUUXIDFGLP7DBPM3P2CGMKOHD",
+  "events": [
+    {
+      "id": "0027412018881593344-0000000000",
+      "type": "contract",
+      "contractId": "CCUKFGFJG374X2RNWGZE5ARDHUME5JXLUUXIDFGLP7DBPM3P2CGMKOHD",
+      "topic": [
+        "AAAADwAAABBob3Jpem9uX2FkbWl0dGVk",
+        "AAAADQAAACArKMsakf3dp3B7sUvEOQfPxwVY/WjP02aql4y52jU/9Q=="
+      ],
+      "value": "AAAAEQAAAAEAAAAA",
+      "ledger": 6382358,
+      "txHash": "de1f1892059cf5e899b089dd295b59f33b4427236f7115c7f34fc9d11701eafb"
+    },
+    {
+      "id": "0027412031766413312-0000000000",
+      "type": "contract",
+      "contractId": "CCUKFGFJG374X2RNWGZE5ARDHUME5JXLUUXIDFGLP7DBPM3P2CGMKOHD",
+      "topic": [
+        "AAAADwAAABBob3Jpem9uX3JlY29yZGVk",
+        "AAAADQAAACBU6V3yuT0k9NH1pYR/I3OF/LnSkVsAOI91ObwY3sGKLA==",
+        "AAAAEgAAAAAAAAAAxQYOFnsv9ogeYtIdLUe6ycLKrBTJ+R0TqkFjllu5gyA="
+      ],
+      "value": "AAAAEQAAAAEAAAACAAAADwAAAAZvdXRwdXQAAAAAAAMAAAABAAAADwAAAAdwcm9maWxlAAAAAA0AAAAgKyjLGpH93adwe7FLxDkHz8cFWP1oz9NmqpeMudo1P/U=",
+      "ledger": 6382361,
+      "txHash": "ac1601ea4985e0660874fff2c727c476a7d39e5a6dea96961ca9566d26e41139"
+    },
+    {
+      "id": "0027412040356417536-0000000000",
+      "type": "contract",
+      "contractId": "CCUKFGFJG374X2RNWGZE5ARDHUME5JXLUUXIDFGLP7DBPM3P2CGMKOHD",
+      "topic": [
+        "AAAADwAAABBob3Jpem9uX2NvbnN1bWVk",
+        "AAAADQAAACBU6V3yuT0k9NH1pYR/I3OF/LnSkVsAOI91ObwY3sGKLA=="
+      ],
+      "value": "AAAAEQAAAAEAAAAA",
+      "ledger": 6382363,
+      "txHash": "febdd751f42e03ec40ec54e083b1877d46da3106a94d4f19dd6332afe4ea6ab7"
+    },
+    {
+      "id": "0027412053241303040-0000000000",
+      "type": "contract",
+      "contractId": "CCUKFGFJG374X2RNWGZE5ARDHUME5JXLUUXIDFGLP7DBPM3P2CGMKOHD",
+      "topic": [
+        "AAAADwAAABBob3Jpem9uX3JlY29yZGVk",
+        "AAAADQAAACA7cnLAwJbCzB4b07WpRyTWWIU2ag/cuypnvo8ImHYD/w==",
+        "AAAAEgAAAAAAAAAAxQYOFnsv9ogeYtIdLUe6ycLKrBTJ+R0TqkFjllu5gyA="
+      ],
+      "value": "AAAAEQAAAAEAAAACAAAADwAAAAZvdXRwdXQAAAAAAAMAAAABAAAADwAAAAdwcm9maWxlAAAAAA0AAAAgKyjLGpH93adwe7FLxDkHz8cFWP1oz9NmqpeMudo1P/U=",
+      "ledger": 6382366,
+      "txHash": "38d0f28ea57c9cad2410246cc5cac1f8ac6360edc1657f334a55cb87744ed8f4"
+    },
+    {
+      "id": "0027412066126245888-0000000000",
+      "type": "contract",
+      "contractId": "CCUKFGFJG374X2RNWGZE5ARDHUME5JXLUUXIDFGLP7DBPM3P2CGMKOHD",
+      "topic": [
+        "AAAADwAAABBob3Jpem9uX3JlY29yZGVk",
+        "AAAADQAAACDic5enhdfD1cYmT8uVDxqLAsFHW4sdA9E/88IhapZKzg==",
+        "AAAAEgAAAAAAAAAAxQYOFnsv9ogeYtIdLUe6ycLKrBTJ+R0TqkFjllu5gyA="
+      ],
+      "value": "AAAAEQAAAAEAAAACAAAADwAAAAZvdXRwdXQAAAAAAAMAAAABAAAADwAAAAdwcm9maWxlAAAAAA0AAAAgKyjLGpH93adwe7FLxDkHz8cFWP1oz9NmqpeMudo1P/U=",
+      "ledger": 6382369,
+      "txHash": "d4815dc34bdbfd40ee092ca41379b7cb6e9458e0bf99a31ba19e03915443636d"
+    },
+    {
+      "id": "0027412079011033088-0000000000",
+      "type": "contract",
+      "contractId": "CCUKFGFJG374X2RNWGZE5ARDHUME5JXLUUXIDFGLP7DBPM3P2CGMKOHD",
+      "topic": [
+        "AAAADwAAABBob3Jpem9uX3JlY29yZGVk",
+        "AAAADQAAACC+eYPCKY+lOZkX5kbiklHAqfa5tO+WiRS4FO5Xo+pPVQ==",
+        "AAAAEgAAAAAAAAAAxQYOFnsv9ogeYtIdLUe6ycLKrBTJ+R0TqkFjllu5gyA="
+      ],
+      "value": "AAAAEQAAAAEAAAACAAAADwAAAAZvdXRwdXQAAAAAAAMAAAABAAAADwAAAAdwcm9maWxlAAAAAA0AAAAgKyjLGpH93adwe7FLxDkHz8cFWP1oz9NmqpeMudo1P/U=",
+      "ledger": 6382372,
+      "txHash": "ef9932a600afa32c381ae5836693ee95066942ba2e48ab27f86d840f37ad1e52"
+    },
+    {
+      "id": "0027412096190922752-0000000000",
+      "type": "contract",
+      "contractId": "CCUKFGFJG374X2RNWGZE5ARDHUME5JXLUUXIDFGLP7DBPM3P2CGMKOHD",
+      "topic": [
+        "AAAADwAAABBob3Jpem9uX3JlY29yZGVk",
+        "AAAADQAAACBVFeC5P0cDFnCk+vyRUU07oAfq9B4r7zP/5fbupbGasw==",
+        "AAAAEgAAAAAAAAAAxQYOFnsv9ogeYtIdLUe6ycLKrBTJ+R0TqkFjllu5gyA="
+      ],
+      "value": "AAAAEQAAAAEAAAACAAAADwAAAAZvdXRwdXQAAAAAAAMAAAAAAAAADwAAAAdwcm9maWxlAAAAAA0AAAAgKyjLGpH93adwe7FLxDkHz8cFWP1oz9NmqpeMudo1P/U=",
+      "ledger": 6382376,
+      "txHash": "c3ee9308d71073b087b9ebf159541bccd5b1cd14cefabd191ea8517c32a23dde"
+    },
+    {
+      "id": "0027412126255726592-0000000000",
+      "type": "contract",
+      "contractId": "CCUKFGFJG374X2RNWGZE5ARDHUME5JXLUUXIDFGLP7DBPM3P2CGMKOHD",
+      "topic": [
+        "AAAADwAAABBob3Jpem9uX3JlY29yZGVk",
+        "AAAADQAAACCmi7V3s9uh8nTERrUArZHg6ZlXHfhC3dpZuHwbHOA01g==",
+        "AAAAEgAAAAAAAAAAxQYOFnsv9ogeYtIdLUe6ycLKrBTJ+R0TqkFjllu5gyA="
+      ],
+      "value": "AAAAEQAAAAEAAAACAAAADwAAAAZvdXRwdXQAAAAAAAMAAAABAAAADwAAAAdwcm9maWxlAAAAAA0AAAAgKyjLGpH93adwe7FLxDkHz8cFWP1oz9NmqpeMudo1P/U=",
+      "ledger": 6382383,
+      "txHash": "f4c6268c5bb436a0d550bccc86f781242758594c194831d85bcfa91c7003decb"
+    }
+  ]
+}

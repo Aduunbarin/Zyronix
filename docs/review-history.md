@@ -1,7 +1,7 @@
 # Trace a review on Stellar Testnet
 
 Open **Trace a review across contracts** in the verification explorer.
-**Signed example** replays the public grant and review from the
+**Signed delegation** replays the public grant and review from the
 [delegation capture](../services/indexer/fixtures/delegation-testnet-events.json).
 It predates the application consumer. The result must say **Historical
 delegation · No application execution**. The stored example can be rebuilt
@@ -56,3 +56,42 @@ loopback coordinator with synthetic linked events and an unrelated receipt
 for the same subject. It tests keyboard interaction, filters, deep links,
 download, missing evidence, an unavailable endpoint and six viewport sizes.
 It writes screenshots under `dist/browser-review/`.
+
+## Synthetic multi-contract benchmark
+
+Run `python3 services/indexer/benchmark_multi.py --contracts 4 --rows 10000`
+on Linux. Each database indexes a separate synthetic Core V2 contract.
+Identical cursors exercise tie breaking. The test reopens the databases,
+resumes from the checkpoint and verifies exact counts. It checks ordering
+and uniqueness across two pages of 101 events and one transaction hash
+lookup per sample. Latencies include opening read-only databases and
+decoding the returned events.
+
+One December 22 run used Linux, an Intel i5-8365U with 14 GiB available
+physical memory, Python 3.14.8 and SQLite 3.51.2 during other development.
+The 40,000-event backfill took 4.4268 seconds. Restart took 12.51 ms.
+Each index ended at the synthetic tip. The four databases used 46,120,960
+bytes and process peak RSS was 35,248 KiB.
+
+| Median latency, 15 samples per mode | Serial | Four workers |
+| --- | ---: | ---: |
+| Two merged pages | 25.641 ms | 111.903 ms |
+| Transaction hash filter | 4.171 ms | 9.283 ms |
+
+These figures exclude network I/O and live chain lag. Each mode uses
+one process. Four readers increase contention on this workload.
+
+## Signed inference history
+
+**Signed inference** loads a separate Testnet capture from the
+[Horizon exercise](horizon-testnet.md). Its successful recording and
+consumption are independent of the historical delegation. Neither example
+establishes a combined application execution.
+
+The RPC capture omits the call success flag. The timeline shows these
+events as unconfirmed and keeps the transaction links available. The
+offline test compares public IDs, profile, decisions, hashes and ledgers
+against the signed runner's saved results. Rebuild this timeline with
+`python3 services/indexer/test_horizon_events.py > explorer/inference-example.json`.
+The contract does not emit a disablement event. See the separate disable
+transaction in the exercise receipt.

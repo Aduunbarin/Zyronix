@@ -24,7 +24,10 @@
     <div class="layout">
       <section aria-labelledby="lookup" class="panel">
         <div class="panel-heading"><h2 id="lookup">Find evidence</h2>
-          <button class="text-button" id="sample">Signed example</button>
+        </div>
+        <div class="tools">
+          <button class="text-button" id="sample">Signed delegation</button>
+          <button class="text-button" id="inference">Signed inference</button>
         </div>
         <form id="search">
           <label for="contract">Pinned contract</label>
@@ -38,7 +41,7 @@
           <input id="ref" required pattern="[0-9a-fA-F]{64}" maxlength="64" placeholder="64 hexadecimal characters" spellcheck="false" autocomplete="off">
           <button class="primary">Trace history</button>
         </form>
-        <p class="help">Searches use the same-site index. The signed example uses a saved Testnet capture.</p>
+        <p class="help">Searches use the same-site index. Both examples use saved Testnet events. They are separate transactions.</p>
         <div class="tools"><button id="share" class="text-button" disabled>Copy link</button>
           <button id="export" class="text-button" disabled>Export JSON</button></div>
         <div id="notice" role="status"></div>

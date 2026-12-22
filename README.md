@@ -13,11 +13,19 @@
 
 ## What is Zyronix?
 
-Zyronix enables a developer to prove a precisely defined machine-learning evaluation without publicly revealing the model parameters or benchmark rows. Native Soroban verifiers check Groth16 proofs and issue address-bound certificates. The original BN254 reference is restricted to demonstrations; the isolated Core V2 BLS12-381 implementation has completed a real synthetic Testnet certification and downstream policy exercise. Other Stellar smart contracts can enforce a policy against that certificate at the point of authorization. Experimental Agent Capability Passport V1 contracts, TypeScript/Python SDKs, an unsigned CLI, event discovery and storage maintenance are implemented and locally tested. The distinct-role signed Testnet lifecycle is recorded in the [passport receipt](docs/deployments/agent-passport-testnet.json); archival recovery remains outstanding. A [single-use review delegation consumer](docs/delegation-v1.md) now passes local native and release-WASM tests with a TypeScript SDK; [signed Testnet delegation](docs/deployments/delegation-testnet.json) and [Studio controls](apps/website/README.md) are available. The separate [Horizon2 inference](docs/horizon-inference.md) relation now has genuine local proofs and independent mathematical verification.
+Zyronix enables a developer to prove a precisely defined machine-learning evaluation without publicly revealing the model parameters or benchmark rows. Native Soroban verifiers check Groth16 proofs and issue address-bound certificates. The original BN254 reference is restricted to demonstrations; the isolated Core V2 BLS12-381 implementation has completed a real synthetic Testnet certification and downstream policy exercise. Other Stellar smart contracts can enforce a policy against that certificate at the point of authorization. Experimental Agent Capability Passport V1 contracts, TypeScript/Python SDKs, an unsigned CLI, event discovery and storage maintenance are implemented and locally tested. The distinct-role signed Testnet lifecycle is recorded in the [passport receipt](docs/deployments/agent-passport-testnet.json). [Local network recovery](docs/archival-recovery.md) restored sixteen records. A [single-use review delegation consumer](docs/delegation-v1.md) now passes local native and release-WASM tests with a TypeScript SDK; [signed Testnet delegation](docs/deployments/delegation-testnet.json) and [Studio controls](apps/website/README.md) are available. The separate [Horizon2 inference](docs/horizon-inference.md) relation now has genuine local proofs and independent mathematical verification.
 
 This is infrastructure, not a token, wallet, payment application, AI chatbot, or general-purpose model host. The software includes a local ML toolkit, an actual proving engine, an independently implemented verifier, on-chain registries and certification, cross-contract policy interfaces, developer SDKs, operational tooling, a history API and a browser verification workspace.
 
 **Maturity:** experimental reference implementation, tested locally and demonstrated on Stellar Testnet. No independent audit or production readiness claim. The reference circuit evaluates four rows of a two-feature unsigned integer binary classifier. Broader AI workloads require additional circuits and reviewed profiles.
+
+## Reproduce a verified review
+
+1. Use the [Horizon SDK and CLI](docs/horizon-sdk.md) to check request bytes and proof vectors.
+2. Run the [five-contract review](docs/verified-review.md) to verify atomic consumption, rollback and replay denial using genuine synthetic proofs.
+3. Inspect the [signed inference exercise](docs/horizon-testnet.md), [passport signing handoff](docs/passport-handoff.md) and [review history](docs/review-history.md).
+
+The atomic application runs in a local Soroban host. The two historical Testnet examples establish separate actions. A signed composite deployment is still open.
 
 ## Why this problem matters
 
@@ -51,16 +59,16 @@ The model and benchmark owners register salted commitments. The administrator an
 | Verifier and registries | Soroban | Native verification, model/benchmark/profile registration |
 | Certification and policies | Soroban | Subject-bound certificate, revocation, versioned rules and administrator rotation |
 | Developer SDKs | Rust, TypeScript, Python | Typed contract interfaces, reads and unsigned writes |
-| CLI | TypeScript | Deploy, certify, manage registries and policies, inspect passports, construct unsigned passport transactions, and simulate storage maintenance |
+| CLI | TypeScript | Deploy, certify, manage registries and policies, inspect passports, construct unsigned passport and inference transactions, and simulate storage maintenance |
 | History indexer/API | Python + SQLite | Versioned certificate/challenge/passport event discovery, checkpointed ingestion and indexed read-only history |
 | Storage maintenance | Python and TypeScript | TTL inspection, unsigned planning and fee-capped renewal/restore |
 | Website and explorer | HTML/CSS/TypeScript | Three public pages, developer workspace, local WASM proof generation and reference Testnet inspection |
 | Atlas16 threshold circuit | Rust / Python / Soroban | BLS12-381 threshold proof and admitted-key certification demonstrated on Testnet; sealed challenge lifecycle also demonstrated on Testnet |
 | Core V2 capability consumer | Soroban | Pinned issuer/policy, authorized state-changing action and revocation demonstrated on Testnet |
-| Agent Capability Passport V1 | Soroban / TypeScript / Python | Native and release-WASM tests, SDK/CLI, event discovery and storage planning; signed Testnet issuance and revocation; recovery pending |
+| Agent Capability Passport V1 | Soroban / TypeScript / Python | Native and release-WASM tests, SDK/CLI, event discovery and storage planning; signed Testnet issuance and revocation; local restoration demonstrated |
 | Post-quantum provenance | Node/OpenSSL ML-DSA-65 | Isolated research experiment; not a protocol trust path |
-| Scoped review delegation V1 | Soroban / TypeScript | Local genuine-proof integration and release-WASM resource tests; signed Testnet demonstrated, recovery pending |
-| Horizon2 bounded inference | Rust / Python / experimental Soroban | Separate two-feature unsigned inference, genuine proofs, local replay-protected decisions and a locally tested request-bound receipt contract; no signed Testnet inference receipt |
+| Scoped review delegation V1 | Soroban / TypeScript | Local genuine-proof integration and release-WASM resource tests; signed Testnet demonstrated, local restoration demonstrated |
+| Horizon2 bounded inference | Rust / Python / experimental Soroban | Separate two-feature unsigned inference, genuine proofs, local replay-protected decisions and a locally tested request-bound receipt contract; [signed Testnet lifecycle](docs/horizon-testnet.md) |
 | Nexus application backend | Python / SQLite | Signed key-possession sessions, organizations/projects and versioned agent metadata; local deployment only |
 | Larger neural models | Planned | Require new reviewed relations and integration evidence |
 

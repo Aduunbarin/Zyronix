@@ -1,5 +1,29 @@
 # Engineering checkpoint — December 22, 2026
 
+## December 22 — Signed inference, recovery and event replay
+
+The [second upstream build](https://github.com/Zyronix-protocol/Zyronix/actions/runs/51032552408)
+passed all four jobs at `b398439`. RPC visibility lag, a high upload fee,
+nested constructor consent and a saturated preflight queue required runner
+changes. See [earlier attempts](../horizon-testnet.md#earlier-attempts-on-december-22).
+The successful run used `371acbc`, signed 11 transactions, disabled the
+profile and recorded eight simulations separately. The [Testnet report](../horizon-testnet.md)
+includes hashes, resource budgets, charges and executable provenance.
+
+The [recovery runner](../archival-recovery.md) exercised a separate local
+ledger. All 16 entries retained their value hashes. The restore cost 62,696
+local stroops. Five denial cases persisted and the active control worked once.
+The [multi-index benchmark](../review-history.md#synthetic-multi-contract-benchmark)
+backfilled 40,000 synthetic events in 4.4268 seconds across four databases.
+
+Run `npm test`, `npm run explorer:build && node explorer/reviews-smoke.mjs`,
+`python3 -m unittest discover -s services/indexer` and
+`node scripts/check-delegation-archival.mjs`. The 75 indexer tests now replay
+eight Testnet Horizon events by contract, hash and ledger. RPC omitted
+the success flag so traces retain those observations as unconfirmed.
+Next, exercise a signed combined application, actual wallet extension
+consent and independent review before any production use.
+
 ## December 22 — Horizon and verified review
 
 Starting from [08a7f6a](https://github.com/Zyronix-protocol/Zyronix/commit/08a7f6a0a3503da4da41f2e76f301c32caca992d)

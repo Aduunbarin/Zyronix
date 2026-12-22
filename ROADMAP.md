@@ -1,5 +1,11 @@
 # Zyronix roadmap
 
+December 22 — [Signed inference](docs/horizon-testnet.md) and the
+[isolated archival drill](docs/archival-recovery.md) now have recorded
+evidence. The next application exercise should combine fresh credentials,
+a signed atomic review and its indexed execution event. Browser extension
+consent and independent security review remain open.
+
 [Atomic reviews](docs/verified-review.md) now pass native and release-WASM
 host checks. The [Horizon SDK](docs/horizon-sdk.md) builds unsigned transactions.
 The next live integration gate is a signed composite review with independently

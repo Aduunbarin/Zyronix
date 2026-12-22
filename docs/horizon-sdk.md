@@ -79,3 +79,29 @@ A missing receipt may reflect archival. Simulation is a point-in-time check.
 A profile can be disabled or a receipt consumed before submission. Rely on a
 trusted RPC and confirmed ledger results, and independently review executable
 upgrade controls. This client supplies no Mainnet support or audited setup.
+
+## Command line
+
+Run `npm run build` and `node dist/cli/main.js inference --help`.
+Save exactly the six trust properties shown above as JSON. Choose an
+exclusive ledger deadline within the admitted interval. Keep the application
+action and input commitment independent of the proof. From the repository
+root, with public shell variables populated, run
+
+```sh
+node dist/cli/main.js inference request trust.json "$SUBJECT" "$ACTION" "$INPUT" "$DEADLINE" > request.json
+node dist/cli/main.js inference context trust.json request.json
+node dist/cli/main.js inference inspect trust.json request.json vector.json
+node dist/cli/main.js inference record trust.json request.json vector.json "$CAP"
+node dist/cli/main.js inference receipt trust.json request.json
+node dist/cli/main.js inference consume trust.json request.json "$CAP"
+```
+
+Use the returned context with the private prover to create the public
+vector before inspection. The first three commands run offline. The other
+three use the default Testnet RPC. Only public files up to 64 KiB are
+accepted. Record and consume return unsigned XDR with a total fee bid
+bounded in stroops. Review, sign and submit externally and confirm recording
+before reading a receipt or preparing consumption. For a composite review
+leave the positive receipt unspent for the application. Exit 0 means the
+selected step completed. Invalid input or simulation failure exits 1.

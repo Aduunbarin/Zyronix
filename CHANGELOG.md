@@ -1,5 +1,15 @@
 # Changelog
 
+## Signed Horizon lifecycle and operational storage recovery
+
+- Published the [Testnet inference receipt](docs/horizon-testnet.md), CLI,
+  offline verification and indexed event replay. Bounded retry handling
+  covers temporary read failures and preflight congestion.
+- Added a [local network archival drill](docs/archival-recovery.md), signed
+  restoration evidence, state continuity checks and a post-restore control.
+- Added independent historical inference and delegation examples, plus a
+  reproducible [multi-contract index benchmark](docs/review-history.md).
+
 ## Atomic review and Horizon developer tools
 
 - Added a separate Testnet consumer that spends a positive Horizon receipt

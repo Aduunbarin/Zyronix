@@ -7,7 +7,7 @@ await mkdir(target, { recursive: true });
 await Promise.all([
   cp("explorer/index.html", resolve(target, "index.html")),
   cp("explorer/style.css", resolve(target, "style.css")),
-  ...["reviews.html", "reviews.css", "reviews.js", "review-example.json"].map(file => cp("explorer/" + file, resolve(target, file))),
+  ...["reviews.html", "reviews.css", "reviews.js", "review-example.json", "inference-example.json"].map(file => cp("explorer/" + file, resolve(target, file))),
   cp("assets/brand/zyronix.webp", resolve(target, "zyronix.webp")),
   cp("docs/deployments/testnet.json", resolve(target, "testnet.json")),
   build({

@@ -1,5 +1,7 @@
 # Architecture
 
+The diagram and original contract description below concern the BN254 reference. [Core V2](core-v2-integration.md) uses the distinct experimental BLS12-381 relation and ABI; distinguish local verification, historical Testnet evidence, and live pinned authorization.
+
 For the separate experimental runtime-inference relation and local decision
 consumer, see [Horizon2](horizon-inference.md). [Nexus](nexus.md) is the local
 application authentication/tenant layer, with its own SQLite database. Its

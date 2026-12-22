@@ -33,6 +33,8 @@ A model provider can claim 99% accuracy, but a consumer may have no access to th
 
 ## System at a glance
 
+The diagram below describes the original BN254 reference, not the separate BLS ABI. For current experimental BLS integration, evidence levels, CLI and consumer examples, see the [Core V2 guide](docs/core-v2-integration.md).
+
 ```mermaid
 flowchart LR
   A[Private ML artifacts] --> B[ML preparation]

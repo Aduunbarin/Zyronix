@@ -49,6 +49,21 @@ Derived identifiers (SHA-256 over XDR):
 
 `certify(profile, subject, metric, evidence, nonce, proof)` requires the subject's authorization and exact Testnet, and refuses a repeated certificate ID.
 
+## CLI and SDK reproducibility
+
+From the repository root, inspect the same real public package using the Rust
+CLI (the expected relation is supplied independently):
+
+    cargo run --locked -p zyronix-prover -- inspect-public atlas16-bls12-381-threshold-v1 tools/verify/fixtures/bls-atlas16/vector.json
+
+The result is structural only. Compare its ordered public inputs to the
+TypeScript quickstart in the next section. The pairing check in section 1
+is separate and uses the supplied key, not trusted on-chain admission.
+
+For public SDK and CLI entry points, use [BLS SDK](bls-sdk.md) rather than
+the legacy BN254 command shapes. The independently pinned gate example in
+section 4 is the runnable contract consumer integration.
+
 ## 3. Read the historical certificate
 
 Testnet identifiers from the [receipt](deployments/bls-testnet.json):
@@ -82,7 +97,7 @@ The receipt records metric 12 and a subsequent revocation. An unavailable contra
 
 `satisfies` returns false for a revoked or wrong-subject certificate, a profile mismatch, a metric below the policy minimum, a disabled profile, a relation mismatch, or a certificate older than `max_age_ledgers`. A stored receipt is history, not a continuing grant. Users must independently authenticate the issuer WASM, network and policy; a malicious issuer can return true.
 
-Run the consumer tests (Atlas proof issuance, wrong subject, threshold, missing authorization, expiry, duplicate action, revocation, wrong network):
+From `experiments/bls12-381`, run the consumer tests (Atlas proof issuance, wrong subject, threshold, missing authorization, expiry, duplicate action, revocation, wrong network):
 
     cargo test --locked --test policy_gate
     cargo test --locked --test certification

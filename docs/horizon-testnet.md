@@ -41,6 +41,47 @@ subject accounts through Friendbot. It accepts no signing secrets, RPC
 overrides, real funds or Mainnet configuration. The exercise is synthetic
 and disables its development profile at the end.
 
+## Verify the historical proofs
+
+The [public bundle](deployments/horizon-public-proofs.json) contains the
+verification key from admission and all six proofs recovered from signed
+record calls. The two requests rejected before recording have no on-chain
+proof. There are no witnesses, proving keys or signing keys in the bundle.
+
+From the repository root, use Node 22.12 or newer and a Python environment
+with the experiment requirements installed. The first two checks after
+setup work offline.
+
+```sh
+npm ci && npm run build
+python3 -m venv /tmp/zyronix-history
+/tmp/zyronix-history/bin/python -m pip install -r experiments/bls12-381/requirements.txt
+node experiments/bls12-381/check-horizon-history.mjs
+/tmp/zyronix-history/bin/python sdk/typescript/test/check_horizon.py
+```
+
+The Node checker reconstructs six proof hashes and the contract arguments.
+Python independently derives each request context from the public Testnet
+identifiers and checks the six proof equations, including the zero output.
+It also checks the two native SDK fixtures. A valid proof of output zero
+does not authorize consumption. Review the supplied key and model pins
+independently before relying on any result.
+
+To compare against retained Testnet RPC history, run
+
+```sh
+node experiments/bls12-381/check-horizon-history.mjs --rpc
+```
+
+This read-only check matched all 11 signed transactions on December 22.
+It recomputes transaction hashes, verifies source signatures and compares
+the uploaded WASM, deployment, invocation arguments, results, ledger,
+resource budgets and fees. It uses the configured public Testnet RPC for
+ledger outcomes and does not verify consensus. Missing history, a network
+mismatch or conflicting evidence fails the command. A null transaction
+count in offline mode means no RPC check ran. Neither mode establishes
+present permission, setup integrity or a combined application acceptance.
+
 ## Reproduce
 
 Use the repository Rust toolchain, Node 22.12 or later, and Python with

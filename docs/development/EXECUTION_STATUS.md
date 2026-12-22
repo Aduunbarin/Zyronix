@@ -1,5 +1,18 @@
 # Engineering checkpoint — December 22, 2026
 
+## December 22 — Independent reconstruction from public transactions
+
+Starting from [54451f1](https://github.com/Zyronix-protocol/Zyronix/commit/54451f1b7eaada1650bd32470e15a254985b5d27)
+([CI](https://github.com/Zyronix-protocol/Zyronix/actions/runs/51035889180)),
+the [history checker](../horizon-testnet.md#verify-the-historical-proofs)
+matched 11 Testnet transaction signatures, hashes, ledger results and fees.
+Six record calls yielded the original proof hashes. The SDK Python check
+verified the reconstructed proofs and contexts independently. Only public
+proofs and the public verification key were added to the fixture. The
+Node regression covers altered calls, fees, signatures and absent history.
+No live submission is required for these checks. Next, capture a signed
+composite review with fresh credentials and separately reviewed pins.
+
 ## December 22 — Signed inference, recovery and event replay
 
 The [second upstream build](https://github.com/Zyronix-protocol/Zyronix/actions/runs/51032552408)

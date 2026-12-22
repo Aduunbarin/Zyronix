@@ -2,6 +2,9 @@
 
 ## Signed Horizon lifecycle and operational storage recovery
 
+- Added [public proof replay](docs/horizon-testnet.md#verify-the-historical-proofs)
+  for six signed records and an optional read-only RPC check for all 11
+  transactions. Python verifies the proofs independently in CI.
 - Published the [Testnet inference receipt](docs/horizon-testnet.md), CLI,
   offline verification and indexed event replay. Bounded retry handling
   covers temporary read failures and preflight congestion.

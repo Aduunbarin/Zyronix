@@ -8,6 +8,9 @@ left state unchanged. The [operational archival drill](archival-recovery.md)
 restored sixteen persistent entries on a separate local validator. The
 [CLI](horizon-sdk.md#command-line) now prepares requests and unsigned writes.
 The public timeline has independent delegation and inference examples.
+The [public proof bundle](horizon-testnet.md#verify-the-historical-proofs)
+supports offline verification of all six recorded proofs and a separate
+read-only comparison with retained Testnet transactions.
 
 The [Horizon client](horizon-sdk.md) and [verified review consumer](verified-review.md)
 passed the local proof and rollback checks. Run [the signed exercise](horizon-testnet.md)

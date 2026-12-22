@@ -36,7 +36,27 @@ for (const method of ["request_context","record","consume","receipt","admit","di
 assert(!exports.includes("certify"));
 const sha = value => createHash("sha256").update(value).digest("hex");
 const wasmHash = sha(wasm);
-const server = new rpc.Server(TESTNET_RPC);
+// Only repeat transport failures for idempotent reads and simulations.
+// Propagate contract denials and never repeat a transaction submission.
+async function readRpc(call) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call();
+    } catch (error) {
+      if (attempt >= 4 || !error.isAxiosError ||
+          (error.response && ![429, 502, 503, 504].includes(error.response.status))) throw error;
+      await delay(1000 * (2 ** attempt));
+    }
+  }
+}
+class TestnetReader extends rpc.Server {
+  getNetwork(...args) { return readRpc(() => super.getNetwork(...args)); }
+  getLatestLedger(...args) { return readRpc(() => super.getLatestLedger(...args)); }
+  getLedgerEntries(...args) { return readRpc(() => super.getLedgerEntries(...args)); }
+  getTransaction(...args) { return readRpc(() => super.getTransaction(...args)); }
+  simulateTransaction(...args) { return readRpc(() => super.simulateTransaction(...args)); }
+}
+const server = new TestnetReader(TESTNET_RPC, {timeout: 30000});
 const network = await server.getNetwork();
 assert.equal(network.passphrase, Networks.TESTNET);
 const admin = Keypair.random(), actor = Keypair.random();

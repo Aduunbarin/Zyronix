@@ -1,5 +1,6 @@
 // Opt-in exercise only. Fixed endpoints and fresh disposable accounts. No secret output.
 import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -116,7 +117,17 @@ async function exercise(work) {
       {signal:AbortSignal.timeout(30000), redirect:"error"});
     if (!faucet.ok) throw Error("Testnet faucet returned "+faucet.status);
     await faucet.json();
-    await account(signer);
+    // Friendbot can confirm before the selected RPC has indexed the funding ledger.
+    // Retry only the read, never funding, signing or submission.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await account(signer);
+        break;
+      } catch (error) {
+        if (attempt >= 14 || !String(error.message).startsWith("Account not found:")) throw error;
+        await delay(2000);
+      }
+    }
   }
 
   const uploaded = await administer("upload", Operation.uploadContractWasm({wasm}));

@@ -10,7 +10,7 @@ Core V2 is the isolated BLS12-381 implementation in [experiments/bls12-381](../e
 | **Local host tests** | Rust tests against the Soroban host, plus release-WASM tests; not network fees | Current issuer source, including commit-before-reveal challenges ([challenges-v2.md](challenges-v2.md)), the capability gate ([capability-gate.md](capability-gate.md)), and certification. |
 | **Offline research** | Off-chain proofs and verifiers only; no contract admits them | Veil16 precision/recall/F1 thresholds ([veil-metrics.md](veil-metrics.md)). |
 | **Developer tooling** | Versioned client APIs and workspace | [BLS TypeScript and Python SDKs](bls-sdk.md) for reads and unsigned operations, plus the [public verification workspace](workspace.md). |
-| **Planned** | Work tracked separately | Challenge archival drill (#19), remaining CLI and workspace flows (#18 and #22), reviewed setup ceremony, and bounded inference research (#26). |
+| **Planned** | Work tracked separately | Remaining CLI and workspace flows (#18 and #22), reviewed setup ceremony, and further bounded inference work (#26). Horizon inference has separately versioned evidence. |
 
 The Testnet challenge uses a separate issuer from the earlier capability-gate exercise. Use the matching receipt and check live state before making an authorization decision.
 
@@ -61,18 +61,13 @@ Testnet identifiers from the [receipt](deployments/bls-testnet.json):
 | Policy | `7c703d8285fa866df61a101bc3b7a028cb734a0524521b7b9b9067206335fc57` |
 | Capability gate | `CCE5HIEUVJOTW2AEPMDROUU4LN45MPEWHDTNLGC3DCNWPGWCYRMFDEVZ` |
 
-From the repository root, run `npm ci --ignore-scripts` and `npm run build`. Save this read-only example as `read-certificate.mjs` in the repository root and run `node read-certificate.mjs`.
+From the repository root, run the checked-in read-only tutorial:
 
-```js
-import { Keypair } from "@stellar/stellar-sdk";
-import { BlsClient } from "./dist/sdk/typescript/src/bls.js";
+    npm ci --ignore-scripts
+    npm run build
+    node examples/core-v2-quickstart.mjs
 
-const issuer = "CBXKFN3HMAAD45KUT7TFG7WDSOFHSWK5REZMOLGDYW4VIH62JUI4OJ4Q";
-const certificate = "de23edf546fb1c612d5c7cdb25a6c35b84c73056d45a9d248c01e95fd1ae3dc7";
-const client = new BlsClient(issuer, Keypair.random().publicKey());
-await client.assertTestnet();
-console.log(await client.blsCertificate(certificate));
-```
+The default offline mode prints the exact ordered public inputs, checks metric and evidence against the historical receipt, and reports `encoding_only` and `authorized: false`. It does not establish a pairing result or live trust. To independently verify the pairing, run the command in section 1. Optional `node examples/core-v2-quickstart.mjs --live` checks Testnet and the receipt's pinned issuer WASM before reading the certificate. It never signs or submits a transaction; unavailable or archived issuer state fails closed.
 
 The receipt records metric 12 and a subsequent revocation. An unavailable contract, archived entry, RPC failure or missing certificate leaves the live state unknown. Use the [pinned issuer and live policy checks](bls-sdk.md) for authorization.
 

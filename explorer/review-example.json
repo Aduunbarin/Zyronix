@@ -1,0 +1,53 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "contract": "CCWMDLAFFD6ATSPRZ3KZ7XSVOIRVCT3Z7ADIVEYXY6PA26IAENICLENS",
+  "key": "ae6b446e7840e745ed8ce5aae1d948c0ee9f9a870eb04f6c145e430b2abdd50b",
+  "tx_hash": null,
+  "authoritative": false,
+  "live_authorization": "unknown",
+  "proof_verification": "unchecked",
+  "application_action": null,
+  "issues": [
+    "No linked application event. A source operation alone cannot establish execution"
+  ],
+  "sources": [
+    {
+      "contract": "CCWMDLAFFD6ATSPRZ3KZ7XSVOIRVCT3Z7ADIVEYXY6PA26IAENICLENS",
+      "events": "delegation-v1",
+      "first_ledger": 6335914,
+      "indexed_through": 6335947,
+      "observed_latest": null,
+      "lag_ledgers": null,
+      "gap": false
+    }
+  ],
+  "events": [
+    {
+      "contract": "CCWMDLAFFD6ATSPRZ3KZ7XSVOIRVCT3Z7ADIVEYXY6PA26IAENICLENS",
+      "profile": "delegation-v1",
+      "kind": "grant_issued",
+      "key": "ae6b446e7840e745ed8ce5aae1d948c0ee9f9a870eb04f6c145e430b2abdd50b",
+      "id": "0027212543420379136-0000000000",
+      "ledger": 6335914,
+      "tx_hash": "1d33b91121e2197ca02cb0fb2877226c68befcab5a5199f803912104feac0344",
+      "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+      "fields": {
+        "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
+        "passport": "9fdf3a9aba6da94489edb54dcefa2469556dd24940c7dae20732ca28e23b8f08"
+      }
+    },
+    {
+      "contract": "CCWMDLAFFD6ATSPRZ3KZ7XSVOIRVCT3Z7ADIVEYXY6PA26IAENICLENS",
+      "profile": "delegation-v1",
+      "kind": "review_submitted",
+      "key": "ae6b446e7840e745ed8ce5aae1d948c0ee9f9a870eb04f6c145e430b2abdd50b",
+      "id": "0027212547715325952-0000000000",
+      "ledger": 6335915,
+      "tx_hash": "28d001c5b3b65c072a02abf4044d4b3d162f227d663a061367bc79344fb8007e",
+      "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+      "fields": {
+        "action": "973e05d606de36f71e2a389521bd41ecad480d54592f8f29b84234689d43d2dd"
+      }
+    }
+  ]
+}

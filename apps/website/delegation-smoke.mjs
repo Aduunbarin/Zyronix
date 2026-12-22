@@ -1,6 +1,6 @@
 // Chromium exercises the built Studio with synthetic RPC responses and real SDK XDR.
 import assert from "node:assert/strict";
-import { Address, Networks, SorobanDataBuilder, StrKey, TransactionBuilder, nativeToScVal, scvSortedMap, xdr } from "@stellar/stellar-sdk";
+import { Keypair, hash as sha256, Address, Networks, SorobanDataBuilder, StrKey, TransactionBuilder, nativeToScVal, scvSortedMap, xdr } from "@stellar/stellar-sdk";
 import { grantId } from "../../dist/sdk/typescript/src/delegation.js";
 import { passportId } from "../../dist/sdk/typescript/src/passport.js";
 
@@ -12,7 +12,8 @@ const address = a => Address.fromString(a).toScVal();
 const map = obj => scvSortedMap(Object.entries(obj).map(([k, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val })));
 const trust = { registry: contract(1), issuer: contract(2), target: contract(3),
   registryWasm: hash(1), issuerWasm: hash(2), targetWasm: hash(3), policy: hash(4) };
-const subject = account(5), controller = account(6), owner = account(7), certificate = hash(7);
+const controllerKey = Keypair.random(), ownerKey = Keypair.random();
+const subject = account(5), controller = controllerKey.publicKey(), owner = ownerKey.publicKey(), certificate = hash(7);
 
 function entry(key) {
   const v = key.value;
@@ -198,6 +199,59 @@ export async function exerciseDelegation(context, origin) {
   const issueEnvelope = TransactionBuilder.fromXDR(await page.inputValue("#passport-xdr"), Networks.TESTNET);
   assert.equal(issueEnvelope.source, subject);
   assert.equal(issueEnvelope.signatures.length, 0);
+  const json = await page.inputValue("#passport-request");
+  const request = JSON.parse(json);
+  assert.equal(request.network, Networks.TESTNET);
+  assert.equal(request.roles[0].type, "sorobanCredentialsSourceAccount");
+  assert.equal(request.deadline, 129);
+  assert.match(await page.innerText("#passport-roles"), /Source signs the final envelope/);
+  assert.equal(await page.isEnabled("#passport-assemble"), false);
+  const paste = async (button, data, expected) => {
+    await page.fill("#passport-import", JSON.stringify(data));
+    await page.locator("#passport-" + button).press("Enter");
+    await page.waitForFunction(() => !document.getElementById("passport-handoff").inert);
+    assert.match(await page.innerText("#passport-status"), expected);
+  };
+  await paste("load", { ...request, network: Networks.PUBLIC }, /differs/);
+  await paste("load", { ...request, invocation: "unrelated" }, /differs/);
+  await paste("load", { ...request, source: owner }, /differs/);
+  await paste("load", { ...request, deadline: 114 }, /expired/);
+  await paste("load", request, /Request matches/);
+  const response = (index, key) => {
+    const { role, address, preimage } = request.roles[index];
+    return { version: "zyronix.passport.response.v1",
+      request: Buffer.from(sha256(Buffer.from(json))).toString("hex"), role, address,
+      signature: Buffer.from(key.sign(sha256(Buffer.from(preimage, "base64")))).toString("base64") };
+  };
+  const first = response(1, controllerKey);
+  await paste("accept", response(1, ownerKey), /signature/i);
+  await paste("accept", { ...first, request: hash(0) }, /mismatched/);
+  await paste("accept", first, /Verified one/);
+  await paste("accept", first, /Duplicate/);
+  assert.equal(await page.isEnabled("#passport-assemble"), false);
+  await paste("accept", response(2, ownerKey), /Verified one/);
+  await page.locator("#passport-assemble").press("Enter");
+  await page.waitForFunction(() => !document.getElementById("passport-handoff").inert);
+  assert.match(await page.innerText("#passport-status"), /All role entries passed/);
+  const final = TransactionBuilder.fromXDR(await page.inputValue("#passport-xdr"), Networks.TESTNET);
+  assert.equal(final.signatures.length, 0);
+  assert.equal(final.operations[0].auth[0].credentials.type, "sorobanCredentialsSourceAccount");
+  for (const entry of final.operations[0].auth.slice(1)) {
+    assert.equal(entry.credentials.value.signatureExpirationLedger, request.deadline);
+    assert.equal(entry.credentials.value.signature.type, "scvVec");
+  }
+  assert.equal(await page.isVisible("#passport-confirm"), true);
+  for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    if (width === 390 || width === 1280) {
+      await page.screenshot({ path: 'dist/browser-review/passport-handoff-' + width + '.png', fullPage: true });
+    }
+  }
+  await passportInput("source").fill(owner);
+  assert.equal(await page.isVisible("#passport-confirm"), false);
+  assert.equal(await page.inputValue("#passport-request"), "");
+  await passportInput("source").fill(subject);
   badAuth = true;
   await page.click("#passport-prepare");
   await page.waitForSelector("#passport-prepare:enabled");

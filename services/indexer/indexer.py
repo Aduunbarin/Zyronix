@@ -56,6 +56,7 @@ EVENT_PROFILES = {
         "grant_revoked": (3, 1, 2),
         "review_submitted": (3, 1, 2),
     },
+    "execution-v1": {"review_accepted_v1": (3, 1, 2)},
     "horizon-v1": {
         "horizon_admitted": (2, 1, None),
         "horizon_recorded": (3, 1, 2),
@@ -124,15 +125,32 @@ def decode_address(topic):
     raise RuntimeError("Unsupported address ScVal")
 
 
+EVENT_FIELDS = {
+    "grant_issued": ("controller", "passport"),
+    "grant_revoked": (),
+    "review_submitted": ("action",),
+    "passport_issued": ("certificate", "controller"),
+    "horizon_recorded": ("output", "profile"),
+    "review_accepted_v1": ("delegation", "grant", "inference", "issuer", "passport",
+                           "policy", "registry", "verifier"),
+}
+
+
 def delegation_data(kind, value):
+    return event_fields(kind, value)
+
+
+def event_fields(kind, value):
     """Decode the exact Soroban SDK 25 struct-map event value, including XDR padding."""
+    if not isinstance(value, str) or len(value) > 2048:
+        raise RuntimeError("Invalid event map")
     raw = base64.b64decode(value, validate=True)
     offset = 0
 
     def take(size):
         nonlocal offset
         if offset + size > len(raw):
-            raise RuntimeError("Truncated delegation event value")
+            raise RuntimeError("Truncated event value")
         part = raw[offset:offset + size]
         offset += size
         return part
@@ -143,25 +161,28 @@ def delegation_data(kind, value):
     def xdr_string():
         size = number()
         if size > 64:
-            raise RuntimeError("Oversized delegation event field")
+            raise RuntimeError("Oversized event field")
         data = take(size)
         if take(-size % 4) != b"\0" * (-size % 4):
             raise RuntimeError("Noncanonical XDR padding")
         return data.decode("ascii")
 
     if number() != 17 or number() != 1:
-        raise RuntimeError("Expected delegation event ScMap")
+        raise RuntimeError("Expected event ScMap")
     count = number()
-    expected = {"grant_issued": ("controller", "passport"),
-                "grant_revoked": (), "review_submitted": ("action",)}[kind]
+    expected = EVENT_FIELDS[kind]
     if count != len(expected):
-        raise RuntimeError("Unexpected delegation event fields")
+        raise RuntimeError("Unexpected event fields")
     fields = {}
     for name in expected:
         if number() != 15 or xdr_string() != name:
-            raise RuntimeError("Unexpected delegation event field name")
+            raise RuntimeError("Unexpected event field name")
         tag = number()
-        if name == "controller":
+        if name == "output":
+            if tag != 3 or (output := number()) not in (0, 1):
+                raise RuntimeError("Expected a binary u32 decision")
+            fields[name] = output
+        elif name in ("controller", "delegation", "issuer", "registry", "verifier"):
             if tag != 18:
                 raise RuntimeError("Expected controller address")
             # Reuse the exact account/contract address parser.
@@ -175,12 +196,14 @@ def delegation_data(kind, value):
             else:
                 raise RuntimeError("Unsupported controller address")
             fields[name] = decode_address(base64.b64encode(raw[at:offset]).decode())
+            if name != "controller" and address_kind != 1:
+                raise RuntimeError("Expected a contract dependency")
         else:
             if tag != 13 or number() != 32:
-                raise RuntimeError("Expected 32-byte delegation field")
+                raise RuntimeError("Expected 32-byte event field")
             fields[name] = take(32).hex()
     if offset != len(raw):
-        raise RuntimeError("Trailing delegation event value")
+        raise RuntimeError("Trailing event value")
     return fields
 
 
@@ -244,6 +267,7 @@ class Indexer:
             db.execute("CREATE INDEX IF NOT EXISTS events_cert_id ON events(certificate,id)")
             db.execute("CREATE INDEX IF NOT EXISTS events_passport_id ON events(passport,id)")
             db.execute("CREATE INDEX IF NOT EXISTS events_action_id ON events(action,id)")
+            db.execute("CREATE INDEX IF NOT EXISTS events_tx_id ON events(tx_hash,id)")
             db.execute("DROP INDEX IF EXISTS events_cert")
 
     def _migrate(self):
@@ -419,7 +443,9 @@ class Indexer:
         _, key_at, subject_at = self.kinds[kind]
         certificate = decode_id(topics[key_at])
         subject = decode_address(topics[subject_at]) if subject_at is not None else None
-        detail = delegation_data(kind, event["value"]) if self.events == "delegation-v1" else {}
+        detail = {}
+        if self.events in ("delegation-v1", "execution-v1"):
+            detail = event_fields(kind, event["value"])
         eid, tx = event["id"], event["txHash"]
         if not re.fullmatch(r"[a-f0-9]{64}", tx):
             raise RuntimeError("Malformed event identity")
@@ -447,7 +473,7 @@ def main():
     parser.add_argument("--contract", required=True)
     parser.add_argument("--network", default=TESTNET)
     parser.add_argument("--events", default="v1", choices=sorted(EVENT_PROFILES),
-                        help="event profile of the contract: v1, core-v2, gate-v1, passport-v1, or delegation-v1")
+                        help="versioned event profile of the pinned contract")
     commands = parser.add_subparsers(dest="command", required=True)
     sync = commands.add_parser("sync")
     sync.add_argument("--rpc", default="https://soroban-testnet.stellar.org")

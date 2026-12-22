@@ -1,4 +1,4 @@
-# Capability evidence — December 20, 2026
+# Capability evidence — December 22, 2026
 
 These stages are separate claims. A separately implemented mathematical verifier
 does not establish trusted setup integrity or constitute an independent audit.
@@ -9,6 +9,8 @@ Historical receipts do not establish current live authorization.
 | BN254 four-row reference | Yes | Recorded | Recorded | Python and external vectors | Historical receipt | None | None; synthetic demonstrations only |
 | Core V2 / Atlas16 | Yes | Recorded | Recorded | Python supplied-key verifier | Historical receipt | None | None |
 | Core V2 challenges | Yes | Recorded | Recorded | Python supplied-key verifier | Historical receipt | None | None |
+| [Studio issuance](../passport-handoff.md) | Testnet single-key roles | Signed SDK responses, simulated RPC and browser review | Not applicable | Extension consent pending | None | None |
+| [Review trace](../review-history.md) | Read-only timeline | Signed capture and synthetic joins | Not applicable | No proof verification | Historical delegation only | None | None |
 | Passport V1 | Yes | Recorded | Recorded | Upstream certificate proofs only | Five-account historical receipt; three issuance authorizers | None | None |
 | Review delegation V1 | Yes | Recorded | Recorded; 21,048 bytes on Testnet | Three Atlas16 proofs | [Signed lifecycle](../deployments/delegation-testnet.json) | None | None |
 | Passport/delegation archival recovery | Inventory/planning and local snapshot drill | Snapshot replay preserves consumed/revoked denials | No release restore transaction | Not applicable | Pending | None | None |

@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from review_trace import trace
 from api import connect_readonly, snapshot
 from indexer import EVENT_PROFILES, Gap, Indexer, event_ledger, rpc_client
 
@@ -202,6 +203,12 @@ OPENAPI = {
                                                                   ("ledger_max", "integer"), ("after", "string"),
                                                                   ("limit", "integer"))],
                                  "responses": {"200": {"description": "Historical page, not live authorization"}}}},
+        "/v1/trace": {"get": {"summary": "Trace one indexed reference through pinned dependencies",
+                                "parameters": [{"name": name, "in": "query", "required": name in ("network", "contract"),
+                                                "schema": {"type": "string"}}
+                                               for name in ("network", "contract", "key", "tx_hash")],
+                                "responses": {"200": {"description": "Bounded history and evidence gaps"},
+                                              "400": {"description": "Specify exactly one key or tx_hash"}}}},
         "/v1/contracts": {"get": {"summary": "Trusted contract registry and independent checkpoints"}},
         "/v1/network/status": {"get": {"summary": "Indexer lag and retention gaps"}},
         "/v1/openapi.json": {"get": {"summary": "OpenAPI document"}},
@@ -220,6 +227,12 @@ def dispatch(config, target):
         return 200, report if parsed.path.endswith("status") else {"contracts": report["contracts"],
                                                                   "network": report["network"],
                                                                   "authoritative": False}
+    if parsed.path == "/v1/trace":
+        query = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True)
+        if (not {"network", "contract"} <= set(query) <= {"network", "contract", "key", "tx_hash"}
+                or any(len(values) != 1 for values in query.values())):
+            raise ValueError("Expected network, contract and one reference")
+        return 200, trace(config, events, **{k: v[0] for k, v in query.items()})
     if parsed.path != "/v1/events":
         return 404, {"error": "not_found"}
     query = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True)
@@ -249,6 +262,28 @@ def server_for(config, host="127.0.0.1", port=8788):
             hosts = self.headers.get_all("Host", [])
             if len(hosts) != 1 or hosts[0].lower() not in allowed:
                 code, body = 403, {"error": "invalid_host"}
+            elif self.path.split("?", 1)[0] in ("/reviews.html", "/reviews.js", "/style.css", "/reviews.css",
+                                                 "/zyronix.webp", "/review-example.json"):
+                # Only serve known public build outputs. Never serve operator files or allow CORS.
+                asset = self.path.split("?", 1)[0][1:]
+                root = Path(__file__).resolve().parents[2] / "dist" / "explorer"
+                try:
+                    data = (root / asset).read_bytes()
+                except OSError:
+                    code, body = 404, {"error": "build_explorer_first"}
+                else:
+                    mime = {"html": "text/html", "css": "text/css", "js": "text/javascript",
+                            "webp": "image/webp", "json": "application/json"}
+                    self.send_response(200)
+                    self.send_header("Content-Type", mime[asset.split(".")[-1]])
+                    self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+                    self.send_header("Referrer-Policy", "no-referrer")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
             else:
                 try:
                     if len(self.path) > 2048:

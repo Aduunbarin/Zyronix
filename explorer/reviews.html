@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review history · Zyronix</title>
+  <link rel="icon" href="./zyronix.webp">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./reviews.css">
+  <script type="module" src="./reviews.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="shell header-inner">
+      <a class="brand" href="./reviews.html"><img width="44" height="44" alt="" src="./zyronix.webp">Zyronix</a>
+      <span class="network"><i aria-hidden="true"></i>Stellar Testnet</span>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <h1>Review history</h1>
+      <p>Follow a grant from issuance to use. Check which contracts recorded each step and where the evidence stops.</p>
+    </div>
+    <div class="layout">
+      <section aria-labelledby="lookup" class="panel">
+        <div class="panel-heading"><h2 id="lookup">Find evidence</h2>
+          <button class="text-button" id="sample">Signed example</button>
+        </div>
+        <form id="search">
+          <label for="contract">Pinned contract</label>
+          <input id="contract" required pattern="C[A-Z2-7]{55}" maxlength="56" placeholder="C…" spellcheck="false" autocomplete="off">
+          <label for="kind">Reference type</label>
+          <select id="kind">
+            <option value="key">Record ID or action digest</option>
+            <option value="tx_hash">Transaction hash</option>
+          </select>
+          <label for="ref">Public reference</label>
+          <input id="ref" required pattern="[0-9a-fA-F]{64}" maxlength="64" placeholder="64 hexadecimal characters" spellcheck="false" autocomplete="off">
+          <button class="primary">Trace history</button>
+        </form>
+        <p class="help">Searches use the same-site index. The signed example uses a saved Testnet capture.</p>
+        <div class="tools"><button id="share" class="text-button" disabled>Copy link</button>
+          <button id="export" class="text-button" disabled>Export JSON</button></div>
+        <div id="notice" role="status"></div>
+      </section>
+      <section class="result" aria-labelledby="timeline">
+        <div class="panel" id="summary">
+          <div class="panel-heading"><h2 id="timeline">Evidence timeline</h2><span class="tag" id="count"></span></div>
+          <p id="status" role="status">Loading history…</p>
+          <ul id="issues"></ul>
+          <p class="message">Live authorization is unknown. This view does not verify proof mathematics or current policy admission.</p>
+          <details id="coverage" hidden><summary>Index coverage</summary><div id="sources"></div></details>
+        </div>
+        <div id="results" hidden>
+          <label for="filter">Filter by contract role</label>
+          <select id="filter"></select>
+          <ol id="events"></ol>
+          <button class="text-button" id="more">Show more events</button>
+        </div>
+      </section>
+    </div>
+    <footer><span>Private Intelligence. Public Proof.</span>
+      <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/review-history.md">How to run the index</a>
+    </footer>
+  </main>
+</body>
+</html>

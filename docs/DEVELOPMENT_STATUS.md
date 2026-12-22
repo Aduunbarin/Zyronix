@@ -1,4 +1,14 @@
-# Development status — December 20, 2026
+# Development status — December 22, 2026
+
+## December 22 — Passport approvals and historical review lookup
+
+Studio supports three-party [issuance review](passport-handoff.md) and
+explicit submission. [Review history](review-history.md) exposes an indexed,
+read-only timeline and JSON export. The existing signed delegation predates
+the application consumer. Browser coverage uses disposable keys and synthetic
+RPC responses. Actual extension consent is still unverified.
+
+## December 20 baseline
 
 An experimental local Horizon receipt contract, multi-contract history
 coordinator and pinned passport Studio view have now passed their targeted

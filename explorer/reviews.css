@@ -1,0 +1,23 @@
+.layout { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 28px; }
+.result { min-width: 0; }
+.help, #sources, #issues { color: var(--muted); line-height: 1.55; font-size: .92rem; }
+.tools { display: flex; justify-content: space-between; }
+#status { font-size: 1.14rem; font-weight: 650; margin: 0; }
+#issues { padding-left: 18px; }
+#notice { font-size: .92rem; overflow-wrap: anywhere; }
+#notice:not(:empty) { margin-top: 12px; }
+#sources, #events li { overflow-wrap: anywhere; }
+#results { margin: 24px 0 0; }
+#events { list-style: none; margin: 0 0 0 6px; border-left: 1px solid var(--line); padding: 0 0 0 22px; }
+#events li { position: relative; padding: 4px 0 22px; }
+#events li::before { content: ""; position: absolute; top: 10px; left: -28px; width: 11px;
+  height: 11px; background: var(--accent); border-radius: 50%; }
+#events h3 { margin: 0 0 6px; font-size: 1.07rem; }
+#events summary, #coverage summary { color: var(--accent); cursor: pointer; padding: 8px 0; }
+#events a { display: inline-block; color: var(--muted); margin-top: 14px; }
+#events .metadata div { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+#events .metadata dt { display: flex; align-items: center; justify-content: space-between; }
+#events .metadata dd { user-select: all; }
+#events button, .tools button { min-height: 32px; }
+@media (max-width: 840px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .panel-heading { flex-wrap: wrap; } .header-inner { font-size: .85rem; } }

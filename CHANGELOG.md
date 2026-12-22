@@ -1,5 +1,13 @@
 # Changelog
 
+## Passport signing and review history
+
+- Added a versioned, three-role Testnet issuance handoff. Studio checks each
+  authorization, simulates the assembled request and asks for explicit
+  source approval. See [how to review signatures](docs/passport-handoff.md).
+- Added a bounded, cross-contract [review timeline](docs/review-history.md)
+  with explicit links, missing-evidence reporting and a signed historical example.
+
 ## Experimental inference receipts and passport workspace
 
 - Added a separately built Horizon2 Soroban verifier interface with pinned

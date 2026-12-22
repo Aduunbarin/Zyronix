@@ -195,7 +195,26 @@
         <div class="panel output form-stack"><h2>Passport details</h2>
           <p id="passport-status" role="status" tabindex="-1" class="status"></p>
           <dl id="passport-facts" class="facts" hidden></dl>
-          <div id="passport-review" class="form-stack" hidden><label>Unsigned envelope (XDR)<input id="passport-xdr" readonly></label><button id="passport-confirm" type="button" class="button primary">Sign revocation with Freighter</button></div>
+          <div id="passport-review" class="form-stack" hidden>
+            <label>Unsigned envelope (XDR)<input id="passport-xdr" readonly></label>
+            <div id="passport-handoff" class="form-stack" hidden>
+              <h2>Issuance approvals</h2>
+              <p>Share the request with the other signers. Each signer must enter the independently agreed details above and simulate before importing a request.</p>
+              <dl id="passport-roles" class="facts"></dl>
+              <label>Request JSON to share<input id="passport-request" readonly></label>
+              <label>Incoming request or response JSON<input id="passport-import" autocomplete="off" maxlength="16384" spellcheck="false"></label>
+              <button id="passport-load" class="button" type="button">Check and load request</button>
+              <button id="passport-accept" class="button" type="button">Verify and add response</button>
+              <label>Role to approve<select id="passport-role"></select></label>
+              <p>Role approval authorizes this invocation on Testnet. Other fee payers can relay the same approval. Share responses privately.</p>
+              <button id="passport-sign" class="button" type="button">Approve role in Freighter</button>
+              <label>Your response JSON for the source<input id="passport-response" readonly></label>
+              <button id="passport-assemble" class="button primary" type="button">Review final transaction</button>
+              <p id="passport-total" role="status" class="status"></p>
+            </div>
+            <button id="passport-confirm" type="button" class="button primary">Sign revocation with Freighter</button>
+            <button id="passport-cancel" type="button" class="button">Cancel and clear review</button>
+          </div>
           <a id="passport-link" target="_blank" rel="noopener noreferrer" hidden>Inspect transaction on Stellar Expert</a>
           <a href="#delegation">Inspect a delegation</a>
         </div>

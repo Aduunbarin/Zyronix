@@ -1,4 +1,21 @@
-# Engineering checkpoint — December 20, 2026
+# Engineering checkpoint — December 22, 2026
+
+## December 22 — Studio and event discovery
+
+Started from `1311977bb365058990e7e02f3495860c37e299ab`. Studio owns
+role review and wallet approval. The indexer follows application references
+and the explorer renders public history. The browser checks cover 360, 390,
+768, 1024, 1280 and 1440 px. The recorded Testnet grant stays historical.
+The joined case uses synthetic events. No browser extension signed a live
+transaction. The next checks require real extension consent and a signed
+combined application event.
+
+Reproduce with `npm ci`, `npm run explorer:build`,
+`node explorer/reviews-smoke.mjs` and
+`node --test apps/website/passport-handoff.test.mjs` with Chromium installed.
+The 71 indexer tests include eight review trace tests. The SDK, Nexus and
+independent verifier Python suites passed 33, 14 and 13 tests respectively.
+See [review history](../review-history.md) and [passport signing](../passport-handoff.md).
 
 ## Experimental Horizon, multi-contract discovery and passport workspace
 

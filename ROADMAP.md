@@ -1,5 +1,10 @@
 # Zyronix roadmap
 
+December 22 — [Passport signing](docs/passport-handoff.md) now supports
+role-specific authorization exchange. The [review explorer](docs/review-history.md)
+traces public references across pinned indexes. Exercise actual extension
+consent and capture a signed combined review before claiming live coverage.
+
 Status reflects observable repository evidence, not promises. See [development status](docs/DEVELOPMENT_STATUS.md).
 
 December 20 local milestone: experimental Horizon2 inference receipts passed

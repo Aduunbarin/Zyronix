@@ -32,6 +32,12 @@ advancing other contract checkpoints. The read-only loopback API provides
 `GET /v1/events` (filters for contract, profile, key, subject, passport, kind,
 transaction hash and ledger range with a bounded opaque cursor),
 `GET /v1/contracts`, `GET /v1/network/status` and `GET /v1/openapi.json`.
+The coordinator also exposes `/v1/profiles`, `/v1/certificates`,
+`/v1/challenges` and `/v1/gate-receipts`, which apply fixed event-kind allowlists
+before paging. They accept the same filters, including `kind` only when it
+belongs to the selected resource. `/v1/health` returns 200 for gap-free
+initialized checkpoints and 503 for missing checkpoints or retention gaps.
+A 200 response does not mean the index is at the current ledger tip.
 Synchronization lag compares each indexed ledger to the last RPC tip observed
 during sync. A retention gap stays visible until an operator investigates it.
 Separate databases mean there is no cross-contract atomic snapshot; each page
@@ -57,6 +63,31 @@ The example ledger is historical and may be outside RPC retention; select a curr
 History uses event ID pagination: history --certificate HEX --after EVENT_ID --limit 100. Raw XDR is preserved. Indexed history is not a certificate validity check; use the on-chain policy interface.
 
 The event rows and checkpoint commit atomically. A retained ledger hash anchors continuity even if a Testnet reset reuses sequence numbers. Missing retained checkpoints or conflicting hashes record a sticky gap, including retention changes discovered during a failed page request. Event IDs must encode the ledger reported by RPC; no automatic history deletion or silent fast-forward. Preserve the old database as evidence, then start a separate database at a known retained ledger or use a history-capable provider to investigate. A gap can also result from an RPC lagging behind, not necessarily a reset. The operator must resolve it explicitly. RPC is trusted for returned history; this is not a consensus verifier. Single writer, bounded windows; keep databases outside version control.
+
+## Repeatable live Core V2 ingestion (read-only)
+
+On December 22, 2026, the official Testnet RPC retained the issuer used in the
+[delegation exercise](../../docs/deployments/delegation-testnet.json).
+Using a fresh local database, the following bounded sync was executed twice:
+
+    python services/indexer/indexer.py --db /tmp/zyronix-review-issuer.db --contract CBBYRB5RL7GQIF2YWFXBA5S2CRMNOQ5SG2YAP6KW6E3Y6TV6CR6RCOEB --events core-v2 sync --start-ledger 6335902
+    python services/indexer/indexer.py --db /tmp/zyronix-review-issuer.db --contract CBBYRB5RL7GQIF2YWFXBA5S2CRMNOQ5SG2YAP6KW6E3Y6TV6CR6RCOEB --events core-v2 sync
+
+The first run indexed seven events through ledger 6336001; the second
+advanced to 6336101 with the same seven rows and no gap. At the second
+checkpoint the observed tip was 6387715 (lag 51614). The coordinator returned
+two profile events, four certificate events, empty challenge and gate pages,
+and HTTP 200 health, all explicitly non-authoritative. The earlier challenge
+issuer backfill at 6230769 was refused because the RPC's oldest retained
+ledger was 6266742. These numbers are historical observations, not a guarantee
+that the same ledgers remain available. No new transactions were submitted.
+
+Keep one database per pinned contract and do not silently move a checkpoint
+when retention changes. Use bounded windows and pagination (100 events by
+default, max 500 per discovery page); provider limits and latency vary.
+SQLite is local storage, not an archival service: monitor available disk,
+retain backups outside version control, and do not delete a gap to imply
+complete history. The synthetic benchmark below is not an RPC throughput claim.
 
 ## Event profiles
 

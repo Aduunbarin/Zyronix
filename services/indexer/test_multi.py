@@ -108,6 +108,27 @@ class MultiContract(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             status(changed)
 
+    def test_resource_pages_and_health(self):
+        sync(self.config, self.rpc, window=2)
+        for path, expected in (("profiles", ["profile_admitted"]),
+                               ("certificates", ["certified"]),
+                               ("challenges", []), ("gate-receipts", [])):
+            route = "/v1/" + path
+            code, page = dispatch(self.config, route + "?limit=1")
+            self.assertEqual(code, 200)
+            self.assertEqual([row["kind"] for row in page["events"]], expected)
+            self.assertFalse(page["authoritative"])
+            self.assertIn(route, dispatch(self.config, "/v1/openapi.json")[1]["paths"])
+        with self.assertRaises(ValueError):
+            dispatch(self.config, "/v1/profiles?kind=certified")
+        self.assertEqual(dispatch(self.config, "/v1/health")[0], 200)
+        self.rpc.oldest = 12
+        sync(self.config, self.rpc, window=2)
+        code, report = dispatch(self.config, "/v1/health")
+        self.assertEqual(code, 503)
+        self.assertFalse(report["healthy"])
+        self.assertFalse(report["authoritative"])
+
     def test_dispatch_and_loopback_http(self):
         sync(self.config, self.rpc, window=2)
         self.assertEqual(dispatch(self.config, "/v1/events?limit=1")[0], 200)

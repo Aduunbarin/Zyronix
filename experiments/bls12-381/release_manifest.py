@@ -92,8 +92,10 @@ def check(manifest=None, base=HERE):
         current = artifact(name, base)
         if current["bytes"] > current["budget_bytes"]:
             problems.append(f"{name}: {current['bytes']} bytes exceeds budget {current['budget_bytes']}")
-        if name in recorded and recorded[name]["sha256"] != current["sha256"]:
-            problems.append(f"{name}: sha256 {current['sha256']} differs from manifest {recorded[name]['sha256']}")
+        if name in recorded:
+            for field in ("sha256", "path", "bytes", "budget_bytes"):
+                if type(recorded[name].get(field)) is not type(current[field]) or recorded[name].get(field) != current[field]:
+                    problems.append(f"{name}: {field} {current[field]} differs from manifest {recorded[name].get(field)}")
     return problems
 
 

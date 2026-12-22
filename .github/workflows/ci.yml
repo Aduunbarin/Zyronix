@@ -117,6 +117,10 @@ jobs:
       - run: mkdir -p fixtures && cargo run --locked --example vector > fixtures/vector.json
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest -v test_verify test_horizon
+      - run: python ../../sdk/typescript/test/check_horizon.py
+      - run: cargo test --locked --test horizon_sdk
+      - run: cargo test --locked --test verified_review
+      - run: node --check horizon-testnet.mjs && node --check validate-horizon.mjs
       - run: |
           node --check challenge-testnet.mjs
           node --check testnet-demo.mjs
@@ -163,3 +167,4 @@ jobs:
       - run: ZYRONIX_BLS_WASM="$PWD/target/wasm32v1-none/release/zyronix_bls_experiment.wasm" ZYRONIX_BLS_VECTOR="$PWD/fixtures/vector.json" cargo test --locked --profile dev --test interop release_wasm -- --ignored --nocapture
       - run: cargo build --locked --release --target wasm32v1-none -p zyronix-bls-experiment --features horizon-wasm
       - run: ZYRONIX_HORIZON_WASM="$PWD/target/wasm32v1-none/release/zyronix_bls_experiment.wasm" cargo test --locked --test horizon_contract release_wasm_horizon_receipt -- --ignored --nocapture
+      - run: bash verified-review-smoke.sh

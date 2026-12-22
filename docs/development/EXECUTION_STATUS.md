@@ -1,5 +1,16 @@
 # Engineering checkpoint — December 22, 2026
 
+## December 22 — Horizon and verified review
+
+Starting from [08a7f6a](https://github.com/Zyronix-protocol/Zyronix/commit/08a7f6a0a3503da4da41f2e76f301c32caca992d)
+with [four green jobs](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50969177844),
+the TypeScript suite passed all 59 tests. Rust and Python checked the same
+two genuine [Horizon vectors](../horizon-sdk.md). The [composite consumer](../verified-review.md)
+passed native and release host checks including rollback, retry, replay,
+revocation and exact subject authorization. The composite host sample used
+6,367,248 instructions and five writes. It used mocked host authorization
+and real proof verification. A signed composite deployment remains open.
+
 ## December 22 — Studio and event discovery
 
 Started from `1311977bb365058990e7e02f3495860c37e299ab`. Studio owns

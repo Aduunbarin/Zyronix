@@ -17,14 +17,16 @@ Historical receipts do not establish current live authorization.
 | Veil16 metrics | Research implementation | Recorded | No admitted certification | Python supplied-key verifier | None | None | None |
 | Browser reference proving | Yes | Tracked browser regressions | Browser WASM | Reference proof verifier | Historical certification | None | None |
 | ML-DSA-65 provenance | Isolated research | Recorded | Not applicable | Same-provider signatures only | Not applicable | None | None |
+| [Horizon SDK](../horizon-sdk.md) | Pinned Testnet client | 59 TypeScript tests overall | Native vectors | Both decisions checked in Python | See signed exercise | None | None |
+| [Atomic review](../verified-review.md) | Separate consumer | Native proof and rollback | 21,887 bytes, composite host test | Upstream proofs | No signed composite transaction | None | None |
 | Horizon2 inference | Experimental off-chain and separate Soroban receipt ABI | Genuine request-bound proof, replay/expiry/disable tests | Dedicated 28,506-byte WASM, local host simulation | Same proof accepted by Python supplied-key verifier | None | None | None |
 | Nexus authentication / tenancy | Local API and Agent Studio | 13 real HTTP/migration tests; recorded browser flow | Not applicable | Ed25519 message signatures | Not applicable | None | None |
 | Python delegation | Yes | 33 SDK tests total | Cross-language existing fixture | Upstream certificate proofs only | None for delegation | None | None |
 | Delegation event discovery | Single-contract SQLite profile and read-only API | 57 indexer tests; eight-event live backfill | Not applicable | Not applicable | Indexes historical signed Testnet events | None | None |
-| Multi-contract event discovery | Isolated database coordinator and read-only unified events/status API | 63 indexer tests, including restart and partial failure | Not applicable | Not applicable | No new live ingestion | None | None |
-| Passport Studio | Pinned inspection, unsigned multi-authorizer issue preparation, revocation review | 53 TypeScript tests; synthetic browser regression | Browser bundle built | No new proof verification | No new wallet extension signature | None | None |
+| Multi-contract event discovery | Isolated database coordinator and read-only unified events/status API | 71 indexer tests, including restart and partial failure | Not applicable | Not applicable | No new live ingestion | None | None |
+| Passport Studio | Pinned inspection, issuance handoff and revocation review | Role signatures and synthetic browser regression | Browser bundle built | No new proof verification | No new wallet extension signature | None | None |
 
-The starting verified upstream checkpoint for this milestone is
+An earlier verified upstream checkpoint was
 `687d0a2f05c2f809ad1a4a365f952eddbfe321da`. Its four CI jobs passed in
 [run 50642171220](https://github.com/Zyronix-protocol/Zyronix/actions/runs/50642171220).
 Earlier checkpoints and CI results are historical. “Recorded” refers to

@@ -1,5 +1,13 @@
 # Changelog
 
+## Atomic review and Horizon developer tools
+
+- Added a separate Testnet consumer that spends a positive Horizon receipt
+  and a live delegation in one invocation. The regression checks that a
+  failed second call rolls back the first and permits a valid retry.
+- Added a pinned TypeScript client, two cross-language proof vectors,
+  an opt-in signed Testnet exercise and an offline receipt checker.
+
 ## Passport signing and review history
 
 - Added a versioned, three-role Testnet issuance handoff. Studio checks each

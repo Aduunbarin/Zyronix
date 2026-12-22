@@ -1,5 +1,10 @@
 # Zyronix roadmap
 
+[Atomic reviews](docs/verified-review.md) now pass native and release-WASM
+host checks. The [Horizon SDK](docs/horizon-sdk.md) builds unsigned transactions.
+The next live integration gate is a signed composite review with independently
+approved model mapping and pinned dependencies.
+
 December 22 — [Passport signing](docs/passport-handoff.md) now supports
 role-specific authorization exchange. The [review explorer](docs/review-history.md)
 traces public references across pinned indexes. Exercise actual extension

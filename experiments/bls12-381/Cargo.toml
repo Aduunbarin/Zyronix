@@ -6,7 +6,7 @@ license = "Apache-2.0"
 publish = false
 
 [workspace]
-members = ["prover", "gate", "passport", "delegation"]
+members = ["prover", "gate", "passport", "delegation", "verified-review"]
 resolver = "2"
 
 [lib]
@@ -20,6 +20,7 @@ horizon-wasm = []
 soroban-sdk = { version = "=25.3.2", features = ["hazmat-address"] }
 
 [dev-dependencies]
+zyronix-verified-review = { path = "verified-review" }
 zyronix-agent-passport = { path = "passport" }
 zyronix-review-delegation = { path = "delegation" }
 zyronix-capability-gate = { path = "gate" }

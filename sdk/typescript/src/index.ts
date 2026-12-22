@@ -283,3 +283,5 @@ export class ZyronixClient {
 
 export { inspectPublicProof } from "./artifacts.js";
 export type { PublicRelation } from "./artifacts.js";
+
+export * from "./horizon.js";

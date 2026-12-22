@@ -1,5 +1,10 @@
 # Development status — December 22, 2026
 
+The [Horizon client](horizon-sdk.md) and [verified review consumer](verified-review.md)
+passed the local proof and rollback checks. Run [the signed exercise](horizon-testnet.md)
+only on Testnet with fresh disposable identities. The existing signed delegation
+capture remains separate from the combined application.
+
 ## December 22 — Passport approvals and historical review lookup
 
 Studio supports three-party [issuance review](passport-handoff.md) and

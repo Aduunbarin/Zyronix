@@ -44,9 +44,11 @@ async function readRpc(call) {
     try {
       return await call();
     } catch (error) {
-      if (attempt >= 4 || !error.isAxiosError ||
-          (error.response && ![429, 502, 503, 504].includes(error.response.status))) throw error;
-      await delay(1000 * (2 ** attempt));
+      const busy = error.code === -32004 && /queue full/i.test(error.message);
+      const transient = error.isAxiosError &&
+        (!error.response || [429, 502, 503, 504].includes(error.response.status));
+      if (attempt >= 7 || !(busy || transient)) throw error;
+      await delay(Math.min(8000, 1000 * (2 ** attempt)));
     }
   }
 }
@@ -93,9 +95,14 @@ async function submit(name, tx, signer, wrap) {
     tx.sign(signer);
   }
   const hash = hex(tx.hash());
-  const sent = await server.sendTransaction(tx);
-  assert.equal(sent.hash, hash);
-  assert(["PENDING","DUPLICATE"].includes(sent.status), name+" submission "+sent.status);
+  try {
+    const sent = await server.sendTransaction(tx);
+    assert.equal(sent.hash, hash);
+    assert(["PENDING","DUPLICATE"].includes(sent.status), name+" submission "+sent.status);
+  } catch (error) {
+    if (!error.isAxiosError) throw error;
+    console.error("Submission response unavailable. Checking exact hash", hash);
+  }
   const result = await server.pollTransaction(hash, {attempts:24});
   assert.equal(result.status, rpc.Api.GetTransactionStatus.SUCCESS, name+" failed");
   evidence.transactions[name] = {

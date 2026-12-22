@@ -121,8 +121,16 @@ def _parse_cursor(value, allowed):
     return tuple(pair)
 
 
+RESOURCE_KINDS = {
+    "/v1/profiles": ("profile_admitted", "profile_disabled"),
+    "/v1/certificates": ("certified", "revoked", "certified_v2", "revoked_v2", "challenge_certified"),
+    "/v1/challenges": ("challenge_created", "model_committed", "challenge_revealed", "challenge_closed", "challenge_certified"),
+    "/v1/gate-receipts": ("review_accepted",),
+}
+
+
 def events(config, *, contract=None, profile=None, key=None, subject=None, passport=None,
-           kind=None, tx_hash=None, ledger_min=None, ledger_max=None, after=None, limit=100):
+           kind=None, tx_hash=None, ledger_min=None, ledger_max=None, after=None, limit=100, resource_kinds=None):
     """One bounded snapshot per database, merged by (event ID, trusted contract)."""
     if type(limit) is not int or not 1 <= limit <= MAX_PAGE:
         raise ValueError("limit must be 1..500")
@@ -133,6 +141,8 @@ def events(config, *, contract=None, profile=None, key=None, subject=None, passp
         raise ValueError("Unknown event profile")
     if kind is not None and not any(kind in EVENT_PROFILES[row["events"]] for row in config["contracts"]):
         raise ValueError("Unknown event kind")
+    if resource_kinds is not None and kind is not None and kind not in resource_kinds:
+        raise ValueError("Event kind does not belong to this resource")
     for name, value in (("key", key), ("passport", passport), ("tx_hash", tx_hash)):
         if value is not None and (not isinstance(value, str) or not HEX.fullmatch(value)):
             raise ValueError(f"Invalid {name}")
@@ -155,6 +165,9 @@ def events(config, *, contract=None, profile=None, key=None, subject=None, passp
             state = _checked(db, entry, config["network"])
             states.append(state)
             terms, args = [], []
+            if resource_kinds is not None:
+                terms.append("kind IN (" + ",".join("?" for _ in resource_kinds) + ")")
+                args.extend(resource_kinds)
             for column, value in (("certificate", key), ("subject", subject), ("passport", passport),
                                   ("kind", kind), ("tx_hash", tx_hash)):
                 if value is not None:
@@ -209,11 +222,19 @@ OPENAPI = {
                                                for name in ("network", "contract", "key", "tx_hash")],
                                 "responses": {"200": {"description": "Bounded history and evidence gaps"},
                                               "400": {"description": "Specify exactly one key or tx_hash"}}}},
+        "/v1/health": {"get": {"summary": "Indexer checkpoint health (not authorization)",
+                                "responses": {"200": {"description": "Checkpoints present without gaps"},
+                                              "503": {"description": "Missing checkpoint or retention gap"}}}},
         "/v1/contracts": {"get": {"summary": "Trusted contract registry and independent checkpoints"}},
         "/v1/network/status": {"get": {"summary": "Indexer lag and retention gaps"}},
         "/v1/openapi.json": {"get": {"summary": "OpenAPI document"}},
     },
 }
+
+
+for path in RESOURCE_KINDS:
+    OPENAPI["paths"][path] = {"get": {**OPENAPI["paths"]["/v1/events"]["get"],
+                                      "summary": "Bounded historical " + path.rsplit("/", 1)[-1]}}
 
 
 def dispatch(config, target):
@@ -222,6 +243,9 @@ def dispatch(config, target):
         raise ValueError("Origin-form request target required")
     if parsed.path == "/v1/openapi.json" and not parsed.query:
         return 200, OPENAPI
+    if parsed.path == "/v1/health" and not parsed.query:
+        report = status(config)
+        return (200 if report["healthy"] else 503), report
     if parsed.path in ("/v1/contracts", "/v1/network/status") and not parsed.query:
         report = status(config)
         return 200, report if parsed.path.endswith("status") else {"contracts": report["contracts"],
@@ -233,7 +257,7 @@ def dispatch(config, target):
                 or any(len(values) != 1 for values in query.values())):
             raise ValueError("Expected network, contract and one reference")
         return 200, trace(config, events, **{k: v[0] for k, v in query.items()})
-    if parsed.path != "/v1/events":
+    if parsed.path != "/v1/events" and parsed.path not in RESOURCE_KINDS:
         return 404, {"error": "not_found"}
     query = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True)
     allowed = {"contract", "profile", "key", "subject", "passport", "kind", "tx_hash",
@@ -246,7 +270,7 @@ def dispatch(config, target):
             if not re.fullmatch(r"[1-9][0-9]*", args[key]):
                 raise ValueError("Invalid integer filter")
             args[key] = int(args[key])
-    return 200, events(config, **args)
+    return 200, events(config, resource_kinds=RESOURCE_KINDS.get(parsed.path), **args)
 
 
 def server_for(config, host="127.0.0.1", port=8788):

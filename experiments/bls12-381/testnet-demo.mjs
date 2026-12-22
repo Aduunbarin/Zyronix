@@ -7,12 +7,13 @@ import assert from "node:assert/strict";
 
 const [wasmPath,prover,workPath,sourceCommit,mode,...extra] = process.argv.slice(2);
 if (!wasmPath||!prover||!workPath||!/^[0-9a-f]{40}$/.test(sourceCommit??"")||
-    (mode!==undefined&&!["--challenge","--local-challenge","--passport","--delegation"].includes(mode))||extra.length) {
-    throw Error("usage: node testnet-demo.mjs WASM PROVER NEW_WORK_DIR SOURCE_COMMIT [--challenge | --local-challenge | --passport | --delegation]");
+    (mode!==undefined&&!["--challenge","--local-challenge","--passport","--delegation","--local-delegation"].includes(mode))||extra.length) {
+    throw Error("usage: node testnet-demo.mjs WASM PROVER NEW_WORK_DIR SOURCE_COMMIT [--challenge | --local-challenge | --passport | --delegation | --local-delegation]");
 }
-const local = mode === "--local-challenge";
-const delegationWasm = mode === "--delegation" ? readFileSync(process.env.ZYRONIX_DELEGATION_WASM) : null;
-const passportMode = mode === "--passport" || mode === "--delegation";
+const recovery = mode === "--local-delegation";
+const local = mode === "--local-challenge" || recovery;
+const delegationWasm = recovery || mode === "--delegation" ? readFileSync(process.env.ZYRONIX_DELEGATION_WASM) : null;
+const passportMode = recovery || mode === "--passport" || mode === "--delegation";
 const challenge = mode && !passportMode ? (await import("./challenge-testnet.mjs")).exerciseChallenge : null;
 const passport = passportMode ? (await import("./passport-testnet.mjs")).exercisePassport : null;
 const roleAuth = passportMode ? (await import("./passport-auth.mjs")).sendWithRoles : null;
@@ -24,7 +25,7 @@ if ((challenge || passportMode) && (execFileSync("git", ["rev-parse", "HEAD"], {
 const work=resolve(workPath);mkdirSync(work,{mode:0o700});
 const endpoint = new URL(local ? process.env.ZYRONIX_RPC_URL : "https://soroban-testnet.stellar.org");
 if (local && (endpoint.protocol !== "http:" || endpoint.hostname !== "127.0.0.1" || !endpoint.port || endpoint.username || endpoint.password)) {
-    throw Error("The local challenge runner requires a loopback RPC");
+    throw Error("The local runner requires a loopback RPC");
 }
 const server=new rpc.Server(endpoint.toString(), {allowHttp:local});
 const network = await server.getNetwork();
@@ -86,6 +87,19 @@ if (!local) {
         if(passportMode)await server.getAccount(address);
     }
 }
+if (recovery) {
+    // Synthetic root and accounts exist only on this disposable local chain.
+    assert.equal(source, Keypair.fromRawEd25519Seed(sha(Networks.TESTNET)).publicKey());
+    const builder = new TransactionBuilder(await server.getAccount(source), {fee:BASE_FEE,networkPassphrase:Networks.TESTNET});
+    for (const key of Object.values(roles)) {
+        builder.addOperation(Operation.createAccount({destination:key.publicKey(), startingBalance:"100"}));
+    }
+    const tx = builder.setTimeout(120).build();
+    tx.sign(signer);
+    const sent = await server.sendTransaction(tx);
+    assert.equal(sent.status, "PENDING");
+    assert.equal((await server.pollTransaction(sent.hash, {attempts:24})).status, "SUCCESS");
+}
 const pk=resolve(work,"key.secret"),witness=resolve(work,"witness.secret");
 let a=randField(),b=randField();while(a===b)b=randField();
 writeFileSync(witness,JSON.stringify({weights:[0,0],bias:0,threshold:1,rows:Array.from({length:16},(_,i)=>({features:[0,0],label:i===0})),model_salt:a,benchmark_salt:b}),{mode:0o600,flag:"wx"});
@@ -99,11 +113,12 @@ assert.equal(hex(scValToNative(uploaded)),hex(wasmHash));
 const deployed=await send("deploy",Operation.createCustomContract({wasmHash,address:Address.fromString(source),constructorArgs:[addr(source)]}));
 receipt.contract=scValToNative(deployed);save();
 const c=new Contract(receipt.contract);
-const admission=c.call("admit",struct({
-    relation:xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AtlasThreshold")]),model_owner:addr(roles ? roles.modelOwner.publicKey() : source),benchmark_owner:addr(roles ? roles.benchmarkOwner.publicKey() : source),
+const admissionFor = benchmarkOwner => c.call("admit",struct({
+    relation:xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AtlasThreshold")]),model_owner:addr(roles ? roles.modelOwner.publicKey() : source),benchmark_owner:addr(benchmarkOwner),
     model_commitment:field(commitments.model_commitment),benchmark_commitment:field(commitments.benchmark_commitment),
     circuit_digest:bytes(receipt.circuit_digest,32),setup_digest:bytes(receipt.setup_digest,32),key:keyValue(key)
 }));
+const admission = admissionFor(roles ? roles.benchmarkOwner.publicKey() : source);
 const admitted=passportMode ? await sendMulti("admit",admission,[signer,roles.modelOwner,roles.benchmarkOwner]) : await send("admit",admission);
 receipt.profile=hex(scValToNative(admitted));save();
 function prove(context) {
@@ -137,7 +152,19 @@ if (challenge) {
 } else if (passportMode) {
     receipt.protocol=network.protocolVersion;
     receipt.rustc=execFileSync("rustc",["-V"],{encoding:"utf8"}).trim();
-    await passport({server,source,roles,receipt,commitments,issuer:c,send,sendMulti,simulate,read,prove,save,work,passportWasm,delegationWasm});
+    if (recovery) {
+        // Keep the primary profile active so expired or absent dependencies cannot mask a failure.
+        const alternate = admissionFor(roles.controller.publicKey());
+        receipt.inactive_profile = hex(scValToNative(await sendMulti("admit_alternate", alternate,
+            [signer, roles.modelOwner, roles.controller])));
+        assert.notEqual(receipt.inactive_profile, receipt.profile);
+        await send("disable_alternate", c.call("disable", bytes(receipt.inactive_profile, 32)));
+    }
+    await passport({server,source,roles,receipt,commitments,issuer:c,send,sendMulti,simulate,read,prove,save,work,passportWasm,delegationWasm,recovery});
+    if (recovery) {
+        const { exerciseRecovery } = await import("../../scripts/test-delegation-archival.mjs");
+        receipt.recovery = await exerciseRecovery({ server, source, signer, receipt, simulate, sendMulti, roles });
+    }
 } else {
     await exerciseGate();
 }

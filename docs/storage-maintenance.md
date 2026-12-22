@@ -13,6 +13,10 @@ Because a fresh SDK environment does not carry native Rust function
 registrations, the test harness reattaches the same native contract code at
 the saved addresses before checking those preserved records.
 
+A separate [signed local recovery drill](archival-recovery.md) exercises
+an explicit restore transaction for 16 records across the issuer, registry
+and delegation contracts. It includes a valid control and replay checks.
+
 ## Inspect and plan
 
 From the repository root:
@@ -107,7 +111,7 @@ revocation and expiry are unchanged, and repeat a pinned live authorization
 check. Storage renewal does not renew a credential. If the registry instance
 cannot be pinned, investigate with trusted deployment evidence.
 
-The unit tests use synthetic RPC fixtures. The signed passport Testnet lifecycle is recorded; a local archival restoration drill remains outstanding (#24).
+The unit tests use synthetic RPC fixtures. The signed passport Testnet lifecycle and the [protocol 30 local archival drill](archival-recovery.md) use separate networks.
 
 ### Offline two-passport storage inventory
 

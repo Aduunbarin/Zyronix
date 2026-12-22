@@ -4,21 +4,26 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
 mode="${1:-}"
-if [[ $# -gt 1 || -n "$mode" && "$mode" != --core-v2 ]]; then
-  printf 'Usage: %s [--core-v2]\n' "$0" >&2
+if [[ $# -gt 1 || -n "$mode" && "$mode" != --core-v2 && "$mode" != --delegation ]]; then
+  printf 'Usage: %s [--core-v2 | --delegation]\n' "$0" >&2
   exit 2
 fi
 
 core="$(command -v stellar-core)"
 stellar_rpc="$(command -v stellar-rpc)"
 stellar_xdr="$(command -v stellar-xdr)"
-if [[ "$mode" == --core-v2 ]]; then
+if [[ "$mode" == --core-v2 || "$mode" == --delegation ]]; then
   passphrase='Test SDF Network ; September 2015'
   target="${CARGO_TARGET_DIR:-experiments/bls12-381/target}"
   [[ "$target" = /* ]] || target="$PWD/$target"
   cargo build --manifest-path experiments/bls12-381/Cargo.toml --target-dir "$target" --release --target wasm32v1-none --locked --lib
   cargo build --manifest-path experiments/bls12-381/Cargo.toml --target-dir "$target" --locked --release -p zyronix-bls-prover
   minimum_ttl=110
+  if [[ "$mode" == --delegation ]]; then
+    cargo build --manifest-path experiments/bls12-381/Cargo.toml --target-dir "$target" --release --target wasm32v1-none --locked \
+      -p zyronix-agent-passport -p zyronix-review-delegation
+    minimum_ttl=160
+  fi
 else
   passphrase='Standalone Network ; February 2017'
   target="${CARGO_TARGET_DIR:-target}"
@@ -154,7 +159,11 @@ printf 'Local Stellar Core reached protocol 30.\n' >&2
 
 # Use the same resource limits as Quickstart p30 and shorten the persistent TTL for this test.
 settings_url='https://raw.githubusercontent.com/stellar/quickstart/0b0244199799fa11ed2fb1b052209889bfed4487/local/core/etc/config-settings/p30/testnet.json'
-curl --fail --silent --show-error --max-time 30 "$settings_url" -o "$work/settings.json"
+if [[ -n "${ZYRONIX_P30_SETTINGS:-}" ]]; then
+  cp -- "$ZYRONIX_P30_SETTINGS" "$work/settings.json"
+else
+  curl --fail --silent --show-error --max-time 30 "$settings_url" -o "$work/settings.json"
+fi
 printf 'b94c61613be7d5cf6536173534d7bcfc7b83e2a1753a54d532c210b7189839f1  %s\n' "$work/settings.json" | sha256sum --check --status
 jq --argjson minimum_ttl "$minimum_ttl" '
   .updated_entry |= map(select(
@@ -202,7 +211,14 @@ await_ok rpc_ready
 export ZYRONIX_NETWORK_PASSPHRASE="$passphrase"
 export ZYRONIX_RPC_URL="http://127.0.0.1:$rpc_port"
 export ZYRONIX_SOURCE_SECRET="$secret"
-if [[ "$mode" == --core-v2 ]]; then
+if [[ "$mode" == --delegation ]]; then
+  revision="$(git rev-parse HEAD)"
+  export ZYRONIX_PASSPORT_WASM="$target/wasm32v1-none/release/zyronix_agent_passport.wasm"
+  export ZYRONIX_DELEGATION_WASM="$target/wasm32v1-none/release/zyronix_review_delegation.wasm"
+  (cd experiments/bls12-381 && node testnet-demo.mjs "$target/wasm32v1-none/release/zyronix_bls_experiment.wasm" \
+    "$target/release/zyronix-bls-prover" "$work/delegation" "$revision" --local-delegation > "$work/delegation-receipt.json")
+  jq '.recovery' "$work/delegation-receipt.json"
+elif [[ "$mode" == --core-v2 ]]; then
   revision="$(git rev-parse HEAD)"
   (cd experiments/bls12-381 && node testnet-demo.mjs "$target/wasm32v1-none/release/zyronix_bls_experiment.wasm" \
     "$target/release/zyronix-bls-prover" "$work/core-v2" "$revision" --local-challenge > "$work/challenge-receipt.json")

@@ -113,11 +113,27 @@ async function administer(name, op) {
   if (rpc.Api.isSimulationError(sim)) throw Error(name+" simulation failed: "+sim.error.split("\n")[0]);
   assert(!requiresRestoration(sim));
   const auth = sim.result.auth;
-  assert(auth.length <= 1 && auth.every(e => e.credentials.type === "sorobanCredentialsSourceAccount" &&
-    e.rootInvocation.subInvocations.length === 0));
-  if (name === "admit" || name === "disable") {
-    assert.equal(auth.length,1);
-    assert.equal(auth[0].rootInvocation.function.value.toXDR("base64"),op.body.value.hostFunction.value.toXDR("base64"));
+  const host = op.body.value.hostFunction;
+  if (name === "upload") {
+    assert.equal(auth.length, 0);
+  } else {
+    assert.equal(auth.length, 1);
+    assert.equal(auth[0].credentials.type, "sorobanCredentialsSourceAccount");
+    const root = auth[0].rootInvocation;
+    assert.equal(root.function.value.toXDR("base64"), host.value.toXDR("base64"));
+    if (name === "deploy") {
+      assert.equal(root.function.type, "sorobanAuthorizedFunctionTypeCreateContractV2HostFn");
+      assert.equal(root.subInvocations.length, 1);
+      const [child] = root.subInvocations;
+      const target = new Contract(scValToNative(sim.result.retval));
+      const expected = target.call("__constructor", address(admin.publicKey()));
+      assert.equal(child.function.type, "sorobanAuthorizedFunctionTypeContractFn");
+      assert.equal(child.function.value.toXDR("base64"), expected.body.value.hostFunction.value.toXDR("base64"));
+      assert.equal(child.subInvocations.length, 0);
+    } else {
+      assert.equal(root.function.type, "sorobanAuthorizedFunctionTypeContractFn");
+      assert.equal(root.subInvocations.length, 0);
+    }
   }
   const data = sim.transactionData.build();
   if (name === "upload" && BigInt(data.resourceFee) + BigInt(draft.fee) > 0xffffffffn) {

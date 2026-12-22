@@ -14,18 +14,19 @@ import {
   horizonContext, horizonKeyDigest, horizonNonce, horizonReceiptId, horizonRecordOperation, requiresRestoration,
 } from "../../dist/sdk/typescript/src/index.js";
 import { BlsClient, blsKeyValue } from "../../dist/sdk/typescript/src/bls.js";
+import { prepareUpload } from "./horizon-upload.mjs";
 import { validateHorizonRun } from "./validate-horizon.mjs";
 
 const [mode, destination, cap, ...extra] = process.argv.slice(2);
 const limit = Number(cap);
-if (mode !== "--testnet" || !destination || extra.length || !Number.isSafeInteger(limit) || limit < 1 || limit > 1_000_000_000) {
+if (mode !== "--testnet" || !destination || extra.length || !Number.isSafeInteger(limit) || limit < 1 || limit > 15_000_000_000) {
   throw Error("usage: node horizon-testnet.mjs --testnet NEW_PUBLIC_RECEIPT MAX_STROOPS_PER_TX");
 }
 process.chdir(import.meta.dirname);
 const run = (exe, ...args) => execFileSync(exe, args, {encoding:"utf8", maxBuffer:1024*1024}).trim();
 const source = run("git", "rev-parse", "HEAD");
 assert.equal(run("git", "status", "--porcelain", "--", "src", "prover", "Cargo.toml", "Cargo.lock",
-  "horizon-testnet.mjs", "validate-horizon.mjs", "horizon.py", "verify.py", "../../scripts/horizon-testnet.sh",
+  "horizon-testnet.mjs", "horizon-upload.mjs", "validate-horizon.mjs", "horizon.py", "verify.py", "../../scripts/horizon-testnet.sh",
   "../../sdk/typescript/src", "../../package-lock.json"), "", "Commit runtime sources before recording evidence");
 const python = process.env.ZYRONIX_VERIFY_PYTHON ?? "python3";
 run(python, "-c", "import horizon");
@@ -76,15 +77,21 @@ async function account(signer) {
   return result;
 }
 
-async function submit(name, tx, signer) {
+async function submit(name, tx, signer, wrap) {
   assert.equal(tx.source, signer.publicKey());
   assert.equal(tx.networkPassphrase, Networks.TESTNET);
   assert.equal((await server.getNetwork()).passphrase, Networks.TESTNET);
   assert.equal(tx.signatures.length,0);
   assert.equal(tx.operations.length,1);
-  assert(BigInt(tx.fee) > 0n && BigInt(tx.fee) <= BigInt(limit), name+" exceeds fee cap");
+  assert(BigInt(tx.fee) > 0n && BigInt(tx.fee) <= BigInt(name === "upload" ? limit : Math.min(limit, 1_000_000_000)), name+" exceeds fee cap");
   const resources = tx.toEnvelope().value.tx.ext.value.resources;
   tx.sign(signer);
+  if (wrap) {
+    tx = wrap();
+    assert.equal(tx.feeSource, signer.publicKey());
+    assert(BigInt(tx.fee) <= BigInt(limit));
+    tx.sign(signer);
+  }
   const hash = hex(tx.hash());
   const sent = await server.sendTransaction(tx);
   assert.equal(sent.hash, hash);
@@ -111,6 +118,12 @@ async function administer(name, op) {
   if (name === "admit" || name === "disable") {
     assert.equal(auth.length,1);
     assert.equal(auth[0].rootInvocation.function.value.toXDR("base64"),op.body.value.hostFunction.value.toXDR("base64"));
+  }
+  const data = sim.transactionData.build();
+  if (name === "upload" && BigInt(data.resourceFee) + BigInt(draft.fee) > 0xffffffffn) {
+    assert.equal(auth.length, 0);
+    const {inner, wrap} = prepareUpload(draft, data, limit);
+    return submit(name, inner, admin, wrap);
   }
   return submit(name,rpc.assembleTransaction(draft,sim).build(),admin);
 }

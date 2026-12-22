@@ -27,7 +27,7 @@ export async function validateHorizonRun(run) {
   assert(StrKey.isValidEd25519PublicKey(run.admin) && StrKey.isValidEd25519PublicKey(run.subject));
   assert.notEqual(run.admin,run.subject);
   for (const value of [run.protocol,run.wasmBytes,run.maxFee]) positive(value);
-  assert(run.maxFee <= 1_000_000_000);
+  assert(run.maxFee <= 15_000_000_000);
   for (const value of [run.wasmHash,run.circuitDigest,run.setupDigest]) digest(value);
   shape(run.trust,"network verifier verifierWasm keyDigest profile model");
   assert.equal(run.trust.network,run.network);
@@ -47,6 +47,7 @@ export async function validateHorizonRun(run) {
     for (const key of ["ledger","fee","maxFee","instructions","signedBytes"]) positive(tx[key]);
     assert(Number.isSafeInteger(tx.writeBytes) && tx.writeBytes >= 0);
     assert(tx.ledger > previous && tx.fee <= tx.maxFee && tx.maxFee <= run.maxFee);
+    if (name !== "upload") assert(tx.maxFee <= 1_000_000_000);
     previous = tx.ledger;
   }
   const codes = {replay:4, duplicate:2, wrong_action:4, wrong_subject:4, zero:4, expired:3, wrong_request:5, disabled:4};

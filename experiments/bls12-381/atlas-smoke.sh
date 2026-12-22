@@ -17,7 +17,25 @@ with open(sys.argv[1],"x") as f:
                "model_salt":f"{a:064x}","benchmark_salt":f"{b:064x}"},f)
 PY
 "$prover" setup "$work/key.secret" > "$work/vk.json"
-"$prover" prove "$work/key.secret" "$work/witness.secret" "$(printf '%064d' 1)" 12 > "$work/evaluation.json"
+python3 - "$prover" "$work" <<'PY'
+import json, pathlib, resource, subprocess, sys, time
+prover, work = sys.argv[1], pathlib.Path(sys.argv[2])
+start = time.perf_counter()
+with (work/"evaluation.json").open("x") as out:
+    subprocess.run([prover, "prove", str(work/"key.secret"), str(work/"witness.secret"),
+                    "1".zfill(64), "12"], stdout=out, check=True)
+elapsed = time.perf_counter() - start
+proof = json.loads((work/"evaluation.json").read_text())["proof"]
+proof_bytes = sum(len(bytes.fromhex(proof[name])) for name in ("a", "b", "c"))
+if proof_bytes != 384:
+    raise SystemExit("Atlas16 proof encoding size regression")
+# Linux ru_maxrss is KiB. Record, rather than gate on, machine-dependent latency/RSS.
+rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+if sys.platform == "darwin":
+    rss //= 1024
+print(json.dumps({"scope": "synthetic_local_proving", "proof_bytes": proof_bytes,
+                  "prove_seconds": round(elapsed, 3), "peak_rss_kib": rss}))
+PY
 python3 - "$work" <<'PY'
 import json,pathlib,sys
 p=pathlib.Path(sys.argv[1]);e=json.loads((p/"evaluation.json").read_text())
@@ -29,4 +47,11 @@ v={"curve":"bls12-381","relation":"atlas16-bls12-381-threshold-v1","key":json.lo
 PY
 python3 verify.py "$work/atlas-vector.json" atlas16-bls12-381-threshold-v1
 ZYRONIX_ATLAS_VECTOR="$work/atlas-vector.json" python3 -m unittest -v test_atlas_verify
-"$prover" describe
+python3 - "$prover" <<'PY'
+import json, subprocess, sys
+shape = json.loads(subprocess.check_output([sys.argv[1], "describe"]))
+if (shape["relation"], shape["constraints"], shape["instance_variables"], shape["witness_variables"]) != (
+        "atlas16-bls12-381-threshold-v1", 2130, 6, 2110):
+    raise SystemExit("Atlas16 circuit shape changed; review and update the baseline")
+print(json.dumps(shape))
+PY

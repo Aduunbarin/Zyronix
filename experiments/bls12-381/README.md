@@ -2,7 +2,7 @@
 
 A separately versioned supplied-key Groth16 verification experiment, using CAP-0059 native Soroban BLS12-381 functions. This package is isolated from the original workspace and does not modify the reference contract or its Mainnet restrictions. The experiment itself also denies Mainnet verification.
 
-**Not a certificate issuer or trusted profile registry.** The caller supplies the verification key. An accepted proof establishes the pairing equation for the supplied key and inputs only, not key provenance, model quality, subject authorization or replay resistance. Context scalar 1 is synthetic. No live deployment or trusted ceremony is claimed.
+**Supplied-key verification is not certification.** The caller supplies the verification key to the mathematical entrypoints; the separate experimental admitted-key registry is described below. An accepted proof establishes the pairing equation for the supplied key and inputs only, not key provenance, model quality, subject authorization or replay resistance. Context scalar 1 is synthetic. No live deployment or trusted ceremony is claimed.
 
 ## Relation
 
@@ -33,20 +33,46 @@ On LAUGHTER with Rust 1.97.1 and SDK 25.3.2: native library check and release WA
 
 ## Release manifest and size budgets
 
-Run the three release builds from this directory on a committed, unmodified checkout:
+Run the four release builds from this directory on a committed, unmodified checkout:
 
     cargo build --locked --release --target wasm32v1-none --lib
     cargo build --locked --release --target wasm32v1-none -p zyronix-capability-gate
     cargo build --locked --release --target wasm32v1-none -p zyronix-agent-passport
+    cargo build --locked --release --target wasm32v1-none -p zyronix-review-delegation
     python3 release_manifest.py create > /tmp/release-manifest.json
     python3 release_manifest.py check --manifest /tmp/release-manifest.json
     python3 release_manifest.py sbom > /tmp/sbom.json
 
-`create` refuses a modified tree or a rustc that differs from `rust-toolchain.toml`, and records the source commit, toolchain, build commands, SHA-256 of the build inputs (manifests, `Cargo.lock`, toolchain pin) and each WASM's digest and size. `check` fails on digest drift against a manifest or on a size above the reviewed budget in `release_manifest.py` (issuer 57,344 bytes, gate 12,288 bytes, passport 24,576 bytes); `budget` checks sizes alone. `sbom` is a CycloneDX 1.5 inventory of every `Cargo.lock` package, dev and build tooling included, with crates.io checksums. CI runs all three after the release builds. Status is always `unsigned_unreviewed`: the manifest is not a signature, audit or deployment record.
+`create` refuses a modified tree or a rustc that differs from `rust-toolchain.toml`, and records the source commit, toolchain, build commands, SHA-256 of the build inputs (manifests, `Cargo.lock`, toolchain pin) and each WASM's digest and size. `check` fails on digest, path, size or budget metadata drift against a manifest or on a size above the reviewed budget in `release_manifest.py` (issuer 57,344 bytes, gate 12,288 bytes, passport 24,576 bytes); `budget` checks sizes alone. `sbom` is a CycloneDX 1.5 inventory of every `Cargo.lock` package, dev and build tooling included, with crates.io checksums. CI runs all three after the release builds. Status is always `unsigned_unreviewed`: the manifest is not a signature, audit or deployment record.
 
 On 8 December 2026 two clean rebuilds with Rust 1.94.0 produced identical WASM (issuer 50,599 bytes `7fec7dcd…`, gate 9,069 bytes `714bb030…`). The deployed Testnet build in `docs/deployments/bls-testnet.json` came from an earlier source and toolchain; its digests are expected to differ.
 
 Release checklist: build from a reviewed commit with the pinned toolchain; run the CI matrix; keep the manifest and SBOM with the release notes; raise a budget only in a reviewed change that states why; record simulated maximum fees separately from charged fees; treat Testnet receipts as historical because resets and archival can remove state; roll back by redeploying a previously manifested build rather than upgrading in place; keep the Mainnet restrictions. No package is published by these steps.
+
+## Reproducible resource measurements
+
+The Atlas16 smoke script creates a fresh synthetic witness and setup in a
+private temporary directory. It now records proof-generation elapsed seconds
+and peak child RSS (KiB on Linux/macOS), and fails if the public proof is not
+384 bytes or the declared circuit shape differs from the reviewed baseline
+of 2,130 constraints, six instance variables, and 2,110 witness variables.
+On December 22, 2026, a local synthetic run using the existing pinned desktop build reported 384 proof bytes, 2.057 seconds and 18,048 KiB peak RSS; all four independent Atlas verifier tests passed. Proving time and RSS are observations, not machine-independent CI ceilings.
+Fresh randomized proof bytes are not expected to match a prior fixture.
+
+The CI release-WASM `interop` and `policy_gate` tests print the local host
+instruction, memory, storage-entry and byte resource estimates. The existing
+host budget assertions and release manifest enforce ceilings independently
+of the timing observation. Local host estimates are not network fees.
+For historical network charges and maximum simulated fees consult
+[the signed challenge receipt](../../docs/deployments/bls-challenge-testnet.json)
+and [archival recovery](../../docs/archival-recovery.md).
+The [Horizon receipt history](../../docs/horizon-testnet.md) independently
+checks public transaction signatures and results; do not claim that an
+unsigned release manifest verifies a release signature.
+
+Review a changed circuit shape explicitly; preserve private witness and key
+cleanup and do not upload secret proving artifacts. Release CI must run the
+fresh randomized smoke and independent verifier before publishing anything.
 
 ## Next steps
 
@@ -62,11 +88,11 @@ The original Atlas16 experimental branch is consolidated here: the `prover` memb
     bash atlas-smoke.sh target/debug/zyronix-bls-prover
     cargo test --locked --test atlas_interop
 
-No BLS certificate issuance or deployment is claimed. Issue #7 remains open for profile governance, subject/context binding and replay protection; #8 remains open for further private metrics.
+This supplied-key section does not assert certificate issuance. The separate registry below has historical Testnet certification evidence; #7 and #8 track the broader governance and metrics work.
 
 ## Admitted-key certification prototype
 
-The experimental contract now requires an administrator at construction. Admission pins a relation, both artifact owners, canonical commitments, nonzero circuit and setup digests, and the full validated verification key. The content-addressed profile is immutable and can be disabled. Certification requires subject authorization and a proof bound to the network, current contract, profile, subject and nonce via a canonical 248-bit context. Certificate identity prevents duplicate issuance for the same tuple. Content-addressed policies pin profile, minimum and ledger freshness; revocation and disabling fail closed. The threshold metric is a lower bound, never an exact score. Setup digests are declarations rather than verified ceremony transcripts, and admin/owners are trusted for correct key admission. No production or live deployment claim. Persistent storage/TTL recovery, admin rotation, complete metrics, audited key admission and independent review remain outstanding.
+The experimental contract now requires an administrator at construction. Admission pins a relation, both artifact owners, canonical commitments, nonzero circuit and setup digests, and the full validated verification key. The content-addressed profile is immutable and can be disabled. Certification requires subject authorization and a proof bound to the network, current contract, profile, subject and nonce via a canonical 248-bit context. Certificate identity prevents duplicate issuance for the same tuple. Content-addressed policies pin profile, minimum and ledger freshness; revocation and disabling fail closed. The threshold metric is a lower bound, never an exact score. Setup digests are declarations rather than verified ceremony transcripts, and admin/owners are trusted for correct key admission. No production claim. Historical Testnet certification and revocation are recorded in [Core V2 evidence](../../docs/bls-testnet.md), and local archival recovery is separately documented in [archival recovery](../../docs/archival-recovery.md). Audited admission and independent review remain outstanding.
 
     cargo test --locked --test certification
 

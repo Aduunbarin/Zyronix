@@ -55,10 +55,18 @@ class ReleaseManifest(unittest.TestCase):
         gate = self.base / rm.ARTIFACTS["zyronix_capability_gate"]["path"]
         gate.write_bytes(rm.WASM_MAGIC + b"\x01" * rm.ARTIFACTS["zyronix_capability_gate"]["budget_bytes"])
         problems = rm.check(manifest, self.base)
-        self.assertEqual(len(problems), 2)
+        self.assertEqual(len(problems), 3)
         self.assertTrue(any("exceeds budget" in p for p in problems))
         self.assertTrue(any("differs from manifest" in p for p in problems))
         self.assertEqual(len(rm.check(None, self.base)), 1)  # budget-only mode
+
+    def test_manifest_rejects_misreported_artifact_metadata(self):
+        for field, value in (("path", "other.wasm"), ("bytes", 1),
+                             ("budget_bytes", 10**9), ("bytes", True), ("sha256", "0"*64)):
+            with self.subTest(field=field, value=value):
+                manifest = self.manifest()
+                manifest["artifacts"][0][field] = value
+                self.assertTrue(any(field + " " in p for p in rm.check(manifest, self.base)))
 
     def test_rejects_non_wasm_and_foreign_manifests(self):
         manifest = self.manifest()

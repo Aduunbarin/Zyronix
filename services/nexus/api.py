@@ -347,7 +347,9 @@ class Context:
         # The request's session and CSRF token are checked in the same write
         # transaction, so a concurrent rotation or revocation cannot race it.
         self.db.execute("DELETE FROM sessions WHERE account = ?", (self.actor,))
+        self.db.execute("DELETE FROM challenges WHERE account = ?", (self.actor,))
         audit(self.db, self.now, self.actor, "session.revoked_all")
+        self.set_cookie(self.app.challenge_cookie, "", 0)
         self.set_cookie(self.app.session_cookie, "", 0)
         return {"logged_out": True}
 

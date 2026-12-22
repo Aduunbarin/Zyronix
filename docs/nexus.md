@@ -75,8 +75,9 @@ weights, thresholds or contract account authorization.
 
 `POST /v1/session/logout-all` revokes every current application session for
 the signed-in G account. It requires the current session, the configured origin
-and a CSRF token, clears the current browser cookie and leaves other accounts'
-sessions intact. Use an empty JSON object as its body.
+and a CSRF token. It also cancels outstanding sign-in challenges for that account,
+clears both browser cookies and leaves other accounts' sessions and challenges
+intact. A fresh sign-in challenge is required to log in again. Use an empty JSON object as its body.
 
 Session and challenge binding cookies use `HttpOnly`, `SameSite=Strict` and
 `Path=/`. HTTPS origins also set `Secure` and use the `__Host-` prefix. The

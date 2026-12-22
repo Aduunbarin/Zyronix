@@ -1,0 +1,89 @@
+[
+  {
+    "name": "unknown relation",
+    "path": [
+      "relation"
+    ],
+    "value": "atlas16-bls12-381-threshold-v2"
+  },
+  {
+    "name": "wrong curve",
+    "path": [
+      "curve"
+    ],
+    "value": "bn254"
+  },
+  {
+    "name": "unknown envelope field",
+    "path": [
+      "unexpected"
+    ],
+    "value": true
+  },
+  {
+    "name": "missing context",
+    "path": [
+      "evaluation",
+      "context"
+    ],
+    "remove": true
+  },
+  {
+    "name": "noncanonical scalar",
+    "path": [
+      "evaluation",
+      "context"
+    ],
+    "value": "73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001"
+  },
+  {
+    "name": "zero G1",
+    "path": [
+      "evaluation",
+      "proof",
+      "a"
+    ],
+    "value": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+    "name": "truncated G2",
+    "path": [
+      "evaluation",
+      "proof",
+      "b"
+    ],
+    "value": "010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
+  },
+  {
+    "name": "coordinate at modulus",
+    "path": [
+      "key",
+      "alpha"
+    ],
+    "value": "1a0111ea397fe69a4b1ba7b6434bacd764774b84f38512bf6730d2a0f6b0f6241eabfffeb153ffffb9feffffffffaaab010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
+  },
+  {
+    "name": "wrong metric",
+    "path": [
+      "evaluation",
+      "minimum_correct"
+    ],
+    "value": 17
+  },
+  {
+    "name": "boolean metric",
+    "path": [
+      "evaluation",
+      "minimum_correct"
+    ],
+    "value": true
+  },
+  {
+    "name": "wrong IC length",
+    "path": [
+      "key",
+      "ic"
+    ],
+    "value": []
+  }
+]

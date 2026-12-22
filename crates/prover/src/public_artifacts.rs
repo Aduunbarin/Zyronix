@@ -208,6 +208,41 @@ mod public_vectors {
     }
 
     #[test]
+    fn shared_bls_negative_vectors() {
+        let original: Value = serde_json::from_str(include_str!(
+            "../../../tools/verify/fixtures/bls-atlas16/vector.json"
+        ))
+        .unwrap();
+        let cases: Value = serde_json::from_str(include_str!(
+            "../../../circuits/fixtures/public-artifact-rejections.json"
+        ))
+        .unwrap();
+        let relation = "atlas16-bls12-381-threshold-v1";
+        assert!(inspect_public_proof(&original, relation).is_ok());
+        for case in cases.as_array().unwrap() {
+            let mut package = original.clone();
+            let names = case["path"].as_array().unwrap();
+            let (last, parents) = names.split_last().unwrap();
+            let mut object = &mut package;
+            for parent in parents {
+                object = object.get_mut(parent.as_str().unwrap()).unwrap();
+            }
+            let map = object.as_object_mut().unwrap();
+            let name = last.as_str().unwrap();
+            if case["remove"] == true {
+                assert!(map.remove(name).is_some());
+            } else {
+                map.insert(name.to_owned(), case["value"].clone());
+            }
+            assert!(
+                inspect_public_proof(&package, relation).is_err(),
+                "accepted negative case: {}",
+                case["name"]
+            );
+        }
+    }
+
+    #[test]
     fn existing_bn254_vectors() {
         for (relation, key, evaluation) in [
             (

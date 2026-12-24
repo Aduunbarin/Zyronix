@@ -47,15 +47,17 @@ assert(exported(code.issuer).includes("certify") && !exported(code.issuer).inclu
 assert(exported(code.verifier).includes("record") && !exported(code.verifier).includes("certify"));
 assert(exported(code.application).includes("execute"));
 
-// Retry only idempotent reads. A submission is never repeated.
+// No usable response: a transport failure, a gateway status, or an empty body the SDK cannot parse.
+const unavailable = error => (error.isAxiosError && (!error.response || [429, 502, 503, 504].includes(error.response.status))) ||
+  (error instanceof TypeError && error.message === "Cannot convert undefined or null to object");
+// Only for idempotent reads and simulations.
 async function retry(call) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await call();
     } catch (error) {
       const busy = error.code === -32004 && /queue full/i.test(error.message);
-      const transient = error.isAxiosError && (!error.response || [429, 502, 503, 504].includes(error.response.status));
-      if (attempt >= 7 || !(busy || transient)) throw error;
+      if (attempt >= 7 || !(busy || unavailable(error))) throw error;
       await delay(Math.min(8000, 1000 * 2 ** attempt));
     }
   }
@@ -166,13 +168,21 @@ async function submit(name, tx, signers, { wrap, status = "SUCCESS" } = {}) {
   assert(BigInt(tx.fee) > 0n && BigInt(tx.fee) <= BigInt(name.startsWith("upload_") ? limit : Math.min(limit, 1_000_000_000)),
     name + " exceeds the fee cap");
   const hash = hex(tx.hash());
-  try {
-    const sent = await server.sendTransaction(tx);
-    assert.equal(sent.hash, hash);
-    assert(["PENDING", "DUPLICATE"].includes(sent.status), name + " submission " + sent.status);
-  } catch (error) {
-    if (!error.isAxiosError) throw error;
-    console.error("Submission response unavailable. Checking exact hash", hash);
+  // Resend only this exact signed envelope. Its hash and sequence number can apply at most once.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const sent = await server.sendTransaction(tx);
+      assert.equal(sent.hash, hash);
+      if (["PENDING", "DUPLICATE"].includes(sent.status)) break;
+      assert.equal(sent.status, "TRY_AGAIN_LATER", name + " submission " + sent.status);
+    } catch (error) {
+      if (!unavailable(error)) throw error;
+    }
+    console.error("No submission response for", hash);
+    if (attempt >= 4) break;
+    // An earlier attempt may already have been applied.
+    if ((await server.getTransaction(hash)).status !== "NOT_FOUND") break;
+    await delay(2000);
   }
   const result = await server.pollTransaction(hash, { attempts: 24 });
   assert.equal(result.status, status, name + " returned " + result.status);
@@ -221,10 +231,14 @@ async function read(target, method, ...args) {
 
 async function fund() {
   for (const publicKey of Object.values(who)) {
-    const faucet = await fetch("https://friendbot.stellar.org/?addr=" + publicKey, { signal: AbortSignal.timeout(30000), redirect: "error" });
-    if (!faucet.ok) throw Error("Testnet faucet returned " + faucet.status);
-    await faucet.json();
-    // Friendbot can confirm before RPC indexes the ledger. This waits on reads only.
+    // Friendbot funds an address once, so a repeated request after a lost response is harmless.
+    // The account read below decides, and also waits for RPC to index the funding ledger.
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const faucet = await fetch("https://friendbot.stellar.org/?addr=" + publicKey,
+        { signal: AbortSignal.timeout(30000), redirect: "error" }).catch(() => null);
+      if (faucet?.ok || faucet?.status === 400) break;
+      await delay(3000);
+    }
     await server.getAccount(publicKey);
   }
 }
@@ -467,9 +481,17 @@ async function capture() {
   for (let page = 0; page < 50; page++) {
     const params = cursor ? { filters, pagination: { cursor, limit: 100 } }
       : { startLedger: Math.min(...ledgers), filters, pagination: { limit: 100 } };
-    const response = await fetch(TESTNET_RPC, { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getEvents", params }), signal: AbortSignal.timeout(30000), redirect: "error" });
-    const { result, error } = await response.json();
+    let reply;
+    for (let attempt = 0; !reply; attempt++) {
+      try {
+        reply = await (await fetch(TESTNET_RPC, { method: "POST", headers: { "content-type": "application/json" }, redirect: "error",
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getEvents", params }), signal: AbortSignal.timeout(30000) })).json();
+      } catch (error) {
+        if (attempt >= 7) throw error;
+        await delay(3000);
+      }
+    }
+    const { result, error } = reply;
     if (error) throw Error("getEvents " + error.message);
     events.push(...result.events);
     if (!result.events.length || !result.cursor || result.cursor === cursor) break;

@@ -31,6 +31,7 @@
       "ledger": 6335914,
       "tx_hash": "1d33b91121e2197ca02cb0fb2877226c68befcab5a5199f803912104feac0344",
       "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+      "success_source": "event_flag",
       "fields": {
         "controller": "GAXDYQJZFKB666GXEWJXINRXHWLJC6WYIR6VKNEX2PT27IAIOBHLQA5B",
         "passport": "9fdf3a9aba6da94489edb54dcefa2469556dd24940c7dae20732ca28e23b8f08"
@@ -45,6 +46,7 @@
       "ledger": 6335915,
       "tx_hash": "28d001c5b3b65c072a02abf4044d4b3d162f227d663a061367bc79344fb8007e",
       "subject": "GDMNZGN7Z7MNAQBU7Q4GCDOMXARUD5HYF2KRFL3F6BLMS36SWDAIGSJ2",
+      "success_source": "event_flag",
       "fields": {
         "action": "973e05d606de36f71e2a389521bd41ecad480d54592f8f29b84234689d43d2dd"
       }

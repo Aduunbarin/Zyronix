@@ -1,0 +1,40 @@
+{
+  "source": "Stellar Testnet getTransaction, read-only capture for the composite review. Hash, status and ledger only.",
+  "transactions": [
+    {
+      "hash": "f662b7468ce10aa1287f4676c4036210dab13c42839d2868ee8d680d0e26ff1d",
+      "status": "SUCCESS",
+      "ledger": 6415624
+    },
+    {
+      "hash": "f2d957f88d7a032df44d59c0e483fc2aa27ee631dc0e411e447a33a262b20119",
+      "status": "SUCCESS",
+      "ledger": 6415627
+    },
+    {
+      "hash": "2d9afdd4df0e4aab02a6ab5dda580637a74677ae57db61c3d95a00fae5dbf712",
+      "status": "SUCCESS",
+      "ledger": 6415707
+    },
+    {
+      "hash": "d1305cdfb0c84cb6590f2f6831276291ec1843eda9a3f116728c51ab00d777f7",
+      "status": "SUCCESS",
+      "ledger": 6415709
+    },
+    {
+      "hash": "80a059f558171c2c42d78616a630cf343ac38655b077427606811e67b7f3b936",
+      "status": "SUCCESS",
+      "ledger": 6415768
+    },
+    {
+      "hash": "20668cd077e181fdc8b3b02904f9014d68b305c2f60eb98dffa8dd9c271d8683",
+      "status": "SUCCESS",
+      "ledger": 6415841
+    },
+    {
+      "hash": "435fc66b77ee65eb0a73a637580386d1daa9ae18318f1b75670c669fac1eac9c",
+      "status": "FAILED",
+      "ledger": 6415755
+    }
+  ]
+}

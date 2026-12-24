@@ -12,6 +12,38 @@ def trace(config, query, *, network, contract, key=None, tx_hash=None):
     if contract not in profiles:
         raise ValueError("Unknown pinned contract")
     issues, timeline, observations = set(), {}, {}
+    # Every statement seen about each transaction, from event flags and lookups.
+    flags, lookups = {}, {}
+
+    def call_success(row):
+        """(success, source); success is None when neither source establishes it."""
+        flag = row["event"].get("inSuccessfulContractCall")
+        stated, looked = flags.setdefault(row["tx_hash"], set()), lookups.setdefault(row["tx_hash"], set())
+        if flag is True or flag is False:
+            stated.add(flag)
+        if row.get("failed_flag_seen"):
+            stated.add(False)
+        result = row.get("transaction_result")
+        status = None
+        if result and result["status"] in ("SUCCESS", "FAILED"):
+            if result["ledger"] == row["ledger"]:
+                status = result["status"]
+                looked.add(status)
+            else:
+                issues.add("Transaction lookup ledger disagrees with the event")
+        if len(looked) > 1:
+            issues.add("Transaction lookups disagree")
+        if True in stated and "FAILED" in looked or False in stated and "SUCCESS" in looked:
+            issues.add("Event flag conflicts with transaction lookup")
+        if flag is False:
+            return False, "event_flag"
+        if status == "FAILED":
+            return False, "transaction_lookup"
+        if flag is True:
+            return True, "event_flag"
+        if flag is None and status == "SUCCESS":
+            return True, "transaction_lookup"
+        return None, None
 
     def read(address, profile, **filters):
         if profiles.get(address) != profile:
@@ -34,18 +66,20 @@ def trace(config, query, *, network, contract, key=None, tx_hash=None):
         result = []
         for row in page["events"]:
             event = row["event"]
-            if event.get("inSuccessfulContractCall") is False:
-                issues.add("Failed event excluded")
-                continue
             # Protocol 30 RPC captures can omit the success flag. Preserve
             # discovery without silently promoting history to acceptance.
-            confirmed = event.get("inSuccessfulContractCall") is True
-            if not confirmed:
+            success, source = call_success(row)
+            if success is False:
+                issues.add("Failed event excluded")
+                continue
+            if success is None:
                 issues.add("RPC omitted call success. Check the transaction result separately")
             item = {k: row[k] for k in ("contract", "profile", "kind", "key", "id",
                                          "ledger", "tx_hash", "subject")}
-            if not confirmed:
+            if success is None:
                 item["call_status"] = "unconfirmed"
+            else:
+                item["success_source"] = source
             if row["kind"] in EVENT_FIELDS:
                 try:
                     item["fields"] = event_fields(row["kind"], event.get("value"))

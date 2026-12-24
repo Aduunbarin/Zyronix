@@ -102,6 +102,12 @@ window.addEventListener("hashchange", () => {
   if (location.hash !== "#main") show(currentView(), true);
 });
 
+// Re-enable a button that was disabled while working and give back any focus it lost.
+function release(button) {
+  button.disabled = false;
+  if (document.activeElement === document.body) button.focus({ preventScroll: true });
+}
+
 function clearProof() {
   proof = prepared = undefined;
   el("proof-output").hidden = true;
@@ -123,8 +129,12 @@ function studioMode(mode) {
   status("proof-status", "Ready for your next evaluation.");
 }
 
-function studioControls(busy) {
+function studioControls(busy, statusId) {
   studioBusy = busy;
+  // Disabling or hiding the focused button drops keyboard focus, so move it to the announced status.
+  if (busy && el("studio").contains(document.activeElement) && document.activeElement.matches("button")) {
+    el(statusId).focus({ preventScroll: true });
+  }
   for (const button of document.querySelectorAll("#studio button")) button.disabled = busy;
 }
 
@@ -152,7 +162,7 @@ function presentProof(bundle) {
 async function runStudio(task, pending) {
   if (studioBusy) return;
   clearProof();
-  studioControls(true);
+  studioControls(true, "proof-status");
   status("proof-status", pending);
   try {
     presentProof(await task());
@@ -261,7 +271,7 @@ el("prepare-transaction").addEventListener("click", async () => {
   if (studioBusy || proof?.type !== "testnet") return;
   prepared = undefined;
   el("transaction-review").hidden = true;
-  studioControls(true);
+  studioControls(true, "transaction-status");
   status("transaction-status", "Connecting Freighter and simulating the certification…");
   try {
     const address = await wallet();
@@ -285,7 +295,7 @@ el("sign-transaction").addEventListener("click", async () => {
   const { transaction, client } = prepared;
   const { binding } = proof;
   prepared = undefined;
-  studioControls(true);
+  studioControls(true, "transaction-status");
   let submittedHash;
   let attempted = false;
   try {
@@ -522,7 +532,7 @@ el("dashboard-refresh").addEventListener("click", async () => {
       ["Certificate", current.certificate], ["Issued at", current.issuedAt ?? "Unavailable"], ["Scope", "Live state only; no policy evaluated"]]);
     status("dashboard-status", "Reference contract read completed. Verify a specific policy separately.");
   } catch (error) { status("dashboard-status", displayError(error), "bad"); }
-  finally { button.disabled = false; }
+  finally { release(button); }
 });
 
 const artifactForm = el("artifact-form");
@@ -571,7 +581,7 @@ async function loadHistory(next = false) {
     status("history-status", s.gap ? "Index has a coverage gap; history may be incomplete." : data.events.length ? "Indexed page loaded. Verify current state on Stellar." : "No events in this page.");
     more.disabled = !historyCursor;
   } catch (error) { historyCursor = null; status("history-status", displayError(error), "bad"); }
-  finally { refresh.disabled = false; }
+  finally { release(refresh); }
 }
 el("history-refresh").addEventListener("click", () => void loadHistory());
 el("history-next").addEventListener("click", () => void loadHistory(true));
@@ -594,7 +604,7 @@ el("account-connect").addEventListener("click", async () => {
     renderFacts("account-facts", [["Selected address", address], ["Network", "Stellar Testnet"], ["Scope", "Local wallet access only"]]);
     status("account-status", "Account selected. No transaction signed.");
   } catch (error) { if (request === accountRequest) status("account-status", displayError(error), "bad"); }
-  finally { if (request === accountRequest) el("account-connect").disabled = false; }
+  finally { if (request === accountRequest) release(el("account-connect")); }
 });
 el("account-clear").addEventListener("click", clearAccount);
 el("privacy-clear").addEventListener("click", () => {

@@ -6,6 +6,13 @@
   challenge client and a [fail-closed policy check](docs/bls-sdk.md#rust-contracts).
   The v1 interface and its WASM hash are unchanged.
 
+## Core V2 and Horizon administrator authorization tests
+
+- Added exact-authorization tests for registry and Horizon admission,
+  disablement, constructors, certificate revocation and policy publication,
+  plus denial after disablement. No contract behaviour or ABI changed.
+- The tests record that disabling a profile does not ban its key.
+
 ## Signed composite review on Testnet
 
 - Published a [signed verified review](docs/verified-review-testnet.md): one

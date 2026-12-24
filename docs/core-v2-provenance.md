@@ -245,10 +245,22 @@ current demo scripts set other values.
 
 ### Authorization tests
 
-`test_corev2.py` tests reviewer authorization off-chain. In the contracts, `tests/certification.rs`
-tests that admission and certification without authorization are denied and that a disabled profile
-cannot certify. There is **no** test here of unauthorized registry or Horizon `disable` or registry `revoke`, of a multisignature
-admin, or of signer rotation. Those are required before the governance criterion is met.
+`test_corev2.py` tests reviewer authorization off-chain. On-chain,
+[`tests/admin_authorization.rs`](../experiments/bls12-381/tests/admin_authorization.rs) uses exact
+`mock_auths` entries against the native contracts:
+
+- Registry `admit`, `disable`, `revoke` and `publish_policy` abort without the admin, including when
+  the subject, an owner or an unrelated account authorizes; `admit` also aborts without either owner.
+  Stored state is unchanged after each denial and the call succeeds with the right authorization.
+- Horizon `admit` and `disable`, and both constructors, require the administrator.
+- A disabled profile denies `certify` and `satisfies`, or `record` and `consume`. Disabling again is
+  harmless.
+- Two `current_behaviour_...` tests record that the admin can admit a disabled profile's key again
+  under another digest. They document a limitation, not a guarantee.
+
+`mock_auths` stands in for the account's signature check. There is **no** test of a multisignature
+admin account, its thresholds or signer rotation, and none of these cases runs against release WASM
+or a live network. The multisignature and recovery design therefore remains untested.
 
 ## Specialist review plan
 

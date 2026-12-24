@@ -77,8 +77,8 @@ examples confer no authority.
 
 Private witness JSON must be an object with unique named fields. Positional arrays are rejected. The object has exactly `weights` and `features` (two-element arrays),
 `bias`, `threshold`, `model_salt`, and `input_salt`. All six classifier numbers
-are unsigned integers 0–255 with scale one and zero point zero. Signed values,
-floats, rounding, saturation and preprocessing are unsupported. The two salts
+are unsigned integers 0–255 with scale one and zero point zero. For signed values see
+[Horizon4 signed](horizon-signed.md). Floats, rounding, saturation and preprocessing are unsupported. The two salts
 are distinct nonzero canonical Fr scalars. Generate them independently and
 uniformly with a cryptographic RNG. Store private inputs locally with restrictive
 permissions. Keep the model salt stable only for the intended model identity.

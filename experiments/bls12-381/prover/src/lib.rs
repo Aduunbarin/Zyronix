@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod atlas;
 pub mod horizon;
+pub mod horizon_signed;
 mod key_codec;
 pub mod metrics;
 pub use key_codec::decode_key_for_shape;

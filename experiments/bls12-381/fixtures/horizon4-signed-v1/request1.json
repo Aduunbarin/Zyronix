@@ -1,0 +1,12 @@
+{
+  "network": "e15c17e91ea153094bec5704a46a2ab6b5be7a69c44c0f32dba79db87e63a6ba",
+  "verifier": "1a16bdbc8e12300af37369e889f77e9d4311cc870d2b1cdb840c1fb5b84686f4",
+  "profile": "c9f1a5bd58520426934df66f422a34170bdbf1767951bb287f2bfda7d953f32c",
+  "subject": "796c3e183cb3a1df2f6c81f855ee81c3ea336616239a9b78717adfdc9c9d9680",
+  "nonce": "bbc7c15bedb43ea4e951431713657ce1364dec9c37349605750c7f195db45acb",
+  "action": "462fa1560c14ae1c31f508056e301c584e4996afc043a23b70fdcfc79dc4a7e7",
+  "relation": "horizon4-signed-bls12-381-inference-v1",
+  "key_digest": "ad5b2094c73033c6ed1f648dc910bb0c98a21cbe11e6291b54c865ad868f2d3b",
+  "input_commitment": "15ea03060f8aeed15646bea87953a31513750c22d2499fa390ff6b94f98a3ab0",
+  "model_commitment": "01cee6a4857f9301a1a8b83e1239be998d61c839733687e6234f933d32dcbd0c"
+}

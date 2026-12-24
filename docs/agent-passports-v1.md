@@ -41,7 +41,7 @@ This is not a Testnet restore. It does not show Testnet fees or retention settin
 
 ## Outstanding
 
-Issue #24 remains open: independent authorization review, a Testnet archive/restore drill, a recorded TTL renewal of passport records, and additional integration examples. The signed Testnet lifecycle below is complete. No independent audit, production safety or Mainnet support is claimed. Scope is a credential for a precisely defined evaluation, not a proof of ongoing execution.
+Still outstanding: independent authorization review, a Testnet archive/restore drill, a recorded TTL renewal of passport records, and additional integration examples. The signed Testnet lifecycle below is complete. No independent audit, production safety or Mainnet support is claimed. Scope is a credential for a precisely defined evaluation, not a proof of ongoing execution.
 
 
 ## TypeScript SDK (experimental)

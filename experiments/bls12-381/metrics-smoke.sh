@@ -20,6 +20,7 @@ for pair in precision:6666 recall:5000 f1:5714; do
   "$prover" metrics-setup "$metric" "$work/$metric.key.secret" >/dev/null
   "$prover" metrics-prove "$metric" "$work/$metric.key.secret" "$work/witness.secret" "$(printf '%064d' 7)" "$minimum" > "$work/$metric.json"
   python3 verify.py "$work/$metric.json" "veil16-bls12-381-$metric-v1"
+  python3 poseidon_check.py "$work/witness.secret" "$work/$metric.json"
   if "$prover" metrics-prove "$metric" "$work/$metric.key.secret" "$work/witness.secret" "$(printf '%064d' 7)" "$((minimum+1))" >/dev/null 2>&1; then
     echo "unsatisfied threshold accepted" >&2;exit 1
   fi

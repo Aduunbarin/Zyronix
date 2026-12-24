@@ -158,8 +158,8 @@ the reported fields, not ledger consensus or signatures.
 
 ## Remaining gates
 
-Issue #25 remains open for a Testnet archive/restore drill, including replay-state
-preservation there, and for independent security review. Freighter signing with
+Still outstanding: a Testnet archive/restore drill, including replay-state
+preservation there, and independent security review. Freighter signing with
 a real extension is also undemonstrated. The scope is not a general-purpose
 delegation protocol, digital identity, proof of live inference or an independently
 audited production authorization system. Mainnet guards are unchanged.

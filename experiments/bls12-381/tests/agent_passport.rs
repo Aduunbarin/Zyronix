@@ -788,4 +788,42 @@ fn exercise(
         second.try_revoke(&second_id, &subject),
         Err(Ok(PassportError::Network))
     );
+
+    // Certificate age as the only cause of denial: the second issuer's profile is
+    // active and this certificate is not revoked. A passport cannot outlive its
+    // certificate (the InvalidExpiry case at 122), so only issuance is tried here.
+    e.ledger().set_network_id(
+        e.crypto()
+            .sha256(&Bytes::from_slice(&e, b"Test SDF Network ; September 2015"))
+            .to_array(),
+    );
+    let last_valid = c2.certificate(&own_certificate).unwrap().issued_at + 20;
+    e.ledger().set_sequence_number(last_valid);
+    assert!(c2.satisfies(&policy, &own_certificate, &subject));
+    // Still eligible: issuance gets as far as the duplicate check.
+    assert_eq!(
+        foreign.try_issue(
+            &subject,
+            &controller,
+            &own_certificate,
+            &model,
+            &benchmark,
+            &(last_valid + 1)
+        ),
+        Err(Ok(PassportError::Duplicate))
+    );
+    e.ledger().set_sequence_number(last_valid + 1);
+    assert!(!c2.satisfies(&policy, &own_certificate, &subject));
+    assert!(!c2.certificate(&own_certificate).unwrap().revoked);
+    assert_eq!(
+        foreign.try_issue(
+            &subject,
+            &controller,
+            &own_certificate,
+            &model,
+            &benchmark,
+            &(last_valid + 10)
+        ),
+        Err(Ok(PassportError::Denied))
+    );
 }

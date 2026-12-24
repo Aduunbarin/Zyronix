@@ -9,6 +9,17 @@
 - Corrected the passport and delegation documents to record the local archival
   drill and its limits. A Testnet restore and independent review remain open.
 
+## Signed bounded inference and independent commitment checks
+
+- Added [`horizon4-signed-bls12-381-inference-v1`](docs/horizon-signed.md): a
+  four-feature classifier with signed 8-bit weights and features. Proofs,
+  verification and one-use decisions run off-chain. Horizon2 is unchanged.
+- Added a separate Poseidon implementation in Python. It reproduces the
+  Poseidon authors' published vector and recomputes the commitments and
+  evidence of fresh Atlas16, Veil16 and Horizon proofs in CI.
+- Added tests that Atlas16 and Veil16 reject forged private counts and public
+  minimums that wrap in the field.
+
 ## Transaction results in the history index
 
 - When `getEvents` omits the call success flag, index sync now looks up the

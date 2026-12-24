@@ -175,6 +175,27 @@ mod tests{
         }
     }
     #[test]
+    fn forged_fractions_and_wrapped_minimums_are_rejected(){
+        for (kind,fail) in [(Metric::Precision,6667),(Metric::Recall,5001),(Metric::F1,5715)]{
+            let c=MetricCircuit::new(&sample(),kind,Fr::from(7u64),fail).unwrap();
+            // The prover lies about the private fraction behind the comparison.
+            for (numerator,denominator) in [(c.denominator,c.denominator),(c.numerator+1,c.denominator),
+                (c.numerator,c.denominator-1),(c.numerator,c.numerator)]{
+                let mut forged=c.clone();forged.numerator=numerator;forged.denominator=denominator;
+                assert!(!satisfied(forged));
+            }
+            // A public minimum that wraps in the field would make any fraction pass.
+            for claimed in [-Fr::from(10_000u64),-Fr::from(1u64),Fr::from(0u64),Fr::from(10_001u64)]{
+                for threshold in [1,10_000]{
+                    let mut forged=MetricCircuit::new(&setup_witness(),kind,Fr::from(7u64),threshold).unwrap();
+                    assert!(satisfied(forged.clone()));
+                    forged.inputs[3]=claimed;
+                    assert!(!satisfied(forged));
+                }
+            }
+        }
+    }
+    #[test]
     fn zero_denominator_and_zero_numerator_deny(){
         let mut w=setup_witness();w.rows=[Row{features:[0,0],label:false};ATLAS_ROWS];
         for kind in [Metric::Precision,Metric::Recall,Metric::F1]{

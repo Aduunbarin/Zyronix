@@ -283,6 +283,29 @@ mod tests {
     }
 
     #[test]
+    fn atlas_forged_counts_and_wrapped_minimums_are_rejected() {
+        let mut w = setup_witness();
+        for row in &mut w.rows {
+            row.label = true;
+        }
+        // No row is correct. The prover lies about the private count behind the comparison.
+        for actual in 1..=16 {
+            let mut c = AtlasCircuit::new(&w, Fr::from(7u64), 1).unwrap();
+            c.actual = actual;
+            assert!(!satisfied(c), "forged count {actual}");
+        }
+        // A public minimum that wraps in the field would make any count pass.
+        for claimed in [-Fr::from(16u64), -Fr::from(1u64), Fr::from(0u64), Fr::from(17u64)] {
+            for minimum in [1, 16] {
+                let mut c = AtlasCircuit::new(&setup_witness(), Fr::from(7u64), minimum).unwrap();
+                assert!(satisfied(c.clone()));
+                c.inputs[3] = claimed;
+                assert!(!satisfied(c));
+            }
+        }
+    }
+
+    #[test]
     fn atlas_public_inputs_are_bound() {
         let c = AtlasCircuit::new(&setup_witness(), Fr::from(7u64), 12).unwrap();
         assert!(satisfied(c.clone()));

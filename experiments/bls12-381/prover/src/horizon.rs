@@ -19,8 +19,42 @@ pub struct Witness {
     pub input_salt: String,
 }
 
+/// One bounded inference relation. Every relation has the same five public inputs:
+/// model commitment, input commitment, request context, output bit, evidence.
+pub trait Relation: ConstraintSynthesizer<Fr> + Clone {
+    const NAME: &'static str;
+    type Witness: serde::de::DeserializeOwned;
+    fn new(witness: &Self::Witness, context: Fr) -> Result<Self, &'static str>;
+    /// Fixed synthetic values that define the constraint system for setup.
+    fn template() -> Self;
+    fn public(&self) -> [Fr; 5];
+}
+
+/// Checks shared by every Horizon relation: a 248-bit context and two canonical, distinct,
+/// nonzero salts.
+pub(crate) fn request_scalars(
+    context: Fr,
+    model_salt: &str,
+    input_salt: &str,
+) -> Result<(Fr, Fr), &'static str> {
+    if context.into_bigint().num_bits() > 248 {
+        return Err("request context exceeds 248 bits");
+    }
+    let model = parse_field(model_salt)?;
+    let input = parse_field(input_salt)?;
+    if model == Fr::from(0u64)
+        || input == Fr::from(0u64)
+        || model == input
+        || field_hex(model) != model_salt
+        || field_hex(input) != input_salt
+    {
+        return Err("expected independent nonzero canonical salts");
+    }
+    Ok((model, input))
+}
+
 #[derive(Clone)]
-struct Circuit {
+pub struct Circuit {
     model: [u8; 4],
     features: [u8; 2],
     model_salt: Fr,
@@ -37,23 +71,14 @@ fn accumulator(w: [u8; 2], bias: u8, x: [u8; 2]) -> u32 {
     u32::from(w[0]) * u32::from(x[0]) + u32::from(w[1]) * u32::from(x[1]) + u32::from(bias)
 }
 
-impl Circuit {
+impl Relation for Circuit {
+    const NAME: &'static str = RELATION;
+    type Witness = Witness;
+
     fn new(w: &Witness, context: Fr) -> Result<Self, &'static str> {
-        if context.into_bigint().num_bits() > 248 {
-            return Err("request context exceeds 248 bits");
-        }
+        let (model_salt, input_salt) = request_scalars(context, &w.model_salt, &w.input_salt)?;
         let cfg = config();
         let model = [w.weights[0], w.weights[1], w.bias, w.threshold];
-        let model_salt = parse_field(&w.model_salt)?;
-        let input_salt = parse_field(&w.input_salt)?;
-        if model_salt == Fr::from(0u64)
-            || input_salt == Fr::from(0u64)
-            || model_salt == input_salt
-            || field_hex(model_salt) != w.model_salt
-            || field_hex(input_salt) != w.input_salt
-        {
-            return Err("expected independent nonzero canonical salts");
-        }
         let m = hash(&cfg, MODEL, &[pack(model), model_salt]);
         let x = hash(&cfg, INPUT, &[pack(w.features), input_salt]);
         let y = Fr::from(infer(w.weights, w.bias, w.threshold, w.features) as u64);
@@ -80,6 +105,10 @@ impl Circuit {
             Fr::from(3u64),
         )
         .expect("fixed setup values")
+    }
+
+    fn public(&self) -> [Fr; 5] {
+        self.public
     }
 }
 
@@ -124,27 +153,17 @@ impl ConstraintSynthesizer<Fr> for Circuit {
 }
 
 pub fn commitments(w: &Witness) -> Result<serde_json::Value, &'static str> {
-    let [m, x, ..] = Circuit::new(w, Fr::from(0u64))?.public;
-    Ok(serde_json::json!({"model_commitment":field_hex(m),"input_commitment":field_hex(x)}))
+    commitments_for::<Circuit>(w)
 }
 
 pub fn setup(
     rng: &mut (impl RngCore + CryptoRng),
 ) -> Result<ProvingKey<Bls12_381>, SynthesisError> {
-    Groth16::<Bls12_381>::generate_random_parameters_with_reduction(Circuit::template(), rng)
+    setup_for::<Circuit>(rng)
 }
 
 pub fn constraint_counts() -> Result<serde_json::Value, SynthesisError> {
-    let cs = ConstraintSystem::new_ref();
-    cs.set_optimization_goal(OptimizationGoal::Constraints);
-    cs.set_mode(SynthesisMode::Setup);
-    Circuit::template().generate_constraints(cs.clone())?;
-    cs.finalize();
-    let m = cs.to_matrices().ok_or(SynthesisError::AssignmentMissing)?;
-    Ok(
-        serde_json::json!({"relation":RELATION,"constraints":m.num_constraints,
-        "instance_variables":m.num_instance_variables,"witness_variables":m.num_witness_variables}),
-    )
+    constraint_counts_for::<Circuit>()
 }
 
 pub fn prove(
@@ -153,15 +172,48 @@ pub fn prove(
     context: Fr,
     rng: &mut (impl RngCore + CryptoRng),
 ) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
-    let shape = constraint_counts()?;
+    prove_for::<Circuit>(key, w, context, rng)
+}
+
+pub fn commitments_for<R: Relation>(w: &R::Witness) -> Result<serde_json::Value, &'static str> {
+    let [m, x, ..] = R::new(w, Fr::from(0u64))?.public();
+    Ok(serde_json::json!({"model_commitment":field_hex(m),"input_commitment":field_hex(x)}))
+}
+
+pub fn setup_for<R: Relation>(
+    rng: &mut (impl RngCore + CryptoRng),
+) -> Result<ProvingKey<Bls12_381>, SynthesisError> {
+    Groth16::<Bls12_381>::generate_random_parameters_with_reduction(R::template(), rng)
+}
+
+pub fn constraint_counts_for<R: Relation>() -> Result<serde_json::Value, SynthesisError> {
+    let cs = ConstraintSystem::new_ref();
+    cs.set_optimization_goal(OptimizationGoal::Constraints);
+    cs.set_mode(SynthesisMode::Setup);
+    R::template().generate_constraints(cs.clone())?;
+    cs.finalize();
+    let m = cs.to_matrices().ok_or(SynthesisError::AssignmentMissing)?;
+    Ok(
+        serde_json::json!({"relation":R::NAME,"constraints":m.num_constraints,
+        "instance_variables":m.num_instance_variables,"witness_variables":m.num_witness_variables}),
+    )
+}
+
+pub fn prove_for<R: Relation>(
+    key: &ProvingKey<Bls12_381>,
+    w: &R::Witness,
+    context: Fr,
+    rng: &mut (impl RngCore + CryptoRng),
+) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    let shape = constraint_counts_for::<R>()?;
     check_key_shape(
         key,
         shape["witness_variables"]
             .as_u64()
             .ok_or("missing witnesses")? as usize,
     )?;
-    let circuit = Circuit::new(w, context)?;
-    let public = circuit.public;
+    let circuit = R::new(w, context)?;
+    let public = circuit.public();
     let started = Instant::now();
     let proof = Groth16::<Bls12_381>::create_random_proof_with_reduction(circuit, key, rng)?;
     let proving_us = started.elapsed().as_micros();
@@ -174,7 +226,7 @@ pub fn prove(
         serde_json::json!({"proving_us":proving_us,"native_verify_us":verifying.elapsed().as_micros()})
     );
     Ok(
-        serde_json::json!({"curve":"bls12-381","relation":RELATION,"key":verifying_key(key),
+        serde_json::json!({"curve":"bls12-381","relation":R::NAME,"key":verifying_key(key),
         "inference":{"model_commitment":field_hex(public[0]),"input_commitment":field_hex(public[1]),
         "context":field_hex(public[2]),"output":u8::from(public[3] == Fr::from(1u64)),
         "evidence":field_hex(public[4]), "proof":Proof{a:g1(proof.a), b:g2(proof.b), c:g1(proof.c)}}}),

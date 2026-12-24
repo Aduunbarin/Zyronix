@@ -60,12 +60,32 @@ async function retry(call) {
     }
   }
 }
+// Load-balanced RPC nodes can lag. Reads must reach the last confirmed ledger, and a funded
+// account can neither disappear nor return a sequence number that was already used.
+let floor = 0;
+const sequences = new Map();
+async function current(call, ready) {
+  for (let attempt = 0; ; attempt++) {
+    const value = await retry(call);
+    if (ready(value)) return value;
+    if (attempt >= 14) throw Error("RPC stayed behind ledger " + floor);
+    await delay(2000);
+  }
+}
 class TestnetReader extends rpc.Server {
   getNetwork(...args) { return retry(() => super.getNetwork(...args)); }
-  getLatestLedger(...args) { return retry(() => super.getLatestLedger(...args)); }
-  getLedgerEntries(...args) { return retry(() => super.getLedgerEntries(...args)); }
+  getLatestLedger(...args) { return current(() => super.getLatestLedger(...args), value => value.sequence >= floor); }
+  getLedgerEntries(...args) { return current(() => super.getLedgerEntries(...args), value => value.latestLedger >= floor); }
   getTransaction(...args) { return retry(() => super.getTransaction(...args)); }
-  simulateTransaction(...args) { return retry(() => super.simulateTransaction(...args)); }
+  simulateTransaction(...args) { return current(() => super.simulateTransaction(...args), value => value.latestLedger >= floor); }
+  getAccount(publicKey) {
+    const missing = error => {
+      if (String(error.message).startsWith("Account not found:")) return null;
+      throw error;
+    };
+    return current(() => super.getAccount(publicKey).catch(missing), account => account &&
+      BigInt(account.sequenceNumber()) >= (sequences.get(publicKey) ?? 0n));
+  }
 }
 const server = new TestnetReader(TESTNET_RPC, { timeout: 30000 });
 const network = await server.getNetwork();
@@ -156,6 +176,8 @@ async function submit(name, tx, signers, { wrap, status = "SUCCESS" } = {}) {
   }
   const result = await server.pollTransaction(hash, { attempts: 24 });
   assert.equal(result.status, status, name + " returned " + result.status);
+  floor = Math.max(floor, result.ledger);
+  sequences.set(payer.publicKey(), BigInt((tx.innerTransaction ?? tx).sequence));
   evidence.transactions[name] = {
     hash, status, ledger: result.ledger, signers: signers.map(key => key.publicKey()),
     fee: Number(result.resultXdr.feeCharged), maxFee: Number(tx.fee), instructions: resources.instructions,
@@ -179,6 +201,7 @@ async function upload(name) {
   assert.equal(native(await submit("upload_" + name, inner, [admin], { wrap })), evidence.wasm[name].hash);
 }
 
+const targets = {};
 async function deploy(name, constructorArgs, administered = false) {
   await upload(name);
   const op = Operation.createCustomContract({ wasmHash: Buffer.from(evidence.wasm[name].hash, "hex"),
@@ -186,6 +209,7 @@ async function deploy(name, constructorArgs, administered = false) {
   const target = scValToNative(await send("deploy_" + name, op, [admin], predicted => invocation(
     "sorobanAuthorizedFunctionTypeCreateContractV2HostFn", op.body.value.hostFunction.value,
     administered ? [callTree(new Contract(predicted).call("__constructor", ...constructorArgs))] : [])));
+  targets[name] = target;
   await new BlsClient(target, who.admin, server).assertIssuer(evidence.wasm[name].hash);
   return target;
 }
@@ -200,16 +224,8 @@ async function fund() {
     const faucet = await fetch("https://friendbot.stellar.org/?addr=" + publicKey, { signal: AbortSignal.timeout(30000), redirect: "error" });
     if (!faucet.ok) throw Error("Testnet faucet returned " + faucet.status);
     await faucet.json();
-    // Friendbot can confirm before RPC indexes the ledger. Retry only the read.
-    for (let attempt = 0; ; attempt++) {
-      try {
-        await server.getAccount(publicKey);
-        break;
-      } catch (error) {
-        if (attempt >= 14 || !String(error.message).startsWith("Account not found:")) throw error;
-        await delay(2000);
-      }
-    }
+    // Friendbot can confirm before RPC indexes the ledger. This waits on reads only.
+    await server.getAccount(publicKey);
   }
 }
 
@@ -463,6 +479,20 @@ async function capture() {
     .map(({ id, type, contractId, topic, value, ledger, txHash }) => ({ id, type, contractId, topic, value, ledger, txHash })) });
 }
 
+/** An aborted run must not leave an active development profile behind its lost administrator key. */
+async function abandon() {
+  const { evaluation, inference, transactions } = evidence, pending = [];
+  if (evaluation?.profile && !transactions.disable_evaluation) pending.push(["abandon_evaluation", targets.issuer, evaluation.profile]);
+  if (inference?.profile && !transactions.disable_inference) pending.push(["abandon_inference", targets.verifier, inference.profile]);
+  for (const [name, target, profile] of pending) {
+    try {
+      await send(name, new Contract(target).call("disable", id(profile)), [admin]);
+    } catch (error) {
+      console.error(name, "failed. Never trust profile", profile, "on", target, "-", error.message);
+    }
+  }
+}
+
 const work = mkdtempSync(join(tmpdir(), "zyronix-review-"));
 try {
   await exercise(work);
@@ -471,6 +501,9 @@ try {
   await validateReviewRun(evidence, proofs, JSON.parse(readFileSync(join(out, "events.json"), "utf8")));
   save();
   console.error("Completed", evidence.trust.application);
+} catch (error) {
+  await abandon();
+  throw error;
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

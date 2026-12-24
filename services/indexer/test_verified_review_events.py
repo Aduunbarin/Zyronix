@@ -13,6 +13,9 @@ from test_review_trace import lookup
 ROOT = Path(__file__).resolve().parents[2]
 CAPTURE = json.loads((Path(__file__).parent / "fixtures/verified-review-testnet-events.json").read_text())
 RUN = json.loads((ROOT / "docs/deployments/verified-review-testnet.json").read_text())
+# Real getTransaction statuses, captured read-only: hash, status and ledger.
+RESULTS = {row["hash"]: row for row in json.loads(
+    (Path(__file__).parent / "fixtures/verified-review-testnet-transactions.json").read_text())["transactions"]}
 CONFIG = RUN["trust"]["config"]
 APP = RUN["trust"]["application"]
 PINS = {APP: "execution-v1", CONFIG["verifier"]["address"]: "horizon-v1",
@@ -21,18 +24,35 @@ PINS = {APP: "execution-v1", CONFIG["verifier"]["address"]: "horizon-v1",
 UNCONFIRMED = "RPC omitted call success. Check the transaction result separately"
 
 
-def replay(root, confirmed=False, omit=()):
-    """The capture has no success flag. `confirmed` simulates an RPC that supplies it."""
+class ResultRPC(RPC):
+    def __init__(self, results):
+        super().__init__()
+        self.results = results
+
+    def __call__(self, method, params=None):
+        if method != "getTransaction":
+            return super().__call__(method, params)
+        row = self.results.get(params["hash"])
+        found = {"status": row["status"], "ledger": row["ledger"]} if row else {"status": "NOT_FOUND"}
+        return found | {"txHash": params["hash"], "latestLedger": self.latest}
+
+
+def replay(root, confirmed=False, omit=(), results=None):
+    """The capture has no success flag. `confirmed` simulates an RPC that supplies it;
+    `results` answers transaction lookups, as a later sync does."""
     ledgers = [tx["ledger"] for tx in RUN["transactions"].values()]
     contracts = []
     for contract, profile in PINS.items():
         entry = dict(contract=contract, events=profile, db=root / f"{profile}.db")
-        rpc = RPC()
+        rpc = ResultRPC(results or {})
         rpc.oldest, rpc.latest = min(ledgers), max(ledgers)
         rpc.events = [event | ({"inSuccessfulContractCall": True} if confirmed else {})
                       for event in CAPTURE["events"] if event["contractId"] == contract and event["id"] not in omit]
         with closing(sqlite3.connect(entry["db"])) as db:
-            Indexer(db, contract, events=profile).sync(rpc, rpc.oldest, window=rpc.latest - rpc.oldest + 1, limit=7)
+            index = Indexer(db, contract, events=profile)
+            index.sync(rpc, rpc.oldest, window=rpc.latest - rpc.oldest + 1, limit=7)
+            if results is not None:
+                index.confirm(rpc)
             with db:
                 # The fixture cannot establish a current RPC tip.
                 db.execute("DELETE FROM meta WHERE key='observed_latest'")
@@ -41,7 +61,7 @@ def replay(root, confirmed=False, omit=()):
 
 
 def example(root):
-    return lookup(replay(root), APP, key=RUN["requests"]["accepted"]["action"])
+    return lookup(replay(root, results=RESULTS), APP, key=RUN["requests"]["accepted"]["action"])
 
 
 class VerifiedReviewEvents(unittest.TestCase):
@@ -58,9 +78,33 @@ class VerifiedReviewEvents(unittest.TestCase):
         self.assertLessEqual({"execute", "consume_direct", "grant_revoke", "revoke_passport", "revoke_certificate"}, names)
         self.assertEqual({event["contractId"] for event in CAPTURE["events"]}, set(PINS))
 
-    def test_signed_history_links_every_contract_without_claiming_success(self):
+    def test_captured_results_match_the_signed_receipt(self):
+        recorded = {tx["hash"]: (tx["status"], tx["ledger"]) for tx in RUN["transactions"].values()}
+        for tx_hash, row in RESULTS.items():
+            self.assertEqual(set(row), {"hash", "status", "ledger"})
+            self.assertEqual((row["status"], row["ledger"]), recorded[tx_hash])
+
+    def test_transaction_lookups_establish_the_signed_acceptance(self):
         report = example(self.root)
         self.assertEqual(report, json.loads((ROOT / "explorer/composite-example.json").read_text()))
+        self.assertEqual((report["application_action"], report["issues"]), (self.accepted["action"], []))
+        self.assertEqual({row["success_source"] for row in report["events"]}, {"transaction_lookup"})
+        self.assertFalse(report["authoritative"])
+        self.assertEqual(report["live_authorization"], "unknown")
+
+    def test_any_unresolved_or_failed_result_withholds_acceptance(self):
+        needed = {row["tx_hash"] for row in example(self.root)["events"]}
+        failed = RESULTS[RUN["transactions"]["execute_rolled_back"]["hash"]]
+        self.assertEqual(failed["status"], "FAILED")
+        for tx_hash in needed:
+            for name, results in (("unresolved", {k: v for k, v in RESULTS.items() if k != tx_hash}),
+                                  ("failed", RESULTS | {tx_hash: RESULTS[tx_hash] | {"status": "FAILED"}})):
+                with self.subTest(name, tx=tx_hash), tempfile.TemporaryDirectory() as tmp:
+                    report = lookup(replay(Path(tmp), results=results), APP, key=self.accepted["action"])
+                    self.assertIsNone(report["application_action"])
+
+    def test_signed_history_links_every_contract_without_claiming_success(self):
+        report = lookup(replay(self.root), APP, key=self.accepted["action"])
         self.assertEqual(report["issues"], [UNCONFIRMED])
         self.assertIsNone(report["application_action"])
         self.assertFalse(report["authoritative"])

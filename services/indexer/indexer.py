@@ -1,6 +1,7 @@
 """Read-only Stellar certification event ingestion; never an authorization source."""
 import argparse
 import base64
+import http.client
 import json
 import re
 import sqlite3
@@ -64,6 +65,9 @@ EVENT_PROFILES = {
     },
 }
 SCHEMA = "3"
+# Transaction results looked up per database in one sync.
+DEFAULT_LOOKUPS = 8
+MAX_LOOKUPS = 100
 # Stellar RPC getEvents accepts at most 5 filters of at most 5 topic patterns.
 MAX_TOPIC_PATTERNS = 5
 
@@ -73,7 +77,7 @@ def rpc_client(url):
         request = urllib.request.Request(url, data=json.dumps({
             "jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}
         }).encode(), headers={"Content-Type": "application/json", "User-Agent": "ZyronixIndexer/0.1"})
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with urllib.request.urlopen(request, timeout=10 if method == "getTransaction" else 30) as response:
             body = json.load(response)
         if body.get("error") or not isinstance(body.get("result"), dict):
             raise RuntimeError(f"RPC {method}: {body.get('error', 'invalid response')}")
@@ -227,6 +231,21 @@ def event_ledger(event_id):
     return ledger
 
 
+def read_result(reply, tx_hash):
+    """(status, ledger, tip) from one getTransaction reply; anything unexpected is UNKNOWN."""
+    unknown = ("UNKNOWN", None, None)
+    if not isinstance(reply, dict):
+        return unknown
+    status, ledger, tip, found = (reply.get(key) for key in ("status", "ledger", "latestLedger", "txHash"))
+    if found != tx_hash or type(tip) is not int or not 0 < tip <= 0xFFFFFFFF:
+        return unknown
+    if status == "NOT_FOUND":
+        return status, None, tip
+    if status not in ("SUCCESS", "FAILED") or type(ledger) is not int or not 0 < ledger <= tip:
+        return unknown
+    return status, ledger, tip
+
+
 def history_filter(certificate, after, kind, subject, *, has_subject=True):
     # Only fixed SQL fragments become predicates. Filter values remain parameters.
     filters = (("certificate=?", certificate), ("id>?", after), ("kind=?", kind),
@@ -254,6 +273,12 @@ class Indexer:
                 certificate TEXT NOT NULL, tx_hash TEXT NOT NULL, payload TEXT NOT NULL,
                 subject TEXT, passport TEXT, controller TEXT, action TEXT
             );
+            -- Additive to schema 3: older readers ignore these tables.
+            CREATE TABLE IF NOT EXISTS tx_results (
+                tx_hash TEXT PRIMARY KEY, status TEXT NOT NULL, ledger INTEGER,
+                observed_latest INTEGER, attempt INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS failed_flags (tx_hash TEXT PRIMARY KEY);
         """)
         with db:
             self._migrate()
@@ -342,6 +367,41 @@ class Indexer:
         except BaseException:
             self.db.rollback()
             raise
+
+    def confirm(self, rpc, limit=DEFAULT_LOOKUPS):
+        """Look up results for events that arrived without a success flag.
+
+        Call only after sync has checked the RPC network and checkpoint. No write
+        lock is held during a request. Untried hashes go first, then the least
+        recently tried, so later syncs resume where this one stopped.
+        """
+        if not 0 <= limit <= MAX_LOOKUPS:
+            raise ValueError(f"lookups must be 0..{MAX_LOOKUPS}")
+        unresolved = """FROM events e LEFT JOIN tx_results r ON r.tx_hash=e.tx_hash
+            WHERE COALESCE(json_type(e.payload,'$.inSuccessfulContractCall'),'null')='null'
+              AND (r.tx_hash IS NULL OR r.status NOT IN ('SUCCESS','FAILED') OR r.ledger IS NOT e.ledger)"""
+        rows = self.db.execute(
+            f"SELECT e.tx_hash {unresolved} GROUP BY e.tx_hash"
+            " ORDER BY COALESCE(r.attempt,0), MIN(e.id) LIMIT ?", (limit,)).fetchall()
+        counts = {"success": 0, "failed": 0, "unknown": 0}
+        for (tx_hash,) in rows:
+            unreachable = False
+            try:
+                result = read_result(rpc("getTransaction", {"hash": tx_hash}), tx_hash)
+            except (OSError, http.client.HTTPException):
+                result, unreachable = ("UNKNOWN", None, None), True
+            except (RuntimeError, ValueError):
+                result = ("UNKNOWN", None, None)
+            counts[{"SUCCESS": "success", "FAILED": "failed"}.get(result[0], "unknown")] += 1
+            with self.db:
+                self.db.execute(
+                    "INSERT INTO tx_results VALUES (?,?,?,?,(SELECT COALESCE(MAX(attempt),0)+1 FROM tx_results))"
+                    " ON CONFLICT(tx_hash) DO UPDATE SET status=excluded.status, ledger=excluded.ledger,"
+                    " observed_latest=excluded.observed_latest, attempt=excluded.attempt", (tx_hash, *result))
+            if unreachable:
+                break  # Do not spend a timeout on every remaining hash.
+        counts["unresolved"] = self.db.execute(f"SELECT COUNT(DISTINCT e.tx_hash) {unresolved}").fetchone()[0]
+        return counts
 
     def _sync(self, rpc, start, window, limit):
         if self.get("gap"):
@@ -435,6 +495,9 @@ class Indexer:
         if event["contractId"] != self.contract or event["type"] != "contract":
             raise RuntimeError("RPC returned an unrelated event")
         if event.get("inSuccessfulContractCall") is False:
+            # Keep only the hash, so that a contradicting lookup can be reported.
+            if isinstance(event.get("txHash"), str) and re.fullmatch(r"[a-f0-9]{64}", event["txHash"]):
+                self.db.execute("INSERT OR IGNORE INTO failed_flags VALUES (?)", (event["txHash"],))
             return
         topics = event["topic"]
         kind = self._kind(topics[0]) if topics else None
@@ -480,6 +543,8 @@ def main():
     sync.add_argument("--start-ledger", type=int)
     sync.add_argument("--window", type=int, default=100)
     sync.add_argument("--limit", type=int, default=100)
+    sync.add_argument("--lookups", type=int, default=DEFAULT_LOOKUPS, choices=range(MAX_LOOKUPS + 1),
+                      metavar=f"0..{MAX_LOOKUPS}", help="transaction results to look up after syncing")
     commands.add_parser("status")
     history = commands.add_parser("history")
     history.add_argument("--certificate")
@@ -493,7 +558,9 @@ def main():
         with closing(sqlite3.connect(args.db)) as db:
             idx = Indexer(db, args.contract, args.network, args.events)
             if args.command == "sync":
-                result = idx.sync(rpc_client(args.rpc), args.start_ledger, args.window, args.limit)
+                rpc = rpc_client(args.rpc)
+                result = idx.sync(rpc, args.start_ledger, args.window, args.limit)
+                result["lookups"] = idx.confirm(rpc, args.lookups)
             elif args.command == "status":
                 result = idx.status()
             else:

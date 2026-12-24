@@ -3,11 +3,13 @@ const byId = id => document.getElementById(id);
 const form = byId("search");
 const filter = byId("filter");
 let report, pending, visible;
-// Saved Testnet captures. The index never confirmed these calls, so none may claim an acceptance.
+// Saved Testnet captures. Only the composite review has saved transaction results, so only it may
+// report an acceptance, and only as history.
 const examples = {
   signed: { file: "./review-example.json", status: "Historical delegation · No application execution" },
   inference: { file: "./inference-example.json", status: "Historical inference · No application execution" },
-  composite: { file: "./composite-example.json", status: "Historical composite review · Call success unconfirmed" },
+  composite: { file: "./composite-example.json", accepted: true,
+    status: "Historical composite review · Accepted in past ledgers · Current authorization unknown" },
 };
 
 function node(tag, text, className) {
@@ -34,7 +36,8 @@ function card(row) {
   const info = node("dl", "", "metadata");
   details.append(node("summary", "Identifiers and transaction"), info);
   const values = { Contract: row.contract, Reference: row.key, Transaction: row.tx_hash,
-    Event: row.id, Subject: row.subject, "Call status": row.call_status, ...row.fields };
+    Event: row.id, Subject: row.subject, "Call status": row.call_status,
+    "Success reported by": row.success_source?.replace("_", " "), ...row.fields };
   for (const [name, value] of Object.entries(values)) {
     if (value == null) continue;
     const group = document.createElement("div");
@@ -96,7 +99,8 @@ async function search(example = false) {
     if (controller.signal.aborted || pending !== controller) return;
     if (result.network !== network || result.authoritative !== false ||
         (!example && (contract !== result.contract || ref !== result[kind])) ||
-        !Array.isArray(result.events) || (example && result.application_action)) throw new Error();
+        !Array.isArray(result.events) ||
+        (example && result.application_action !== (examples[example].accepted ? result.key : null))) throw new Error();
     report = result;
     if (example) {
       byId("contract").value = result.contract;

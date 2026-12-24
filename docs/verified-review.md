@@ -1,6 +1,6 @@
 # Verified review V1
 
-[Consumer](../experiments/bls12-381/verified-review/src/lib.rs) · [Integration tests](../experiments/bls12-381/tests/verified_review.rs) · [Horizon2](horizon-inference.md) · [Delegation](delegation-v1.md)
+[Consumer](../experiments/bls12-381/verified-review/src/lib.rs) · [Integration tests](../experiments/bls12-381/tests/verified_review.rs) · [Signed Testnet run](verified-review-testnet.md) · [Horizon2](horizon-inference.md) · [Delegation](delegation-v1.md)
 
 A Testnet-only Soroban application accepts a synthetic review exactly once.
 The subject needs a positive Horizon2 decision and an independently issued

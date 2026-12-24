@@ -3,6 +3,12 @@ const byId = id => document.getElementById(id);
 const form = byId("search");
 const filter = byId("filter");
 let report, pending, visible;
+// Saved Testnet captures. The index never confirmed these calls, so none may claim an acceptance.
+const examples = {
+  signed: { file: "./review-example.json", status: "Historical delegation · No application execution" },
+  inference: { file: "./inference-example.json", status: "Historical inference · No application execution" },
+  composite: { file: "./composite-example.json", status: "Historical composite review · Call success unconfirmed" },
+};
 
 function node(tag, text, className) {
   const item = document.createElement(tag);
@@ -82,8 +88,7 @@ async function search(example = false) {
   const params = new URLSearchParams({ network, contract, [kind]: ref });
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const capture = example === "inference" ? "./inference-example.json" : "./review-example.json";
-    const response = await fetch(example ? capture : "/v1/trace?" + params,
+    const response = await fetch(example ? examples[example].file : "/v1/trace?" + params,
       { signal: controller.signal, credentials: "omit", redirect: "error" });
     if (response.status === 400) throw new RangeError();
     if (!response.ok) throw new Error();
@@ -99,8 +104,7 @@ async function search(example = false) {
       byId("ref").value = result.key;
     }
     history.replaceState(null, "", example ? "?example=" + example : "?" + params);
-    byId("status").textContent = example === "inference" ? "Historical inference · No application execution"
-      : example ? "Historical delegation · No application execution"
+    byId("status").textContent = example ? examples[example].status
       : report.application_action ? "Linked application acceptance · Indexed history"
       : report.issues.length ? "Incomplete evidence · Execution unconfirmed" : "Indexed history only";
     byId("issues").replaceChildren(...report.issues.map(issue => node("li", issue)));
@@ -134,6 +138,7 @@ filter.onchange = () => render(true);
 byId("more").onclick = () => render(false);
 byId("sample").onclick = () => search("signed");
 byId("inference").onclick = () => search("inference");
+byId("composite").onclick = () => search("composite");
 byId("share").onclick = () => copy(location.href);
 byId("export").onclick = () => {
   const link = document.createElement("a");
@@ -154,4 +159,4 @@ if (params.has("contract")) {
     reset();
     byId("status").textContent = "Invalid Testnet link. Check the public reference.";
   }
-} else search(params.get("example") === "inference" ? "inference" : "signed");
+} else search(Object.hasOwn(examples, params.get("example")) ? params.get("example") : "signed");

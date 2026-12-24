@@ -121,7 +121,9 @@ jobs:
       - run: python ../../sdk/typescript/test/check_horizon.py
       - run: cargo test --locked --test horizon_sdk
       - run: cargo test --locked --test verified_review
+      - run: python check_review.py
       - run: node --check horizon-testnet.mjs && node --check validate-horizon.mjs
+      - run: node --check review-testnet.mjs && node --check validate-review.mjs
       - run: |
           node --check challenge-testnet.mjs
           node --check testnet-demo.mjs

@@ -25,7 +25,7 @@ This is infrastructure, not a token, wallet, payment application, AI chatbot, or
 2. Run the [five-contract review](docs/verified-review.md) to verify atomic consumption, rollback and replay denial using genuine synthetic proofs.
 3. Inspect the [signed inference exercise](docs/horizon-testnet.md), [passport signing handoff](docs/passport-handoff.md) and [review history](docs/review-history.md).
 
-The atomic application runs in a local Soroban host. The two historical Testnet examples establish separate actions. A signed composite deployment is still open.
+The [signed composite run](docs/verified-review-testnet.md) records one atomic acceptance and one complete rollback on Testnet, using synthetic data and development setups. Its profiles are disabled. Independent review is still open.
 
 ## Why this problem matters
 

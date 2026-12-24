@@ -81,11 +81,20 @@ bytes and process peak RSS was 35,248 KiB.
 These figures exclude network I/O and live chain lag. Each mode uses
 one process. Four readers increase contention on this workload.
 
+## Signed composite review
+
+**Signed composite review** loads events from the
+[composite exercise](verified-review-testnet.md). All links and ordering agree,
+but Testnet RPC omitted the call success flag, so the timeline says **Call
+success unconfirmed** and withholds acceptance. The exercise's own receipt
+check reads the transaction result. Rebuild the example with
+`python3 services/indexer/test_verified_review_events.py > explorer/composite-example.json`.
+
 ## Signed inference history
 
 **Signed inference** loads a separate Testnet capture from the
 [Horizon exercise](horizon-testnet.md). Its successful recording and
-consumption are independent of the historical delegation. Neither example
+consumption are independent of the historical delegation. Neither the inference nor the delegation example
 establishes a combined application execution.
 
 The RPC capture omits the call success flag. The timeline shows these

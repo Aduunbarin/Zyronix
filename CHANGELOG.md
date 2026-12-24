@@ -7,6 +7,26 @@
   plus denial after disablement. No contract behaviour or ABI changed.
 - The tests record that disabling a profile does not ban its key.
 
+## Signed composite review on Testnet
+
+- Published a [signed verified review](docs/verified-review-testnet.md): one
+  atomic acceptance, one failed transaction with full rollback, 13 simulated
+  denials, nine public proofs and the event capture.
+- Added a pinned TypeScript review client, the opt-in Testnet runner, offline
+  and read-only RPC evidence checks, and an independent Python proof check.
+- Added the composite capture to the review explorer. Acceptance is shown as
+  unconfirmed because RPC omitted the call success flag.
+
+## Studio browser workflow and accessibility checks
+
+- Added Chromium checks for real WASM proving from witness files, rejected
+  proofs, synthetic wallet rejection, changed envelopes, network switches, RPC
+  failures, privacy clearing, keyboard use, focus, labels, contrast and reflow.
+  See [coverage and limits](docs/studio-browser-coverage.md). The real
+  Freighter extension is not exercised.
+- Fixed keyboard focus falling back to the page body when Proof Studio,
+  Account, Dashboard or History disabled the active button.
+
 ## Core V2 provenance manifest and reviewer attestations
 
 - Added `tools/provenance/corev2.py`: a versioned BLS12-381 manifest and setup

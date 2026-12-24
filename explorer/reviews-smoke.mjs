@@ -66,6 +66,14 @@ try {
   await page.getByText(/^Historical inference/).waitFor();
   assert.equal(await page.locator("#events li").count(), 2);
   await page.getByText("Horizon consumed", {exact:true}).waitFor();
+  await page.press("#composite", "Enter");
+  await page.getByText(/^Historical composite review · Call success unconfirmed/).waitFor();
+  await page.reload();
+  await page.getByText(/^Historical composite review/).waitFor();
+  assert.equal(await page.getByText(/^Linked application acceptance/).count(), 0);
+  assert.equal(await page.locator("#issues li").count(), 1);
+  await page.selectOption("#filter", "execution-v1");
+  await page.getByText("Review accepted v1", {exact:true}).waitFor();
   await page.press("#sample", "Enter");
   await page.getByText(/^Historical delegation/).waitFor();
   await page.press("#events li:first-child summary", "Enter");

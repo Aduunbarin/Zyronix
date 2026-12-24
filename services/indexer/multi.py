@@ -287,7 +287,8 @@ def server_for(config, host="127.0.0.1", port=8788):
             if len(hosts) != 1 or hosts[0].lower() not in allowed:
                 code, body = 403, {"error": "invalid_host"}
             elif self.path.split("?", 1)[0] in ("/reviews.html", "/reviews.js", "/style.css", "/reviews.css",
-                                                 "/zyronix.webp", "/review-example.json", "/inference-example.json"):
+                                                 "/zyronix.webp", "/review-example.json", "/inference-example.json",
+                                                 "/composite-example.json"):
                 # Only serve known public build outputs. Never serve operator files or allow CORS.
                 asset = self.path.split("?", 1)[0][1:]
                 root = Path(__file__).resolve().parents[2] / "dist" / "explorer"

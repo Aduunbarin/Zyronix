@@ -28,10 +28,14 @@ function entry(key) {
   }));
 }
 
-export async function exerciseDelegation(context, origin) {
-  const page = await context.newPage();
+// Synthetic Testnet responses for UI tests. Nothing here is a ledger read or a validity check.
+// Also used by studio-workflows-smoke.mjs.
+export const fixtures = { trust, subject, controller, controllerKey, owner, certificate, hash, account };
+
+export async function mockDelegationRpc(page) {
   const passport = await passportId(trust.registry, subject, certificate);
-  let badAuth = false, consumed = true, passportIssue = false, grant, scope;
+  const state = { badAuth: false, consumed: true, passportIssue: false, grant: undefined };
+  let scope;
   await page.route("https://soroban-testnet.stellar.org/**", async route => {
     const { id, method, params } = route.request().postDataJSON();
     let result;
@@ -53,10 +57,10 @@ export async function exerciseDelegation(context, origin) {
           val = map({ issuer: address(trust.issuer), policy: bytes(trust.policy), ...(registry ? {} : { registry: address(trust.registry) }) });
           break;
         case "get":
-          val = registry && passportIssue ? xdr.ScVal.scvVoid() : registry ? map({ subject: address(subject), controller: address(controller), certificate: bytes(certificate),
+          val = registry && state.passportIssue ? xdr.ScVal.scvVoid() : registry ? map({ subject: address(subject), controller: address(controller), certificate: bytes(certificate),
             profile: bytes(hash(8)), model: nativeToScVal(1n, { type: "u256" }), benchmark: nativeToScVal(2n, { type: "u256" }),
             issued_at: xdr.ScVal.scvU32(100), expires_at: xdr.ScVal.scvU32(150), revoked: xdr.ScVal.scvBool(false) })
-            : map({ scope, issued_at: xdr.ScVal.scvU32(111), revoked: xdr.ScVal.scvBool(false), consumed: xdr.ScVal.scvBool(consumed) });
+            : map({ scope, issued_at: xdr.ScVal.scvU32(111), revoked: xdr.ScVal.scvBool(false), consumed: xdr.ScVal.scvBool(state.consumed) });
           break;
         case "certificate":
           val = map({ profile: bytes(hash(8)), subject: address(subject), relation: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AtlasThreshold")]),
@@ -79,7 +83,7 @@ export async function exerciseDelegation(context, origin) {
           val = xdr.ScVal.scvBool(true);
           break;
         case "receipt":
-          val = map({ grant: bytes(grant), accepted_at: xdr.ScVal.scvU32(112) });
+          val = map({ grant: bytes(state.grant), accepted_at: xdr.ScVal.scvU32(112) });
           break;
         case "authorized":
           val = xdr.ScVal.scvBool(false);
@@ -87,16 +91,16 @@ export async function exerciseDelegation(context, origin) {
         case "grant": {
           scope = call.args[0];
           const nonce = scope.value.find(e => e.key.sym.toString() === "nonce").val.value;
-          grant = await grantId(trust, { passport, controller, subject, model: "1".padStart(64, "0"),
+          state.grant = await grantId(trust, { passport, controller, subject, model: "1".padStart(64, "0"),
             benchmark: "2".padStart(64, "0"), nonce: Buffer.from(nonce.value).toString("hex"), action: hash(10), expires_at: 130 });
-          val = bytes(grant);
+          val = bytes(state.grant);
           break;
         }
         case "issue": {
           val = bytes(passport);
           const rootInvocation = new xdr.SorobanAuthorizedInvocation({
             function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
-              badAuth ? new xdr.InvokeContractArgs({ ...call, functionName: "unrelated" }) : call),
+              state.badAuth ? new xdr.InvokeContractArgs({ ...call, functionName: "unrelated" }) : call),
             subInvocations: [],
           });
           for (const [nonce, authorizer] of [subject, controller, owner].entries()) {
@@ -111,7 +115,8 @@ export async function exerciseDelegation(context, origin) {
         }
         case "submit":
         case "revoke": {
-          assert.equal(call.args[0].toXDR("base64"), bytes(grant).toXDR("base64"));
+          // Passport revocation names the passport; delegation calls name the grant.
+          assert.equal(call.args[0].toXDR("base64"), bytes(registry ? passport : state.grant).toXDR("base64"));
           val = xdr.ScVal.scvVoid();
           break;
         }
@@ -120,7 +125,7 @@ export async function exerciseDelegation(context, origin) {
       if (["grant", "revoke", "submit"].includes(call.functionName.toString())) {
           const rootInvocation = new xdr.SorobanAuthorizedInvocation({
             function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
-              badAuth ? new xdr.InvokeContractArgs({ ...call, functionName: "unrelated" }) : call),
+              state.badAuth ? new xdr.InvokeContractArgs({ ...call, functionName: "unrelated" }) : call),
             subInvocations: [],
           });
           auth.push(new xdr.SorobanAuthorizationEntry({
@@ -132,6 +137,12 @@ export async function exerciseDelegation(context, origin) {
     }
     await route.fulfill({ json: { jsonrpc: "2.0", id, result } });
   });
+  return { passport, state };
+}
+
+export async function exerciseDelegation(context, origin) {
+  const page = await context.newPage();
+  const { passport, state } = await mockDelegationRpc(page);
   await page.goto(origin + "/#delegation");
   const input = name => page.locator(`#delegate-form [name="${name}"]`);
   await input("task").selectOption("grant");
@@ -150,11 +161,11 @@ export async function exerciseDelegation(context, origin) {
   assert.equal(envelope.source, controller);
   await input("task").selectOption("inspect");
   assert.equal(await page.isVisible("#delegate-confirm"), false);
-  await input("grant").fill(grant);
+  await input("grant").fill(state.grant);
   await prepare(/Historical record/);
   assert.match(await page.innerText("#delegate-facts"), /Accepted at ledger 112/);
   await input("task").selectOption("grant");
-  consumed = false;
+  state.consumed = false;
   await input("task").selectOption("submit");
   await prepare(/differs from the grant/);
   await input("source").fill(subject);
@@ -166,10 +177,10 @@ export async function exerciseDelegation(context, origin) {
   await input("cap").fill("499");
   await prepare(/fee exceeds/);
   await input("cap").fill("500");
-  badAuth = true;
+  state.badAuth = true;
   await prepare(/Unexpected authorization/);
   assert.equal(await page.isVisible("#delegate-confirm"), false);
-  badAuth = false;
+  state.badAuth = false;
   await page.goto(origin + "/#passports");
   const passportInput = name => page.locator(`#passport-form [name="${name}"]`);
   for (const [name, value] of Object.entries({ source: subject, passport,
@@ -186,7 +197,7 @@ export async function exerciseDelegation(context, origin) {
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.screenshot({ path: 'dist/browser-review/passports-mobile.png', fullPage: true });
-  passportIssue = true;
+  state.passportIssue = true;
   await passportInput("task").selectOption("issue");
   for (const [name, value] of Object.entries({ certificate, subject, controller,
     model: "1".padStart(64, "0"), benchmark: "2".padStart(64, "0"), expiry: "130" })) {
@@ -252,7 +263,7 @@ export async function exerciseDelegation(context, origin) {
   assert.equal(await page.isVisible("#passport-confirm"), false);
   assert.equal(await page.inputValue("#passport-request"), "");
   await passportInput("source").fill(subject);
-  badAuth = true;
+  state.badAuth = true;
   await page.click("#passport-prepare");
   await page.waitForSelector("#passport-prepare:enabled");
   assert.match(await page.innerText("#passport-status"), /Unexpected authorization invocation/);

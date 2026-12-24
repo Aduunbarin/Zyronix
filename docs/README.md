@@ -43,6 +43,8 @@ Implementation claims must link to source and executed tests. Deployment claims 
 
 - [Developer workspace](workspace.md): nine routes, wallet access, live dashboard, local proof inspection and same-origin history.
 
+- [Studio browser coverage](studio-browser-coverage.md): automated proving, wallet, RPC, privacy and accessibility cases, with synthetic parts and gaps stated.
+
 - [BLS Testnet exercise](bls-testnet.md): live proof issuance, downstream write, deliberate revocation and reproducibility.
 - [Benchmark challenges](challenges-v2.md): commit-before-reveal lifecycle and scope.
 - [Capability gate](capability-gate.md): pinned-policy consumer and resource tests.
@@ -60,5 +62,6 @@ Implementation claims must link to source and executed tests. Deployment claims 
 - [Scoped review delegation V1](delegation-v1.md) — locally tested single-use review consumer and TypeScript integration.
 - [Python delegation SDK](delegation-python.md) — pinned historical inspection and unsigned transactions.
 - [Capability evidence matrix](development/CAPABILITY_MATRIX.md) — implementation, testing, mathematical verification and deployment are distinct.
+- [Verified review V1](verified-review.md) and its [signed Testnet run](verified-review-testnet.md) — one invocation consumes an inference and a grant.
 - [Horizon bounded inference](horizon-inference.md) — separate two-feature integer inference relation and local decision consumer.
 - [Nexus application API](nexus.md) — signed key-possession login, sessions and tenant-isolated organizations/projects.

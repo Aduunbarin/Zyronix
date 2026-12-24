@@ -6,6 +6,7 @@ import {
   address, hex, submit, TESTNET_RPC, ZyronixClient,
 } from "../sdk/typescript/src/index.js";
 import type { Evaluation, Policy, Profile, VerifyingKey } from "../sdk/typescript/src/index.js";
+import { coreUsage, runCore } from "./core.js";
 import { inferenceUsage, runInference } from "./inference.js";
 import { maintenanceUsage, runMaintenance } from "./maintenance.js";
 import { passportUsage, runPassport } from "./passport.js";
@@ -43,8 +44,9 @@ const usage = `zyronix CLI
   maintenance <check|renew|restore> ...
   inference <request|context|inspect|receipt|record|consume> ...
   passport <id|get|check|issue|revoke> ...
+  core-v2 <profile|certificate|check|certify|challenge|...> ...
 Writes require ZYRONIX_SOURCE_SECRET. Reads require ZYRONIX_SOURCE_ACCOUNT or the secret.
-Passport and inference commands use only public inputs and prepare unsigned transactions.
+Passport, inference and core-v2 commands use only public inputs and prepare unsigned transactions.
 ZYRONIX_RPC_URL and ZYRONIX_NETWORK_PASSPHRASE default to Stellar Testnet.`;
 
 function u32Argument(value: string, name: string): number {
@@ -66,6 +68,16 @@ async function main() {
       console.log(inferenceUsage);
     } else {
       print(await runInference(args));
+    }
+    return;
+  }
+  if (command === "core-v2") {
+    if (!args.length || (args.length === 1 && ["--help", "-h", "help"].includes(args[0]))) {
+      console.log(coreUsage);
+    } else {
+      const result = await runCore(args);
+      print(result);
+      if ("satisfied" in result && !result.satisfied) process.exitCode = 2;
     }
     return;
   }

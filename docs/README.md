@@ -62,6 +62,7 @@ Implementation claims must link to source and executed tests. Deployment claims 
 - [Scoped review delegation V1](delegation-v1.md) — locally tested single-use review consumer and TypeScript integration.
 - [Python delegation SDK](delegation-python.md) — pinned historical inspection and unsigned transactions.
 - [Capability evidence matrix](development/CAPABILITY_MATRIX.md) — implementation, testing, mathematical verification and deployment are distinct.
+- [Core V2 command line](core-v2-cli.md) — pinned reads and unsigned registry and challenge transactions.
 - [Verified review V1](verified-review.md) and its [signed Testnet run](verified-review-testnet.md) — one invocation consumes an inference and a grant.
 - [Horizon bounded inference](horizon-inference.md) — separate two-feature integer inference relation and local decision consumer.
 - [Nexus application API](nexus.md) — signed key-possession login, sessions and tenant-isolated organizations/projects.

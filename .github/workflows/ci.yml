@@ -151,6 +151,8 @@ jobs:
       - run: ZYRONIX_VERIFY_PYTHON=python bash ../../scripts/horizon-proof-smoke.sh target/debug/zyronix-bls-prover
       - run: cargo test --locked --test atlas_interop
       - run: cargo test --locked --test certification
+      - run: cargo test --locked --test sdk_v2
+      - run: cargo test --locked --test admin_authorization
       - run: cargo test --locked --test challenge
       - run: cargo test --locked --profile dev --test interop
       - run: cargo test --locked --test policy_gate

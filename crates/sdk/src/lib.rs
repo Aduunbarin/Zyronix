@@ -1,6 +1,11 @@
 #![no_std]
 
 //! Typed Soroban client and wire types for calling Zyronix from another contract.
+//! The root is the v1 BN254 interface. The `v2` feature adds the separate Core V2 interface.
+
+// Opt-in so that the v1 contract, which links this crate, builds to unchanged bytes.
+#[cfg(feature = "v2")]
+pub mod v2;
 
 use soroban_sdk::{contractclient, contracterror, contracttype, Address, BytesN, Env, Vec, U256};
 

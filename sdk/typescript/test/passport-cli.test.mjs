@@ -250,7 +250,7 @@ test("passport CLI refuses unsuitable network, restoration, excessive fees and u
     [{ badWasm: "00".repeat(32) }, "500", /WASM unavailable, archived or mismatched/],
     [{ restore: "issue" }, "500", /require restoration/],
     [{ simulationError: true }, "500", /simulation failed/],
-    [{ badAuth: true }, "500", /authorization outside the passport invocation/],
+    [{ badAuth: true }, "500", /authorization outside the requested invocation/],
     [{ badId: "00".repeat(32) }, "500", /Unexpected passport simulation result/],
     [{}, "499", /Estimated fee 500 stroops exceeds cap/],
   ];

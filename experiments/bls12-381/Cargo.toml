@@ -21,6 +21,7 @@ soroban-sdk = { version = "=25.3.2", features = ["hazmat-address"] }
 
 [dev-dependencies]
 zyronix-verified-review = { path = "verified-review" }
+zyronix-sdk = { path = "../../crates/sdk", features = ["v2"] }
 zyronix-agent-passport = { path = "passport" }
 zyronix-review-delegation = { path = "delegation" }
 zyronix-capability-gate = { path = "gate" }

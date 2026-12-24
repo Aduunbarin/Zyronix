@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+# Experimental Core V2 (BLS12-381) client. Off by default.
+v2 = []
+
 [dependencies]
 soroban-sdk.workspace = true
 

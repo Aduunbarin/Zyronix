@@ -13,7 +13,7 @@ const op = client.challengeCreate({ ...windows, seal });
 // Simulate op, inspect the envelope, obtain all required Stellar authorizations, then submit.
 ```
 
-Python `challenge_seal(issuer, windows, benchmark, opening)` produces the same encoding; `BlsClient.challenge_create(account, config)` returns an unsigned envelope. Python reads use the Testnet passphrase but the caller must independently validate RPC network and issuer WASM before trusting any result. The SDK is experimental. It does not establish production key provenance, runtime inference, or a live challenge deployment. Consult [challenge protocol](challenges-v2.md), [Testnet evidence](bls-testnet.md) and [security policy](../SECURITY.md).
+Python `challenge_seal(issuer, windows, benchmark, opening)` produces the same encoding; `BlsClient.challenge_create(account, config)` returns an unsigned envelope. In Python, call `client.assert_issuer(expected_wasm_hash)` before trusting a read. It requires Testnet, a live contract instance and that exact executable. The SDK is experimental. It does not establish production key provenance, runtime inference, or a live challenge deployment. Consult [challenge protocol](challenges-v2.md), [Testnet evidence](bls-testnet.md) and [security policy](../SECURITY.md).
 
 ## Command line
 
@@ -44,5 +44,15 @@ default because the v1 contract links this crate and must build to unchanged byt
 with a genuine proof and compares simple type encodings and all error codes. Host
 authorization is mocked there. Run it with `cargo test --locked --test sdk_v2`
 from `experiments/bls12-381`.
+
+## Shared wire vectors
+
+`sdk/typescript/test/fixtures/core-v2-wire.json` holds the exact arguments of all
+nine registry and challenge writes. A Rust test produces them by running the
+current contract with the published December 8 proof at the original issuer
+address. It must reproduce the profile, context and certificate values recorded on
+Testnet. The TypeScript and Python tests then require identical bytes. Regenerate only
+after an intended encoding change: delete the file and run
+`cargo test --locked --test wire_vectors -- --ignored` from `experiments/bls12-381`.
 
 Run npm test and python -m unittest discover -s sdk/python/tests after installing the pinned dependencies.

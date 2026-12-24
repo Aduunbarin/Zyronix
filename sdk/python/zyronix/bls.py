@@ -91,6 +91,15 @@ class BlsClient:
             raise ValueError("Invalid contract or source account")
         self.transport=ZyronixClient(contract,source,rpc_url,Network.TESTNET_NETWORK_PASSPHRASE)
 
+    def assert_issuer(self,wasm):
+        """Require exact Testnet and a live issuer with this independently chosen executable hash."""
+        from .passport import assert_instance  # passport imports this module
+        hex_value(wasm,32)
+        server=self.transport.server
+        if server.get_network().passphrase!=Network.TESTNET_NETWORK_PASSPHRASE:
+            raise RuntimeError("RPC is not Stellar Testnet")
+        assert_instance(server,self.transport.contract,wasm)
+
     def _read(self,method,*args):
         return self.transport.read(method,*args)
 

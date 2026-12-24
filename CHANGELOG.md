@@ -5,6 +5,8 @@
 - Added [`zyronix core-v2`](docs/core-v2-cli.md) for pinned registry and
   challenge reads and unsigned transaction preparation. Proofs are compared
   with the admitted profile, and record IDs are derived locally.
+- Added [shared wire vectors](docs/bls-sdk.md#shared-wire-vectors) for the Rust,
+  TypeScript and Python clients, and `assert_issuer` in Python.
 
 ## Core V2 Rust client
 

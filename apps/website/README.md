@@ -70,7 +70,10 @@ nine viewport widths, reduced motion, unavailable receipts and JavaScript-disabl
 public pages, plus automated axe WCAG A/AA checks at desktop/mobile widths. It writes screenshots to `dist/browser-review`. The second generates
 a genuine synthetic browser proof, verifies locally, exports only the public
 package, re-imports it and checks that page requests stay local. Both require a
-loopback server; neither connects a wallet, signs or submits transactions. These
+loopback server; neither connects a wallet, signs or submits transactions.
+Two further suites cover wallet, network, RPC, privacy and accessibility states
+with synthetic wallet and RPC doubles; see
+[browser coverage and limits](../../docs/studio-browser-coverage.md). These
 checks do not establish complete WCAG conformance or an independent privacy audit.
 
 ## Single-use review delegation

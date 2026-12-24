@@ -28,7 +28,30 @@ python services/indexer/multi.py --config /path/to/contracts.json serve --port 8
 ```
 
 `sync` processes one bounded window per contract and reports failures without
-advancing other contract checkpoints. The read-only loopback API provides
+advancing other contract checkpoints.
+
+### Transaction result lookups
+
+Testnet `getEvents` can omit the call success flag. After the event windows are
+committed, `sync` calls `getTransaction` on the same network-checked RPC for
+hashes of events without a flag, and stores the status, ledger and RPC tip
+observed. The API never makes network requests; it serves what sync stored.
+
+- `--lookups N` bounds calls per contract per sync (default 8, maximum 100,
+  `0` disables). Hashes never tried go first, then the least recently tried, so
+  repeated syncs resume after a restart.
+- `SUCCESS` and `FAILED` at the event's ledger are final. `NOT_FOUND`, a
+  different ledger or hash, and unreadable replies remain unknown and are
+  retried. A connection failure or timeout ends that contract's pass.
+- Lookup failures never move or block an event checkpoint. The sync report
+  lists `lookups` counts, including `unresolved` hashes.
+- Run sync while transactions are still within RPC retention. An expired
+  transaction stays unknown.
+
+Lookups are stored in two new tables, `tx_results` and `failed_flags`. The
+schema number stays 3 and existing rows are unchanged: the next sync adds the
+tables to an old database, and the API still reads a database without them.
+`indexer.py ... sync` accepts the same `--lookups` option. The read-only loopback API provides
 `GET /v1/events` (filters for contract, profile, key, subject, passport, kind,
 transaction hash and ledger range with a bounded opaque cursor),
 `GET /v1/contracts`, `GET /v1/network/status` and `GET /v1/openapi.json`.

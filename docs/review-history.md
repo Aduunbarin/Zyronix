@@ -33,10 +33,32 @@ plus a bounded pagination check. The UI shows four events at a time and
 exports the entire bounded report. No raw RPC data or database paths are
 included in that report.
 
+## Where call success comes from
+
+Each confirmed event in a trace names its `success_source`:
+
+- `event_flag`: `getEvents` supplied `inSuccessfulContractCall: true`.
+- `transaction_lookup`: the flag was absent, and a later sync read
+  `getTransaction` for that hash and got `SUCCESS` at the event's ledger.
+
+Anything else leaves the event `unconfirmed`: no lookup yet, `NOT_FOUND`
+(including a transaction older than RPC retention), an unreadable or timed
+out reply, a different hash, or a different ledger. A `FAILED` result excludes
+the event. An explicit flag that contradicts a lookup, or two indexes holding
+different results, is listed as an issue. Each of these withholds acceptance.
+
+Treating a successful transaction as standing in for the missing flag assumes
+that events from rolled-back calls are not served as contract events. The
+[Stellar events documentation](https://developers.stellar.org/docs/learn/encyclopedia/contract-development/events)
+lists events from failed contract calls among diagnostic events, and the index
+requests `contract` events only. The result is only as trustworthy as the RPC
+used during sync.
+
 ## Interpreting the result
 
 - **Linked application acceptance · Indexed history** requires the pinned
-  application's `review_accepted_v1` event and exact contract and ID links.
+  application's `review_accepted_v1` event, confirmed call success and exact
+  contract and ID links.
   The recorded output must be positive. Consumption, submission and acceptance
   must share a transaction and occur in that order. Passport, controller,
   subject and certificate links must agree.
@@ -84,10 +106,16 @@ one process. Four readers increase contention on this workload.
 ## Signed composite review
 
 **Signed composite review** loads events from the
-[composite exercise](verified-review-testnet.md). All links and ordering agree,
-but Testnet RPC omitted the call success flag, so the timeline says **Call
-success unconfirmed** and withholds acceptance. The exercise's own receipt
-check reads the transaction result. Rebuild the example with
+[composite exercise](verified-review-testnet.md). Testnet `getEvents` omitted
+the call success flag, so the index confirmed success with `getTransaction`
+for each transaction. All links and ordering agree, and the timeline says
+**Accepted in past ledgers · Current authorization unknown**. The passport was
+revoked after the acceptance, and the profiles were later disabled.
+
+The example is built offline from the event capture and a
+[status capture](../services/indexer/fixtures/verified-review-testnet-transactions.json)
+holding only hash, status and ledger. It includes the rolled-back transaction,
+which is `FAILED` and emitted no events. Rebuild it with
 `python3 services/indexer/test_verified_review_events.py > explorer/composite-example.json`.
 
 ## Signed inference history

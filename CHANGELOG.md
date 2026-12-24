@@ -9,6 +9,16 @@
 - Corrected the passport and delegation documents to record the local archival
   drill and its limits. A Testnet restore and independent review remain open.
 
+## Transaction results in the history index
+
+- When `getEvents` omits the call success flag, index sync now looks up the
+  exact transaction, within a per-sync bound, and stores the result. Traces
+  state whether success came from an event flag or a transaction lookup.
+  Missing, failed, mismatched or conflicting results withhold acceptance.
+  See [review history](docs/review-history.md#where-call-success-comes-from).
+- The composite review example now shows its historical acceptance from
+  captured Testnet transaction statuses. Current authorization stays unknown.
+
 ## Core V2 command line
 
 - Added [`zyronix core-v2`](docs/core-v2-cli.md) for pinned registry and

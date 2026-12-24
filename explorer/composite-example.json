@@ -6,10 +6,8 @@
   "authoritative": false,
   "live_authorization": "unknown",
   "proof_verification": "unchecked",
-  "application_action": null,
-  "issues": [
-    "RPC omitted call success. Check the transaction result separately"
-  ],
+  "application_action": "8f88d6e39f502729c1b9bdb44b4ab67e9a646f9348190082d8fecbb953797e81",
+  "issues": [],
   "sources": [
     {
       "contract": "CC54OE4MXV2IOYGCTOROC5JYU7FIO25HYFBPLZMBHZGHVWGV5CL7KUY4",
@@ -67,7 +65,7 @@
       "ledger": 6415624,
       "tx_hash": "f662b7468ce10aa1287f4676c4036210dab13c42839d2868ee8d680d0e26ff1d",
       "subject": "GBVGG3JL7VVFM4RPBOHGKPKLBFIGSJF7U6JWLXK6BFSWH5ZEBAKJTRAW",
-      "call_status": "unconfirmed"
+      "success_source": "transaction_lookup"
     },
     {
       "contract": "CBP2GBGF5WX5C775LSJLYVNM2IMHT3E5QNMTGG72N2KMCOXEM336V5TI",
@@ -78,7 +76,7 @@
       "ledger": 6415627,
       "tx_hash": "f2d957f88d7a032df44d59c0e483fc2aa27ee631dc0e411e447a33a262b20119",
       "subject": "GBVGG3JL7VVFM4RPBOHGKPKLBFIGSJF7U6JWLXK6BFSWH5ZEBAKJTRAW",
-      "call_status": "unconfirmed",
+      "success_source": "transaction_lookup",
       "fields": {
         "certificate": "dab504ade2ed3e91260906ef81efc95d12026e5c29b1f64683a9603131b77b3f",
         "controller": "GAFR5LEOO7D7YSDTONZFDMXBIAQXOA6A4HXQEDBLL2MF4Q5HBKDTTCXW"
@@ -93,7 +91,7 @@
       "ledger": 6415707,
       "tx_hash": "2d9afdd4df0e4aab02a6ab5dda580637a74677ae57db61c3d95a00fae5dbf712",
       "subject": "GBVGG3JL7VVFM4RPBOHGKPKLBFIGSJF7U6JWLXK6BFSWH5ZEBAKJTRAW",
-      "call_status": "unconfirmed",
+      "success_source": "transaction_lookup",
       "fields": {
         "output": 1,
         "profile": "eefc7284de0639297344098d0d99f0b829beb1bbd2ea5d495b73031b08f67f02"
@@ -108,7 +106,7 @@
       "ledger": 6415709,
       "tx_hash": "d1305cdfb0c84cb6590f2f6831276291ec1843eda9a3f116728c51ab00d777f7",
       "subject": "GBVGG3JL7VVFM4RPBOHGKPKLBFIGSJF7U6JWLXK6BFSWH5ZEBAKJTRAW",
-      "call_status": "unconfirmed",
+      "success_source": "transaction_lookup",
       "fields": {
         "controller": "GAFR5LEOO7D7YSDTONZFDMXBIAQXOA6A4HXQEDBLL2MF4Q5HBKDTTCXW",
         "passport": "389bc8f2fb4db97d7ad51e0cfb0c7f682d956dce61f00d3eb5dbb853e2760505"
@@ -123,7 +121,7 @@
       "ledger": 6415768,
       "tx_hash": "80a059f558171c2c42d78616a630cf343ac38655b077427606811e67b7f3b936",
       "subject": null,
-      "call_status": "unconfirmed"
+      "success_source": "transaction_lookup"
     },
     {
       "contract": "CATUJWHSC4CTAW2WRKEBXNPM25XNDXPV7WNOVL4SFQMC2PBPRMFCPKZY",
@@ -134,7 +132,7 @@
       "ledger": 6415768,
       "tx_hash": "80a059f558171c2c42d78616a630cf343ac38655b077427606811e67b7f3b936",
       "subject": "GBVGG3JL7VVFM4RPBOHGKPKLBFIGSJF7U6JWLXK6BFSWH5ZEBAKJTRAW",
-      "call_status": "unconfirmed",
+      "success_source": "transaction_lookup",
       "fields": {
         "action": "8f88d6e39f502729c1b9bdb44b4ab67e9a646f9348190082d8fecbb953797e81"
       }
@@ -148,7 +146,7 @@
       "ledger": 6415768,
       "tx_hash": "80a059f558171c2c42d78616a630cf343ac38655b077427606811e67b7f3b936",
       "subject": "GBVGG3JL7VVFM4RPBOHGKPKLBFIGSJF7U6JWLXK6BFSWH5ZEBAKJTRAW",
-      "call_status": "unconfirmed",
+      "success_source": "transaction_lookup",
       "fields": {
         "delegation": "CATUJWHSC4CTAW2WRKEBXNPM25XNDXPV7WNOVL4SFQMC2PBPRMFCPKZY",
         "grant": "b4e9443581209f7358f328e5dae93c9ba4ba825805f948173d570471330b07ee",
@@ -169,7 +167,7 @@
       "ledger": 6415841,
       "tx_hash": "20668cd077e181fdc8b3b02904f9014d68b305c2f60eb98dffa8dd9c271d8683",
       "subject": "GBVGG3JL7VVFM4RPBOHGKPKLBFIGSJF7U6JWLXK6BFSWH5ZEBAKJTRAW",
-      "call_status": "unconfirmed"
+      "success_source": "transaction_lookup"
     }
   ]
 }

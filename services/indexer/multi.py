@@ -12,7 +12,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from review_trace import trace
 from api import connect_readonly, snapshot
-from indexer import EVENT_PROFILES, Gap, Indexer, event_ledger, rpc_client
+from indexer import (DEFAULT_LOOKUPS, EVENT_PROFILES, MAX_LOOKUPS, Gap, Indexer, event_ledger,
+                     rpc_client)
 
 MAX_CONTRACTS = 16
 MAX_PAGE = 500
@@ -70,10 +71,12 @@ def status(config):
             "authoritative": False}
 
 
-def sync(config, rpc, *, window=100, limit=100, retries=0):
+def sync(config, rpc, *, window=100, limit=100, retries=0, lookups=DEFAULT_LOOKUPS):
     """Each contract commits independently; one failed source cannot advance another."""
     if not 0 <= retries <= 3:
         raise ValueError("retries must be 0..3")
+    if not 0 <= lookups <= MAX_LOOKUPS:
+        raise ValueError(f"lookups must be 0..{MAX_LOOKUPS}")
     results = []
     for entry in config["contracts"]:
         failure = None
@@ -91,6 +94,15 @@ def sync(config, rpc, *, window=100, limit=100, retries=0):
                     results.append({"contract": entry["contract"], "error": str(exc)})
                     break
         assert failure is None or results[-1]["contract"] == entry["contract"]
+    # A second pass: every event checkpoint is committed before any result lookup.
+    for entry, row in zip(config["contracts"], results):
+        if "status" not in row:
+            continue
+        try:
+            with closing(sqlite3.connect(entry["db"], timeout=5)) as db:
+                row["lookups"] = Indexer(db, entry["contract"], config["network"], entry["events"]).confirm(rpc, lookups)
+        except (sqlite3.Error, ValueError) as exc:
+            row["lookup_error"] = str(exc)
     return {"network": config["network"], "contracts": results,
             "healthy": all("status" in row and row["status"]["gap"] is None and
                            row["status"]["indexed_through"] is not None for row in results),
@@ -190,13 +202,24 @@ def events(config, *, contract=None, profile=None, key=None, subject=None, passp
             passport_col = "passport,controller,action" if state["schema"] >= 3 else "NULL,NULL,NULL"
             rows = db.execute(f"SELECT id,ledger,kind,certificate,tx_hash,payload,{subject_col},{passport_col} "
                               f"FROM events{where} ORDER BY id LIMIT ?", (*args, limit + 2)).fetchall()
+            # Databases that no newer sync has opened have no lookup tables.
+            tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             for eid, ledger, event_kind, ident, tx, payload, actor, passport_id, controller, action in rows:
                 pair = (eid, entry["contract"])
                 if cursor is None or pair > cursor:
-                    found.append({"id": eid, "network": config["network"], "contract": entry["contract"],
-                                  "profile": entry["events"], "ledger": ledger, "kind": event_kind,
-                                  "key": ident, "tx_hash": tx, "subject": actor, "passport": passport_id,
-                                  "controller": controller, "action": action, "event": json.loads(payload)})
+                    item = {"id": eid, "network": config["network"], "contract": entry["contract"],
+                            "profile": entry["events"], "ledger": ledger, "kind": event_kind,
+                            "key": ident, "tx_hash": tx, "subject": actor, "passport": passport_id,
+                            "controller": controller, "action": action, "event": json.loads(payload)}
+                    if "tx_results" in tables:
+                        result = db.execute("SELECT status,ledger,observed_latest FROM tx_results WHERE tx_hash=?",
+                                            (tx,)).fetchone()
+                        if result:
+                            item["transaction_result"] = dict(zip(("status", "ledger", "observed_latest"), result))
+                    if "failed_flags" in tables and db.execute(
+                            "SELECT 1 FROM failed_flags WHERE tx_hash=?", (tx,)).fetchone():
+                        item["failed_flag_seen"] = True
+                    found.append(item)
     found.sort(key=lambda row: (row["id"], row["contract"]))
     page = found[:limit]
     next_cursor = _cursor([page[-1]["id"], page[-1]["contract"]]) if len(found) > limit else None
@@ -342,6 +365,8 @@ def main():
     sync_parser.add_argument("--window", type=int, default=100)
     sync_parser.add_argument("--limit", type=int, default=100)
     sync_parser.add_argument("--retries", type=int, default=0)
+    sync_parser.add_argument("--lookups", type=int, default=DEFAULT_LOOKUPS,
+                             help="transaction results to look up per contract")
     commands.add_parser("status")
     serve_parser = commands.add_parser("serve")
     serve_parser.add_argument("--port", type=int, default=8788)
@@ -354,7 +379,7 @@ def main():
                 server.serve_forever()
             return 0
         output = sync(config, rpc_client(args.rpc), window=args.window, limit=args.limit,
-                      retries=args.retries) if args.command == "sync" else status(config)
+                      retries=args.retries, lookups=args.lookups) if args.command == "sync" else status(config)
         print(json.dumps(output, indent=2))
         return 0 if output["healthy"] else 2
     except (ValueError, RuntimeError, OSError, sqlite3.Error, KeyError) as exc:

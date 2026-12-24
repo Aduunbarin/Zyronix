@@ -98,6 +98,7 @@ jobs:
       - run: python -m pip install -r tools/verify/requirements.txt
       - run: python -m unittest discover -s tools/verify -v
 
+      - run: python -m pip install -r tools/provenance/requirements.txt
       - run: python -m unittest discover -s tools/provenance -v
 
   bls-experiment:
@@ -141,6 +142,10 @@ jobs:
       - run: cargo build --locked -p zyronix-bls-prover
       - run: bash atlas-smoke.sh target/debug/zyronix-bls-prover
       - run: bash metrics-smoke.sh target/debug/zyronix-bls-prover
+      - name: Core V2 provenance against the real prover
+        run: |
+          python -m pip install -r ../../tools/provenance/requirements.txt
+          ZYRONIX_BLS_PROVER="$PWD/target/debug/zyronix-bls-prover" python -m unittest discover -s ../../tools/provenance -p test_corev2.py -k test_real_prover -v
       - run: ZYRONIX_VERIFY_PYTHON=python bash ../../scripts/horizon-proof-smoke.sh target/debug/zyronix-bls-prover
       - run: cargo test --locked --test atlas_interop
       - run: cargo test --locked --test certification

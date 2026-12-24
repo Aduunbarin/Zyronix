@@ -16,3 +16,5 @@ Pass --pk to verify the private proving key as well. Omitting it checks only the
 Pin the resulting manifest digest through an independently trusted review or signed release. A manifest and files replaced together by an attacker can still be self-consistent. This tool checks byte integrity and that the proving key embeds the claimed verification key. It does NOT prove that the proving key was generated for the descriptor, that toxic waste was destroyed, or that any ceremony was independently verified. The status is always local_unreviewed. Do not register a production profile using these checks alone.
 
 Tests: python3 -m unittest discover -s tools/provenance -v
+
+For the BLS12-381 Core V2 relations use `corev2.py`, a separate format described in [Core V2 provenance](../../docs/core-v2-provenance.md).

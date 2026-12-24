@@ -79,6 +79,8 @@ def rpc_client(url):
         }).encode(), headers={"Content-Type": "application/json", "User-Agent": "ZyronixIndexer/0.1"})
         with urllib.request.urlopen(request, timeout=10 if method == "getTransaction" else 30) as response:
             body = json.load(response)
+        if not isinstance(body, dict):
+            raise RuntimeError(f"RPC {method}: invalid response")
         if body.get("error") or not isinstance(body.get("result"), dict):
             raise RuntimeError(f"RPC {method}: {body.get('error', 'invalid response')}")
         return body["result"]

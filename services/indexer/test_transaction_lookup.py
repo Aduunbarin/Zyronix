@@ -1,4 +1,5 @@
 """Transaction result lookups for events that arrive without a success flag. Synthetic RPC only."""
+import io
 import json
 import sqlite3
 import tempfile
@@ -8,7 +9,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
-from indexer import Indexer, TESTNET, read_result
+from indexer import Indexer, TESTNET, read_result, rpc_client
 from multi import dispatch, sync
 from test_indexer import CONTRACT, RPC, CERT, event as v1_event
 from test_multi import PartitionedRPC
@@ -168,6 +169,34 @@ class Confirmation(Base):
         self.rpc.asked = []
         self.ingest(lookups=1)
         self.assertEqual(self.rpc.asked, [first], "retried once every other hash was tried")
+
+
+class NonObjectBodies(Base):
+    def test_bad_body_stays_unknown_and_later_contracts_continue(self):
+        """Through the real rpc_client: valid JSON that is not an object."""
+        for body in (b"[]", b"null", b'"x"'):
+            with self.subTest(body=body):
+                self.setUp()
+                # The first contract's only lookup gets the bad body.
+                bad = f"{1:064x}"
+
+                def urlopen(request, timeout, body=body, bad=bad):
+                    sent = json.loads(request.data)
+                    if sent["method"] == "getTransaction" and sent["params"]["hash"] == bad:
+                        return io.BytesIO(body)
+                    result = self.rpc(sent["method"], sent["params"])
+                    return io.BytesIO(json.dumps({"jsonrpc": "2.0", "id": 1, "result": result}).encode())
+
+                with mock.patch("urllib.request.urlopen", side_effect=urlopen):
+                    client = rpc_client("http://rpc.invalid")
+                    with self.assertRaisesRegex(RuntimeError, "invalid response"):
+                        client("getTransaction", {"hash": bad})
+                    result = sync(self.config, client, window=11)
+                self.assertTrue(result["healthy"])
+                self.assertEqual([row["status"]["indexed_through"] for row in result["contracts"]], [20] * 5)
+                self.assertFalse(any("lookup_error" in row for row in result["contracts"]))
+                self.assertEqual(self.stored(0), [(bad, "UNKNOWN", None, None)])
+                self.assertEqual([row["lookups"]["success"] for row in result["contracts"][1:]], [1, 2, 3, 1])
 
 
 class Conflicts(Base):

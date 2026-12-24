@@ -10,6 +10,16 @@
 - Fixed keyboard focus falling back to the page body when Proof Studio,
   Account, Dashboard or History disabled the active button.
 
+## Core V2 provenance manifest and reviewer attestations
+
+- Added `tools/provenance/corev2.py`: a versioned BLS12-381 manifest and setup
+  transcript format with strict canonical encoding, recomputation from real
+  artifacts, and a caller-supplied threshold policy for Ed25519 attestations.
+- [Documented](docs/core-v2-provenance.md) off-chain versus on-chain checks, the
+  design for multisignature administration and disablement, and the blocked
+  production gate. No ceremony or independent review has taken place, and no
+  contract changed.
+
 ## Signed Horizon lifecycle and operational storage recovery
 
 - Added [public proof replay](docs/horizon-testnet.md#verify-the-historical-proofs)

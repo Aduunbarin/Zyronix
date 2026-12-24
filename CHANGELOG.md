@@ -1,5 +1,11 @@
 # Changelog
 
+## Core V2 Rust client
+
+- Added an opt-in `v2` feature to `zyronix-sdk` with a typed registry and
+  challenge client and a [fail-closed policy check](docs/bls-sdk.md#rust-contracts).
+  The v1 interface and its WASM hash are unchanged.
+
 ## Signed composite review on Testnet
 
 - Published a [signed verified review](docs/verified-review-testnet.md): one

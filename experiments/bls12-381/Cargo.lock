@@ -2509,6 +2509,7 @@ dependencies = [
  "zyronix-bls-prover",
  "zyronix-capability-gate",
  "zyronix-review-delegation",
+ "zyronix-sdk",
  "zyronix-verified-review",
 ]
 
@@ -2538,6 +2539,13 @@ dependencies = [
 
 [[package]]
 name = "zyronix-review-delegation"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "zyronix-sdk"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",

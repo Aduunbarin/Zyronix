@@ -15,4 +15,30 @@ const op = client.challengeCreate({ ...windows, seal });
 
 Python `challenge_seal(issuer, windows, benchmark, opening)` produces the same encoding; `BlsClient.challenge_create(account, config)` returns an unsigned envelope. Python reads use the Testnet passphrase but the caller must independently validate RPC network and issuer WASM before trusting any result. The SDK is experimental. It does not establish production key provenance, runtime inference, or a live challenge deployment. Consult [challenge protocol](challenges-v2.md), [Testnet evidence](bls-testnet.md) and [security policy](../SECURITY.md).
 
+## Rust contracts
+
+A Soroban contract can call the issuer with the opt-in `v2` feature of `zyronix-sdk`:
+
+```toml
+zyronix-sdk = { path = "crates/sdk", features = ["v2"] }
+```
+
+```rust
+// `issuer` and `policy` come from this contract's own configuration, never from the request.
+subject.require_auth();
+if !zyronix_sdk::v2::satisfies(&env, &issuer, &policy, &certificate, &subject) {
+    return Err(Error::Denied);
+}
+```
+
+`v2::CoreV2Client` covers the full registry and challenge interface with typed errors.
+`v2::satisfies` treats a missing contract, trap or decoding failure as a denial. It does
+not check the issuer's executable, so pin that separately. The feature is off by
+default because the v1 contract links this crate and must build to unchanged bytes.
+
+`experiments/bls12-381/tests/sdk_v2.rs` runs the client against the real contract
+with a genuine proof and compares simple type encodings and all error codes. Host
+authorization is mocked there. Run it with `cargo test --locked --test sdk_v2`
+from `experiments/bls12-381`.
+
 Run npm test and python -m unittest discover -s sdk/python/tests after installing the pinned dependencies.

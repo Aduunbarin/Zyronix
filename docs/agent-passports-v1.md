@@ -20,7 +20,7 @@ Issuance requires subject, controller and admitted model-owner authorization. Th
 
 A downstream consumer must supply independently expected values, require the actor's Soroban authorization for its own operation, and deny on false, errors, unknown contracts, missing state or archival. Never use indexer data or a historical issuance event to authorize an operation. There is no transferable credential or permission to move funds.
 
-Rotation deliberately uses a new certificate and passport; revoke the old passport separately. No atomic rotation or account recovery is implemented. The subject or controller may revoke. The issuer administrator may revoke the underlying certificate or disable the profile, immediately invalidating the passport at the next live check. Model owners who need to withdraw evaluation approval must coordinate with the issuer administrator. There is no state deletion or automatic renewal; receipt-selected storage maintenance exists, but the passport archive/restore drill remains outstanding; archived entries and contract failures are not positive authorizations. Operators must preserve state and restore existing entries before use.
+Rotation deliberately uses a new certificate and passport; revoke the old passport separately. No atomic rotation or account recovery is implemented. The subject or controller may revoke. The issuer administrator may revoke the underlying certificate or disable the profile, immediately invalidating the passport at the next live check. Model owners who need to withdraw evaluation approval must coordinate with the issuer administrator. There is no state deletion or automatic renewal; receipt-selected storage maintenance exists, and a [local archive/restore drill](#storage-recovery-evidence) has been recorded; archived entries and contract failures are not positive authorizations. Operators must preserve state and restore existing entries before use.
 
 ## Reproduce locally
 
@@ -33,9 +33,15 @@ From `experiments/bls12-381`:
 
 The test generates a fresh genuine synthetic Atlas16 proof, admits the key, certifies the subject and exercises a separate passport contract. The same test can run against compiled release WASM. The test registers distinct subject, controller and model-owner authorization entries and checks that omitting any one denies issuance. It also issues a replacement passport with a fresh certificate and verifies denial after profile disabling. The account authorization harness is mocked. The proof and live issuer policy execute in Soroban.
 
+## Storage recovery evidence
+
+The [recorded local exercise](archival-recovery.md#recorded-local-exercise) of December 22, 2026 ran on an isolated, disposable protocol 30 network with an accelerated clock and an emulated Testnet passphrase. Sixteen persistent records, including three passports and their certificates, became unavailable past their TTL. One signed `restoreFootprint` transaction restored them with identical key and value digests. Afterwards the revoked passport, the revoked certificate and the other denial cases still denied, and the positive control was accepted once.
+
+This is not a Testnet restore. It does not show Testnet fees or retention settings, restoration of any published Testnet passport, or current permission for any record. The offline checker verifies the consistency of the reported fields, not ledger consensus or signatures.
+
 ## Outstanding
 
-Issue #24 remains open: independent authorization review, TTL renewal and archive restoration drills, and additional integration examples. The signed Testnet lifecycle below is complete. No independent audit, production safety or Mainnet support is claimed. Scope is a credential for a precisely defined evaluation, not a proof of ongoing execution.
+Issue #24 remains open: independent authorization review, a Testnet archive/restore drill, a recorded TTL renewal of passport records, and additional integration examples. The signed Testnet lifecycle below is complete. No independent audit, production safety or Mainnet support is claimed. Scope is a credential for a precisely defined evaluation, not a proof of ongoing execution.
 
 
 ## TypeScript SDK (experimental)
@@ -59,7 +65,7 @@ The SDK checks exact Testnet, both pinned live contract instances, immutable iss
 
 `client.issue(expected, certificateId, expiresAt)` and `client.revoke(id, actor)` construct unsigned Soroban operations. They do not check current network state, sign, submit, or gather required authorizations. Check `assertBinding()`, simulate, independently review the complete envelope and acquire all applicable signatures before submitting. The existing single-signer helper is not a substitute for multi-party Soroban authorization. The contract is the authority on expiry and owner authorization.
 
-Run `npm test` for XDR builders, record validation, simulated RPC pinning and denial cases. The TypeScript tests use mocked RPC state. The Rust tests above exercise real proofs and contract integration. Signed Testnet deployment evidence is recorded below; the storage recovery drill remains outstanding.
+Run `npm test` for XDR builders, record validation, simulated RPC pinning and denial cases. The TypeScript tests use mocked RPC state. The Rust tests above exercise real proofs and contract integration. Signed Testnet deployment evidence is recorded below. Storage recovery has [local evidence only](#storage-recovery-evidence).
 
 ## Passport CLI
 

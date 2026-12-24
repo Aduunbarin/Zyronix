@@ -1,5 +1,14 @@
 # Changelog
 
+## Agent passport wrong-issuer coverage
+
+- Added native and release-WASM contract tests showing that a registry pinned to
+  a second issuer with the same profile and policy denies a certificate from the
+  first, and that review consumers cannot be deployed with mixed pins. No
+  contract behaviour or ABI changed.
+- Corrected the passport and delegation documents to record the local archival
+  drill and its limits. A Testnet restore and independent review remain open.
+
 ## Core V2 command line
 
 - Added [`zyronix core-v2`](docs/core-v2-cli.md) for pinned registry and

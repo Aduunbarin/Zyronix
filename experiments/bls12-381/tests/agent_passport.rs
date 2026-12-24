@@ -5,7 +5,7 @@ use soroban_sdk::{
 };
 use zyronix_agent_passport::{AgentPassport, AgentPassportClient, PassportError};
 use zyronix_bls_experiment::{
-    Admission, BlsVerifier, BlsVerifierClient, Key, Policy, Proof, Relation,
+    Admission, BlsVerifier, BlsVerifierClient, Key, Policy, Proof, RegistryError, Relation,
 };
 use zyronix_bls_prover::{
     atlas::{self, AtlasWitness, ATLAS_ROWS},
@@ -88,7 +88,7 @@ fn exercise(
         delta: bytes(&e, &vk.delta),
         ic: Vec::from_iter(&e, vk.ic.iter().map(|p| bytes(&e, p))),
     };
-    let profile = c.admit(&Admission {
+    let admission = Admission {
         relation: Relation::AtlasThreshold,
         model_owner: model_owner.clone(),
         benchmark_owner: Address::generate(&e),
@@ -97,7 +97,8 @@ fn exercise(
         circuit_digest: BytesN::from_array(&e, &[1; 32]),
         setup_digest: BytesN::from_array(&e, &[2; 32]),
         key,
-    });
+    };
+    let profile = c.admit(&admission);
     let nonce = BytesN::from_array(&e, &[3; 32]);
     let context = hex::encode(
         c.context(&profile, &subject, &nonce)
@@ -386,6 +387,131 @@ fn exercise(
         review.try_grant(&scope),
         Err(Ok(DelegationError::Duplicate))
     );
+
+    // Wrong issuer: a second real issuer admits the same profile and publishes the
+    // same policy. Both IDs are content addresses, so only the issuer differs.
+    let second_admin = Address::generate(&e);
+    // The issuer constructor authorizes its administrator, as for the first issuer.
+    e.mock_all_auths_allowing_non_root_auth();
+    let second_issuer = match issuer_wasm {
+        Some(w) => e.register(w, (&second_admin,)),
+        None => e.register(BlsVerifier, (&second_admin,)),
+    };
+    e.mock_all_auths();
+    assert_ne!(second_issuer, issuer);
+    let c2 = BlsVerifierClient::new(&e, &second_issuer);
+    assert_eq!(c2.admit(&admission), profile);
+    assert_eq!(
+        c2.publish_policy(&Policy {
+            profile: profile.clone(),
+            minimum: 12,
+            max_age_ledgers: 20,
+        }),
+        policy
+    );
+    let foreign_registry = match passport_wasm {
+        Some(w) => e.register(w, (&second_issuer, &policy)),
+        None => e.register(AgentPassport, (&second_issuer, &policy)),
+    };
+    let foreign = AgentPassportClient::new(&e, &foreign_registry);
+    assert_eq!(foreign.binding().issuer, second_issuer);
+    assert_eq!(foreign.binding().policy, p.binding().policy);
+    assert!(c.satisfies(&policy, &certificate, &subject));
+    assert!(!c2.satisfies(&policy, &certificate, &subject));
+    assert_eq!(
+        foreign.try_issue(
+            &subject,
+            &controller,
+            &certificate,
+            &model,
+            &benchmark,
+            &110
+        ),
+        Err(Ok(PassportError::Denied))
+    );
+    // The proof is bound to the first issuer's address and cannot be transplanted.
+    assert_eq!(
+        c2.try_certify(&profile, &subject, &12, &evidence, &nonce, &proof),
+        Err(Ok(RegistryError::InvalidProof))
+    );
+    // Control: the second registry accepts its own issuer's certificate.
+    let second_nonce = BytesN::from_array(&e, &[5; 32]);
+    let second_context = hex::encode(
+        c2.context(&profile, &subject, &second_nonce)
+            .to_be_bytes()
+            .iter()
+            .collect::<std::vec::Vec<u8>>(),
+    );
+    let own = atlas::prove(
+        &pk,
+        &witness,
+        parse_field(&second_context).unwrap(),
+        12,
+        &mut OsRng,
+    )
+    .unwrap();
+    let own_certificate = c2.certify(
+        &profile,
+        &subject,
+        &12,
+        &scalar(&e, &own.evidence),
+        &second_nonce,
+        &Proof {
+            a: bytes(&e, &own.proof.a),
+            b: bytes(&e, &own.proof.b),
+            c: bytes(&e, &own.proof.c),
+        },
+    );
+    let foreign_id = foreign.issue(
+        &subject,
+        &controller,
+        &own_certificate,
+        &model,
+        &benchmark,
+        &110,
+    );
+    assert!(foreign.authorized(&foreign_id, &subject, &controller, &model, &benchmark));
+    assert_eq!(
+        p.try_issue(
+            &subject,
+            &controller,
+            &own_certificate,
+            &model,
+            &benchmark,
+            &110
+        ),
+        Err(Ok(PassportError::Denied))
+    );
+    // Delegation cannot reach a wrong-issuer grant. A consumer's constructor requires
+    // its registry's immutable binding, so mixed pins do not deploy, and neither
+    // registry holds a passport issued through the other.
+    for (registry_pin, issuer_pin) in [(&registry, &second_issuer), (&foreign_registry, &issuer)] {
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            match delegation_wasm {
+                Some(w) => e.register(w, (registry_pin, issuer_pin, &policy)),
+                None => e.register(ReviewDelegation, (registry_pin, issuer_pin, &policy)),
+            }
+        }))
+        .is_err());
+    }
+    let foreign_review_addr = match delegation_wasm {
+        Some(w) => e.register(w, (&foreign_registry, &second_issuer, &policy)),
+        None => e.register(
+            ReviewDelegation,
+            (&foreign_registry, &second_issuer, &policy),
+        ),
+    };
+    let foreign_review = ReviewDelegationClient::new(&e, &foreign_review_addr);
+    assert_eq!(
+        foreign_review.try_grant(&review_scope(&id, 13, 109)),
+        Err(Ok(DelegationError::Denied))
+    );
+    assert_eq!(
+        review.try_grant(&review_scope(&foreign_id, 13, 109)),
+        Err(Ok(DelegationError::Denied))
+    );
+    foreign_review.grant(&review_scope(&foreign_id, 13, 109));
+
     let other_target = deploy_review(&registry, &policy);
     let other_review = ReviewDelegationClient::new(&e, &other_target);
     assert_eq!(

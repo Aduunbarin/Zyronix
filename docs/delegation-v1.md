@@ -44,8 +44,9 @@ or issuer certificate revocation prevents subsequent submission. A successful
 past submission stays historical; it is not a continuing permission. Network
 guard, host failures and failed cross-contract reads never permit a submission.
 TTL is not expiry: a longer storage lifetime cannot extend authorization.
-Persistent grant and receipt state must be preserved through archival; no
-archival recovery drill or grant-specific operator tooling is demonstrated yet.
+Persistent grant and receipt state must be preserved through archival. A
+[local drill](#storage-recovery-evidence) has restored both; no Testnet restore
+or grant-specific operator tooling is demonstrated yet.
 
 Error codes: Network=1, Denied=2, Duplicate=3, InvalidScope=4, Missing=5.
 Missing signer or invalid XDR can fail at the host boundary. Each consumer
@@ -120,8 +121,6 @@ tests (four new) and six release-manifest tests passed. The local host's
 resource estimate is not a signed Testnet fee or production throughput claim.
 The release manifest now includes the fourth experimental contract.
 
-## Remaining gates
-
 ## Signed Testnet review delegation
 
 At [d3ddde7](https://github.com/Zyronix-protocol/Zyronix/commit/d3ddde7783ac43a50a5ae822207ddb5e249b992c)
@@ -136,12 +135,32 @@ See the [public receipt](deployments/delegation-testnet.json) and
 [reproduction instructions](delegation-v1.md#reproduce-the-signed-testnet-exercise).
 The runner signed the live transactions. Browser checks used synthetic wallet
 flows and live historical reads via a local RPC relay. Freighter signing with
-a real extension, archival recovery and independent review remain open.
+a real extension, a Testnet archive/restore drill and independent review remain
+open. The [unsigned CLI](delegation-cli.md) adds fee-capped simulation and
+historical reads. The [Python SDK](delegation-python.md) provides unsigned
+builders and pinned historical inspection with cross-language grant-ID tests.
 
-Issue #25 remains open for archival recovery, replay-state preservation and independent review. The [unsigned CLI](delegation-cli.md) adds fee-capped simulation and historical reads. The
-[Python SDK](delegation-python.md) provides unsigned builders and pinned
-historical inspection with cross-language grant-ID tests. Issue #24's
-passport storage recovery also remains open. The scope is not a general-purpose
+## Storage recovery evidence
+
+The [recorded local exercise](archival-recovery.md#recorded-local-exercise) of
+December 22, 2026 ran on an isolated, disposable protocol 30 network with an
+accelerated clock and an emulated Testnet passphrase. Sixteen persistent records,
+including six grants and one review receipt, became unavailable past their TTL.
+One signed `restoreFootprint` transaction restored them with identical key and
+value digests. Afterwards the consumed, withdrawn and expired grants and those
+behind a revoked passport or certificate still denied. The unused control grant
+was accepted once, its replay failed and the original receipt was preserved.
+
+This shows replay-state preservation on that local network only. It is not a
+Testnet restore, does not show Testnet fees or retention settings, and does not
+establish current permission. The offline checker verifies the consistency of
+the reported fields, not ledger consensus or signatures.
+
+## Remaining gates
+
+Issue #25 remains open for a Testnet archive/restore drill, including replay-state
+preservation there, and for independent security review. Freighter signing with
+a real extension is also undemonstrated. The scope is not a general-purpose
 delegation protocol, digital identity, proof of live inference or an independently
 audited production authorization system. Mainnet guards are unchanged.
 

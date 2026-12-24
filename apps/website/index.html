@@ -87,7 +87,7 @@
         </div>
         <div class="panel output" id="proof-panel">
           <h2>Proof result</h2>
-          <p id="proof-status" class="status" role="status" aria-live="polite">Run a sample, generate a proof, or open a package.</p>
+          <p id="proof-status" class="status" role="status" aria-live="polite" tabindex="-1">Run a sample, generate a proof, or open a package.</p>
           <div id="proof-output" hidden>
             <dl class="facts" id="proof-facts"></dl>
             <div class="actions"><button class="button" id="download-proof" type="button">Download proof</button><a class="button" id="sample-certificate" href="#verify" data-open-certificate>Check published sample</a></div>
@@ -97,7 +97,7 @@
                 <dl class="facts" id="transaction-facts"></dl>
                 <button type="button" class="button primary" id="sign-transaction">Sign and submit on Testnet</button>
               </div>
-              <p id="transaction-status" class="status" role="status" aria-live="polite"></p>
+              <p id="transaction-status" class="status" role="status" aria-live="polite" tabindex="-1"></p>
               <div class="actions"><a id="transaction-link" hidden target="_blank" rel="noopener noreferrer">View submitted transaction</a><a id="new-certificate" hidden href="#verify">Check this certificate</a></div>
             </div>
           </div>

@@ -28,6 +28,7 @@ A guide for model developers, protocol engineers, Stellar integrators, contribut
 - [ML toolkit](../tools/ml/README.md)
 - [Independent verification](../tools/verify/README.md)
 - [Local setup integrity](../tools/provenance/README.md) and [signed development provenance](trusted-setup.md)
+- [Core V2 key provenance, reviewer attestations and admission governance](core-v2-provenance.md)
 - [Independent gnark vectors and WASM budgets](interop.md)
 - [Administrator rotation and policy versions](governance.md)
 - [Current threat model](security/threat-model.md) and [competitive landscape](research/COMPETITIVE_LANDSCAPE.md)
@@ -41,6 +42,8 @@ Implementation claims must link to source and executed tests. Deployment claims 
 - [Public proof package preflight](public-artifacts.md): versioned cross-language encoding and metric inspection, not a cryptographic trust check.
 
 - [Developer workspace](workspace.md): nine routes, wallet access, live dashboard, local proof inspection and same-origin history.
+
+- [Studio browser coverage](studio-browser-coverage.md): automated proving, wallet, RPC, privacy and accessibility cases, with synthetic parts and gaps stated.
 
 - [BLS Testnet exercise](bls-testnet.md): live proof issuance, downstream write, deliberate revocation and reproducibility.
 - [Benchmark challenges](challenges-v2.md): commit-before-reveal lifecycle and scope.

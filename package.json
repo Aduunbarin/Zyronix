@@ -14,7 +14,7 @@
     "explorer:build": "node explorer/build.mjs",
     "site:build": "node apps/website/build.mjs && node explorer/build.mjs dist/site/explorer",
     "site": "npm run site:build && python3 -m http.server 3001 --bind 127.0.0.1 --directory dist/site",
-    "test:browser": "node --test apps/website/passport-handoff.test.mjs && node explorer/reviews-smoke.mjs && node apps/website/browser-smoke.mjs && node apps/website/browser-proof-smoke.mjs"
+    "test:browser": "node --test apps/website/passport-handoff.test.mjs && node explorer/reviews-smoke.mjs && node apps/website/browser-smoke.mjs && node apps/website/browser-proof-smoke.mjs && node apps/website/studio-workflows-smoke.mjs && node apps/website/studio-accessibility-smoke.mjs"
   },
   "dependencies": {
     "@stellar/freighter-api": "6.0.1",
@@ -26,5 +26,9 @@
     "esbuild": "0.27.2",
     "playwright": "1.61.1",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "axios": "1.22.0",
+    "semver": "7.8.6"
   }
 }

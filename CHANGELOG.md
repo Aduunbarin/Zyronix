@@ -1,5 +1,15 @@
 # Changelog
 
+## Studio browser workflow and accessibility checks
+
+- Added Chromium checks for real WASM proving from witness files, rejected
+  proofs, synthetic wallet rejection, changed envelopes, network switches, RPC
+  failures, privacy clearing, keyboard use, focus, labels, contrast and reflow.
+  See [coverage and limits](docs/studio-browser-coverage.md). The real
+  Freighter extension is not exercised.
+- Fixed keyboard focus falling back to the page body when Proof Studio,
+  Account, Dashboard or History disabled the active button.
+
 ## Core V2 provenance manifest and reviewer attestations
 
 - Added `tools/provenance/corev2.py`: a versioned BLS12-381 manifest and setup

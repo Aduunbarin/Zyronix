@@ -43,6 +43,8 @@ Implementation claims must link to source and executed tests. Deployment claims 
 
 - [Developer workspace](workspace.md): nine routes, wallet access, live dashboard, local proof inspection and same-origin history.
 
+- [Studio browser coverage](studio-browser-coverage.md): automated proving, wallet, RPC, privacy and accessibility cases, with synthetic parts and gaps stated.
+
 - [BLS Testnet exercise](bls-testnet.md): live proof issuance, downstream write, deliberate revocation and reproducibility.
 - [Benchmark challenges](challenges-v2.md): commit-before-reveal lifecycle and scope.
 - [Capability gate](capability-gate.md): pinned-policy consumer and resource tests.

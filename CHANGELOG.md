@@ -1,5 +1,12 @@
 # Changelog
 
+## Core V2 and Horizon administrator authorization tests
+
+- Added exact-authorization tests for registry and Horizon admission,
+  disablement, constructors, certificate revocation and policy publication,
+  plus denial after disablement. No contract behaviour or ABI changed.
+- The tests record that disabling a profile does not ban its key.
+
 ## Core V2 provenance manifest and reviewer attestations
 
 - Added `tools/provenance/corev2.py`: a versioned BLS12-381 manifest and setup

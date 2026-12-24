@@ -1,5 +1,15 @@
 # Changelog
 
+## Signed composite review on Testnet
+
+- Published a [signed verified review](docs/verified-review-testnet.md): one
+  atomic acceptance, one failed transaction with full rollback, 13 simulated
+  denials, nine public proofs and the event capture.
+- Added a pinned TypeScript review client, the opt-in Testnet runner, offline
+  and read-only RPC evidence checks, and an independent Python proof check.
+- Added the composite capture to the review explorer. Acceptance is shown as
+  unconfirmed because RPC omitted the call success flag.
+
 ## Signed Horizon lifecycle and operational storage recovery
 
 - Added [public proof replay](docs/horizon-testnet.md#verify-the-historical-proofs)

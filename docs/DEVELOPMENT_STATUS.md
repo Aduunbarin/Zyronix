@@ -1,4 +1,20 @@
-# Development status — December 22, 2026
+# Development status — December 24, 2026
+
+## December 24 — Signed composite review
+
+The [composite exercise](verified-review-testnet.md) included 40 transactions
+on Testnet. One execution consumed an inference and a grant together and
+recorded an acceptance. An earlier signed execution failed after its grant
+was revoked and left the inference unspent. Thirteen further denials are
+simulations. Both development profiles are disabled. The public files support
+offline checks, independent verification of nine proofs, and a read-only
+comparison with retained Testnet transactions.
+
+A pinned [TypeScript client](../sdk/typescript/src/review.ts) builds the action
+digest and consent tree. The explorer has a recorded composite example.
+[Core V2 provenance](core-v2-provenance.md) and
+[Studio browser coverage](studio-browser-coverage.md) landed the same day.
+No wallet extension signed a transaction, and no independent review has taken place.
 
 ## December 22 — Testnet and recovery evidence
 

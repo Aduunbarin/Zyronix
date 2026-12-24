@@ -18,7 +18,7 @@ Historical receipts do not establish current live authorization.
 | Browser reference proving | Yes | Tracked browser regressions | Browser WASM | Reference proof verifier | Historical certification | None | None |
 | ML-DSA-65 provenance | Isolated research | Recorded | Not applicable | Same-provider signatures only | Not applicable | None | None |
 | [Horizon SDK](../horizon-sdk.md) | Pinned Testnet client | CLI and cross-language fixtures | Native vectors | Both decisions checked in Python | See signed exercise | None | None |
-| [Atomic review](../verified-review.md) | Separate consumer | Native proof and rollback | 21,887 bytes, composite host test | Upstream proofs | No signed composite transaction | None | None |
+| [Atomic review](../verified-review.md) | Separate consumer | Native proof and rollback | 21,887 bytes, composite host test | Nine recorded proofs checked in Python | [Signed acceptance and rollback](../verified-review-testnet.md) | None | None |
 | Horizon2 inference | Experimental off-chain and separate Soroban receipt ABI | Genuine request-bound proof, replay/expiry/disable tests | Dedicated 28,506-byte WASM, local host simulation | Python verified eight supplied-key proofs, six reproducible from [public calls](../horizon-testnet.md#verify-the-historical-proofs) | [11 confirmed transactions](../horizon-testnet.md) | None | None |
 | Nexus authentication / tenancy | Local API and Agent Studio | 14 real HTTP/migration tests; recorded browser flow | Not applicable | Ed25519 message signatures | Not applicable | None | None |
 | Python delegation | Yes | 33 SDK tests total | Cross-language existing fixture | Upstream certificate proofs only | None for delegation | None | None |

@@ -1,21 +1,25 @@
 # Zyronix roadmap
 
+December 24 — A [signed composite review](docs/verified-review-testnet.md) is
+recorded on Testnet with fresh credentials, an atomic acceptance, a failed
+transaction that rolled back, and indexed events. Real wallet extension
+consent, independently approved model mapping and independent security review
+remain open.
+
 December 22 — [Signed inference](docs/horizon-testnet.md) and the
 [isolated archival drill](docs/archival-recovery.md) now have recorded
 evidence. The [historical proofs](docs/horizon-testnet.md#verify-the-historical-proofs)
-can be checked offline. The next application exercise should combine fresh credentials,
-a signed atomic review and its indexed execution event. Browser extension
+can be checked offline. Browser extension
 consent and independent security review remain open.
 
 [Atomic reviews](docs/verified-review.md) now pass native and release-WASM
 host checks. The [Horizon SDK](docs/horizon-sdk.md) builds unsigned transactions.
-The next live integration gate is a signed composite review with independently
-approved model mapping and pinned dependencies.
+The next integration gate is independently approved model mapping.
 
 December 22 — [Passport signing](docs/passport-handoff.md) now supports
 role-specific authorization exchange. The [review explorer](docs/review-history.md)
-traces public references across pinned indexes. Exercise actual extension
-consent and capture a signed combined review before claiming live coverage.
+traces public references across pinned indexes. Actual extension
+consent has not been exercised.
 
 Status reflects observable repository evidence, not promises. See [development status](docs/DEVELOPMENT_STATUS.md).
 

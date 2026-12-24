@@ -1,4 +1,19 @@
-# Engineering checkpoint — December 22, 2026
+# Engineering checkpoint — December 24, 2026
+
+## December 24 — Signed composite review
+
+The [run](../verified-review-testnet.md) used runner source `e0667c4`. Two earlier
+attempts stopped on inconsistent RPC responses, so reads now require the last
+confirmed ledger, a lost response resends only the identical envelope, and an
+aborted run disables its profiles. The first attempt left active profiles whose
+addresses are listed as untrusted.
+
+Run `node experiments/bls12-381/validate-review.mjs`, `python
+experiments/bls12-381/check_review.py`, `npm test` and `python3 -m unittest
+discover -s services/indexer`. RPC omitted the call success flag for these
+events, so the explorer example reports the acceptance as unconfirmed even
+though the receipt check confirms it. Next, let the indexer confirm
+transaction results, and exercise actual wallet extension consent.
 
 ## December 22 — Independent reconstruction from public transactions
 

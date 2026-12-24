@@ -117,7 +117,7 @@ jobs:
           python-version: "3.12"
       - run: mkdir -p fixtures && cargo run --locked --example vector > fixtures/vector.json
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest -v test_verify test_horizon
+      - run: python -m unittest -v test_verify test_horizon test_poseidon
       - run: python ../../sdk/typescript/test/check_horizon.py
       - run: cargo test --locked --test horizon_sdk
       - run: cargo test --locked --test verified_review

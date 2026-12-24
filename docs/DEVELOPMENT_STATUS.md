@@ -1,5 +1,19 @@
 # Development status — December 24, 2026
 
+## December 24 — Clients, history lookups and signed inference
+
+[Horizon4 signed](horizon-signed.md) proves a four-feature decision with signed
+8-bit weights and features. It runs off-chain only. A separate
+[Poseidon implementation](../experiments/bls12-381/poseidon.py) reproduces the
+Poseidon authors' published vector and recomputes the commitments and evidence of
+fresh Atlas16, Veil16 and Horizon proofs.
+
+The [Rust client](bls-sdk.md#rust-contracts) and [command line](core-v2-cli.md)
+complete Core V2 access in three languages, checked against
+[shared wire vectors](bls-sdk.md#shared-wire-vectors). The history index
+[looks up transaction results](review-history.md#where-call-success-comes-from)
+when RPC omits the call success flag.
+
 ## December 24 — Signed composite review
 
 The [composite exercise](verified-review-testnet.md) included 40 transactions

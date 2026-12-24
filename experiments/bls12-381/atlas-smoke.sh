@@ -46,6 +46,7 @@ v={"curve":"bls12-381","relation":"atlas16-bls12-381-threshold-v1","key":json.lo
 (p/"atlas-vector.json").write_text(json.dumps(v))
 PY
 python3 verify.py "$work/atlas-vector.json" atlas16-bls12-381-threshold-v1
+python3 poseidon_check.py "$work/witness.secret" "$work/atlas-vector.json"
 ZYRONIX_ATLAS_VECTOR="$work/atlas-vector.json" python3 -m unittest -v test_atlas_verify
 python3 - "$prover" <<'PY'
 import json, subprocess, sys

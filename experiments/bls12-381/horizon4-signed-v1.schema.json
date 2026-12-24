@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Horizon4 signed BLS12-381 inference v1",
+  "description": "Structural checks only. Use horizon.py with --relation horizon4-signed-bls12-381-inference-v1 to reject duplicate fields, validate Fr, points, subgroup membership and pairing. Decisions additionally pin the expected request and key.",
+  "type": "object",
+  "properties": {
+    "curve": {
+      "const": "bls12-381"
+    },
+    "relation": {
+      "const": "horizon4-signed-bls12-381-inference-v1"
+    },
+    "key": {
+      "type": "object",
+      "properties": {
+        "alpha": {
+          "$ref": "#/$defs/g1"
+        },
+        "beta": {
+          "$ref": "#/$defs/g2"
+        },
+        "gamma": {
+          "$ref": "#/$defs/g2"
+        },
+        "delta": {
+          "$ref": "#/$defs/g2"
+        },
+        "ic": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/g1"
+          }
+        }
+      },
+      "required": [
+        "alpha",
+        "beta",
+        "gamma",
+        "delta",
+        "ic"
+      ],
+      "additionalProperties": false
+    },
+    "inference": {
+      "type": "object",
+      "properties": {
+        "model_commitment": {
+          "$ref": "#/$defs/scalar"
+        },
+        "input_commitment": {
+          "$ref": "#/$defs/scalar"
+        },
+        "context": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^00[0-9a-f]{62}$"
+        },
+        "output": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/scalar"
+        },
+        "proof": {
+          "type": "object",
+          "properties": {
+            "a": {
+              "$ref": "#/$defs/g1"
+            },
+            "b": {
+              "$ref": "#/$defs/g2"
+            },
+            "c": {
+              "$ref": "#/$defs/g1"
+            }
+          },
+          "required": [
+            "a",
+            "b",
+            "c"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "model_commitment",
+        "input_commitment",
+        "context",
+        "output",
+        "evidence",
+        "proof"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "curve",
+    "relation",
+    "key",
+    "inference"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "scalar": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "g1": {
+      "type": "string",
+      "minLength": 192,
+      "maxLength": 192,
+      "pattern": "^[0-9a-f]{192}$"
+    },
+    "g2": {
+      "type": "string",
+      "minLength": 384,
+      "maxLength": 384,
+      "pattern": "^[0-9a-f]{384}$"
+    }
+  }
+}

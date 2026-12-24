@@ -1,5 +1,11 @@
 # Changelog
 
+## Core V2 command line
+
+- Added [`zyronix core-v2`](docs/core-v2-cli.md) for pinned registry and
+  challenge reads and unsigned transaction preparation. Proofs are compared
+  with the admitted profile, and record IDs are derived locally.
+
 ## Core V2 Rust client
 
 - Added an opt-in `v2` feature to `zyronix-sdk` with a typed registry and

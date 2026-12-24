@@ -47,19 +47,19 @@ function loadClient(file: string) {
   return { client: new PassportClient(trust, source, new rpc.Server(endpoint.toString(), { allowHttp })), source };
 }
 
-function recordedAuthorizers(
+export function recordedAuthorizers(
   entries: xdr.SorobanAuthorizationEntry[], operation: xdr.Operation, source: string,
 ) {
   const body = operation.body;
   if (body.type !== "invokeHostFunction" || body.value.hostFunction.type !== "hostFunctionTypeInvokeContract") {
-    throw new Error("Expected a passport contract invocation");
+    throw new Error("Expected a contract invocation");
   }
   const call = body.value.hostFunction.value.toXDR("base64");
   return entries.map(({ credentials, rootInvocation }) => {
     const func = rootInvocation.function;
     if (func.type !== "sorobanAuthorizedFunctionTypeContractFn" || func.value.toXDR("base64") !== call ||
         rootInvocation.subInvocations.length !== 0) {
-      throw new Error("Simulation returned authorization outside the passport invocation");
+      throw new Error("Simulation returned authorization outside the requested invocation");
     }
     if (credentials.type === "sorobanCredentialsSourceAccount") return source;
     if (credentials.type === "sorobanCredentialsAddress" || credentials.type === "sorobanCredentialsAddressV2") {

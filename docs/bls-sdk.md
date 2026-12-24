@@ -15,6 +15,10 @@ const op = client.challengeCreate({ ...windows, seal });
 
 Python `challenge_seal(issuer, windows, benchmark, opening)` produces the same encoding; `BlsClient.challenge_create(account, config)` returns an unsigned envelope. Python reads use the Testnet passphrase but the caller must independently validate RPC network and issuer WASM before trusting any result. The SDK is experimental. It does not establish production key provenance, runtime inference, or a live challenge deployment. Consult [challenge protocol](challenges-v2.md), [Testnet evidence](bls-testnet.md) and [security policy](../SECURITY.md).
 
+## Command line
+
+Use [`zyronix core-v2`](core-v2-cli.md) to read a pinned issuer and prepare unsigned transactions.
+
 ## Rust contracts
 
 A Soroban contract can call the issuer with the opt-in `v2` feature of `zyronix-sdk`:

@@ -16,7 +16,7 @@ TRUST, REQUEST and VECTOR are public JSON files. The first three commands are of
 Live commands use the default Stellar Testnet RPC. The request subject is the source.
 Record and consume simulate and return unsigned XDR. No signing credentials are read.`;
 
-function load(path: string, keys?: string) {
+export function load(path: string, keys?: string) {
   const stat = statSync(path);
   if (!stat.isFile() || stat.size > 65536) throw Error("Expected a regular JSON file up to 64 KiB");
   const raw = readFileSync(path, "utf8");
@@ -32,7 +32,7 @@ function load(path: string, keys?: string) {
   return value;
 }
 
-function positive(text: string) {
+export function positive(text: string) {
   if (!/^[1-9][0-9]{0,9}$/.test(text) || Number(text) > 0xffffffff) throw Error("Invalid fee or ledger");
   return Number(text);
 }
